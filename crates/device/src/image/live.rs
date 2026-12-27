@@ -201,8 +201,12 @@ impl Viewer {
         self.live.begin_anew();
         loop {
             let frame = self.next().await?;
-            if frame.key && frame.micros >= micros {
-                return Some(frame);
+            if frame.key {
+                if frame.micros >= micros {
+                    return Some(frame);
+                }
+                // The phone was quicker than that, and a still screen sends nothing more by itself.
+                self.live.begin_anew();
             }
         }
     }
@@ -417,6 +421,21 @@ mod tests {
         assert_eq!(film.first_since(10).await.unwrap().micros, 12);
         shared.show(frame(13, false));
         assert_eq!(numbers(&mut film, 1).await, [13]);
+    }
+
+    #[tokio::test]
+    async fn a_still_screen_is_asked_again_if_it_was_too_quick() {
+        let (live, shared) = live();
+        let phone = Arc::clone(&shared);
+        tokio::spawn(async move {
+            for number in [6, 9, 12] {
+                phone.anew.notified().await;
+                phone.show(frame(number, true));
+            }
+        });
+        let mut film = live.join();
+        let first = timeout(Duration::from_secs(5), film.first_since(10)).await;
+        assert_eq!(first.expect("it waits for ever").unwrap().micros, 12);
     }
 
     #[tokio::test]

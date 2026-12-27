@@ -58,6 +58,9 @@ final class Lock {
     /** When we opened the phone, or 0 if it was open before or has been locked since. */
     private volatile long openedAt;
 
+    /** What the lock screen said when it refused a pattern. It says so until the next one is drawn. */
+    private List<String> complaint;
+
     /** The kind that the phone wanted, if we got so far as to see it. */
     String wanted;
 
@@ -93,7 +96,8 @@ final class Lock {
     String open(String kind, byte[] code) {
         boolean wasClosed = !state.isAwake() || state.isCovered();
         String result = tryToOpen(kind, code);
-        if (wasClosed && result.equals(OPEN)) {
+        // One that is slow may still open after we have given up waiting.
+        if (wasClosed && (result.equals(OPEN) || result.equals(WRONG_CODE) || result.equals(UNCLEAR))) {
             openedAt = SystemClock.uptimeMillis();
         }
         return result;
@@ -353,13 +357,19 @@ final class Lock {
 
     /** What shows that the phone has looked at the code and refused it, or {@code null}. */
     private String refusal(Entry entry) {
-        if (!entry.kind.equals(PATTERN) && entry.node.refresh() && length(entry.node) == 0) {
-            return "the field was emptied";
+        if (!entry.kind.equals(PATTERN)) {
+            return entry.node.refresh() && length(entry.node) == 0 ? "the field was emptied" : null;
+        }
+        if (entry.messages.equals(complaint)) {
+            return null; // It speaks of the last one. That this goes away says nothing about ours.
         }
         // Looked at afresh, because a message without words is not there until it has some.
         Entry now = look();
-        boolean same = now == null || now.messages.equals(entry.messages);
-        return same ? null : "the lock screen says something else than before";
+        if (now == null || now.messages.equals(entry.messages)) {
+            return null;
+        }
+        complaint = now.messages;
+        return "the lock screen says something else than before";
     }
 
     private void erase(AccessibilityNodeInfo field) {

@@ -84,8 +84,8 @@ is wanted, it looks for the place where it is entered, types it or draws the pat
 code is tried once. It is not tried at all if it is of another kind, if the phone makes us wait, or if the place was
 not found. Over Wi-Fi without encryption it is not sent.
 
-We say that a code was wrong only if the phone has shown it: the field was emptied after the code was confirmed, or the
-lock screen says something else than before. If the phone stays locked without either, we say that we do not know why.
+We say that a code was wrong only if the phone has shown it: the field was emptied after the code was confirmed, or,
+after a pattern, the lock screen says something else than before. If the phone stays locked without either, we say that we do not know why.
 In both cases the code is not tried again.
 
 If the laptop vanishes, there is nobody who could tell the phone to lock again. So the helper remembers that it has
@@ -131,8 +131,6 @@ ends it for good.
   screens, and so unlocking is the likeliest thing to need work on a phone in the hand.
 - On Android 15 a wrong pattern is reported as "does not say why" instead of "wrong", and so the test `a_pattern_is_drawn`
   fails there. A pattern leaves no field behind that is emptied, so there is only the message to go by.
-- A film that begins right after unlocking may get no picture at all. Seen once, on Android 13, and we do not know why.
-  The error is told, and there is no film then.
 - Pairing and connecting over Wi-Fi were only tried against a made-up ADB server.
 - Android 9 and slow encoders: a film may lack its end, or a moment when the phone was turned, if the encoder is
   seconds behind. We wait up to three seconds for the last picture, and the log says so if it did not come.
