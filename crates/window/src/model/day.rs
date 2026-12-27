@@ -273,6 +273,7 @@ pub fn went(run: &Run) -> Went {
         Some(Outcome::Failed(why)) => ("failed", "Did not work".into(), why),
         Some(Outcome::Money(why)) => ("failed", "Stopped before money".into(), why),
         Some(Outcome::NeedsYou(why)) => ("you", "Needs you".into(), why),
+        Some(Outcome::Declined(why)) => ("out", "You said no".into(), why),
         Some(Outcome::Stopped(why)) => ("out", "Stopped".into(), why),
         Some(Outcome::Skipped(why)) => ("out", "Left out".into(), why),
         None => {

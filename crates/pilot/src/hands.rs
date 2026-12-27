@@ -314,7 +314,7 @@ impl Flight<'_> {
                 self.granted = Some(what);
                 Ok(())
             }
-            Answer::No => Err(Outcome::NeedsYou(format!("You have said no to this: {what}."))),
+            Answer::No => Err(Outcome::Declined(format!("You have said no to this: {what}."))),
             Answer::Nobody => Err(Outcome::NeedsYou(format!(
                 "I wanted to do this, which the task may not do alone: {what}."
             ))),

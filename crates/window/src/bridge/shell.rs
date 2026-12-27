@@ -144,7 +144,7 @@ impl qobject::Shell {
 
     fn toggle_pause(&self) {
         let paused = !hub().known().paused;
-        hub().send(Request::Pause { paused });
+        hub().send(Request::Pause { paused, until: None });
     }
 
     fn rest(&self) {

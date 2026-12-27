@@ -56,3 +56,9 @@
 {"id":92,"request":{"skip":{"task":"lights","how":"today"}}}
 {"id":93,"request":{"mirror":{"phone":"made-up","longest":800}}}
 {"id":94,"request":{"interpret_schedule":{"when":"shortly after breakfast"}}}
+{"id":95,"request":{"skip":{"task":"lights","how":{"at":"2026-12-28T06:30:00Z"}}}}
+{"id":96,"request":{"unskip":{"task":"lights","at":"2026-12-28T06:30:00Z"}}}
+{"id":97,"request":{"pause":{"paused":true,"until":"2027-01-05T07:00:00Z"}}}
+{"id":98,"request":{"seen":{"run":"20261227-193000-000"}}}
+{"id":99,"request":{"seen":{"run":null}}}
+{"id":100,"request":{"read_wish":{"text":"Turn off the lamps every weekday at 22:30"}}}

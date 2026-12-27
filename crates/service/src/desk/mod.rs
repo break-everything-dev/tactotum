@@ -3,6 +3,7 @@
 //! What it knows is behind one lock that is only ever held for a moment, never while something is waited for.
 
 mod again;
+mod attention;
 mod cards;
 mod examine;
 mod interpret;
@@ -30,7 +31,7 @@ use tactotum_protocol::{Due, Failure, News, Question};
 use tactotum_store::TaskFile;
 use tokio::sync::{Notify, broadcast, oneshot, watch};
 
-use crate::agenda::{Agenda, Rules};
+use crate::agenda::{Agenda, Pause, Rules};
 use crate::store::{Store, told};
 use crate::world::World;
 
@@ -96,7 +97,9 @@ impl Desk {
             Ok(settings) => state.settings = settings,
             Err(error) => state.settings_problem = Some(told(error)),
         }
-        state.agenda.pause(store.database.is_paused().map_err(told)?, world.clock.now());
+        if let Some(until) = store.database.paused().map_err(told)? {
+            state.agenda.pause(Pause { until });
+        }
         let desk = Arc::new(Self {
             world,
             store,

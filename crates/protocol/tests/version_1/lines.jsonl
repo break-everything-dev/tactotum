@@ -32,9 +32,12 @@
 {"reply":{"id":40,"result":{"Ok":{"shown":{"title":"What you have shown","instructions":"Open com.example.lumen.","steps":["Opened com.example.lumen"],"doubts":["Should it always be the same one, or whatever is on top of the list?"],"draft":".draft-1"}}}}}
 {"reply":{"id":46,"result":{"Ok":{"versions":[{"at":"2026-12-27T13:43:36.425Z","run":"20261227-134330-945","text":"# What is known\n\n- Done 1 times so far."}]}}}}
 {"reply":{"id":47,"result":{"Ok":{"journal":[{"run":"20261227-134330-945","at":"2026-12-27T13:43:36.425Z","text":"All went well. The ceiling lamp in the living room is on."}]}}}}
-{"news":{"paused":true}}
+{"news":{"paused":{"paused":true,"until":"2027-01-05T07:00:00Z"}}}
 {"reply":{"id":50,"result":{"Ok":{"models":[{"model":"made-up:4b","sees":false,"bytes":3000000000,"note":null},{"model":"made-up-vl:8b","sees":true,"bytes":6000000000,"note":"Quick, and good enough for most tasks."}]}}}}
 {"reply":{"id":51,"result":{"Ok":{"tried":{"millis":420,"sees":false}}}}}
 {"news":"settings"}
 {"news":{"soon":{"task":"lights","title":"Lights","at":"2026-12-28T06:30:00Z","skipped":false,"moved_from":"2026-12-28T06:15:00Z"}}}
 {"news":{"problem":{"what":"The keyring is locked.","hint":"Open it."}}}
+{"news":{"attention":[{"id":"20261227-134336-428","task":null,"title":"Open Chatter and send Robin a good morning.","instructions":"Open Chatter and send Robin a good morning.","phone":"made-up","started":"2026-12-27T13:43:36.428503365Z","ended":"2026-12-27T13:43:42.720222123Z","outcome":{"kind":"failed","why":"It did not work."},"effort":{"questions":5,"tokens_read":538,"tokens_written":84,"steps_known":0,"steps_decided":4},"film":false,"models":["made-up-vl:8b"]}]}}
+{"news":{"ended":{"id":"20261227-134336-428","task":null,"title":"Open Chatter and send Robin a good morning.","instructions":"Open Chatter and send Robin a good morning.","phone":"made-up","started":"2026-12-27T13:43:36.428503365Z","ended":"2026-12-27T13:43:42.720222123Z","outcome":{"kind":"declined","why":"You said no to this."},"effort":{"questions":5,"tokens_read":538,"tokens_written":84,"steps_known":0,"steps_decided":4},"film":false,"models":["made-up-vl:8b"]}}}
+{"reply":{"id":100,"result":{"Ok":{"wish":{"instructions":"Turn off the lamps","when":"every weekday at 22:30","reading":{"plain":"Every weekday at 22:30","next":["2026-12-28T21:30:00Z"],"notes":[],"problem":null}}}}}}

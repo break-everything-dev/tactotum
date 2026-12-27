@@ -6,7 +6,7 @@ use tactotum_core::task::TaskId;
 use tactotum_protocol::{Failure, News};
 
 use super::Desk;
-use super::cards::no_such_run;
+use super::cards::{END, no_such_run};
 use crate::store::{failure, told};
 
 /// So many runs are told at once, at most.
@@ -58,6 +58,7 @@ impl Desk {
         let run = self.store.database.run(id).map_err(told)?.ok_or_else(|| no_such_run(id))?.run;
         self.store.films.delete(id).map_err(told)?;
         self.store.database.delete_run(id).map_err(told)?;
+        self.attention_has_changed();
         if run.task.is_some() {
             self.tell(News::Tasks);
         }
@@ -67,7 +68,12 @@ impl Desk {
     /// The picture from before a step, in base64.
     pub fn step_picture(&self, id: &RunId, step: u32) -> Result<String, Failure> {
         let file = self.store.films.of(id).map_err(told)?.picture(step);
-        let picture = std::fs::read(file).map_err(|_| failure("there is no picture of this step", None))?;
+        let what = if step == END {
+            "there is no picture of how it ended"
+        } else {
+            "there is no picture of this step"
+        };
+        let picture = std::fs::read(file).map_err(|_| failure(what, None))?;
         Ok(base64::engine::general_purpose::STANDARD.encode(picture))
     }
 }

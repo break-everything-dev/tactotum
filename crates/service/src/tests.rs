@@ -74,6 +74,7 @@ impl House {
     /// The service ends, and a new one begins with what is on the disk.
     pub fn restart(&mut self) {
         let world = self.desk.world.clone();
+        self.desk.leave();
         self.desk = Desk::open(world, Store::open(&Folders::in_one(self.home.path())).unwrap()).unwrap();
         tokio::spawn(clockwork::run(self.desk.clone()));
         self.news = self.desk.listen();
@@ -96,7 +97,7 @@ impl House {
     }
 
     /// Waits for news of a kind.
-    async fn hear<T>(&mut self, wanted: impl Fn(News) -> Option<T>) -> T {
+    pub async fn hear<T>(&mut self, wanted: impl Fn(News) -> Option<T>) -> T {
         let hear = async {
             loop {
                 if let Some(found) = wanted(self.news.recv().await.unwrap()) {
@@ -104,7 +105,7 @@ impl House {
                 }
             }
         };
-        tokio::time::timeout(Duration::from_hours(48), hear).await.expect("nobody has heard of it")
+        tokio::time::timeout(Duration::from_hours(24 * 7), hear).await.expect("nobody has heard of it")
     }
 
     pub async fn ended(&mut self) -> Run {
@@ -119,7 +120,7 @@ impl House {
     }
 
     /// The time on the clock at the wall.
-    fn time(&self, at: Timestamp) -> String {
+    pub fn time(&self, at: Timestamp) -> String {
         self.desk.world.clock.zone().to_datetime(at).strftime("%d %H:%M").to_string()
     }
 
@@ -134,7 +135,7 @@ impl House {
     }
 }
 
-fn task(title: &str, when: &str, instructions: &str) -> Task {
+pub fn task(title: &str, when: &str, instructions: &str) -> Task {
     Task {
         id: TaskId::default(),
         title: title.into(),
@@ -514,9 +515,9 @@ async fn skip_and_pause_keep_the_phone_alone() {
     house.ask(Request::Skip { task: id.clone(), how: Skip::Today }).await;
     let began = house.ended().await.started;
     assert_eq!(house.time(began), "28 19:30");
-    house.ask(Request::Pause { paused: true }).await;
+    house.ask(Request::Pause { paused: true, until: None }).await;
     tokio::time::sleep(Duration::from_hours(24)).await;
-    house.ask(Request::Pause { paused: false }).await;
+    house.ask(Request::Pause { paused: false, until: None }).await;
     let began = house.ended().await.started;
     assert_eq!(house.time(began), "30 19:30");
 }

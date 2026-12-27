@@ -10,7 +10,7 @@ use jiff::Timestamp;
 use tactotum_core::memory::{JournalEntry, Notebook};
 use tactotum_core::phone::{PhoneId, Presence};
 use tactotum_core::run::{Effort, Outcome, Run, RunId};
-use tactotum_core::task::Task;
+use tactotum_core::task::{Task, WhenInUse};
 use tactotum_pilot::{Job, Limits, Models, Report, RouteNews, Stop};
 use tactotum_protocol::{Due, Failure, News};
 use tokio::time::Instant;
@@ -266,8 +266,18 @@ impl Runner {
             None => Ok(()),
         };
         let written = self.desk.store.database.put_run(&run).map_err(told);
+        let database = &self.desk.store.database;
+        if let Some(Outcome::Skipped(_)) = &run.outcome
+            && self.wish.task().in_use == WhenInUse::Skip
+        {
+            // That is what its owner has asked for.
+            let _ = database.see_run(Some(&run.id));
+        }
         self.desk.state().running.remove(&self.id);
         self.desk.tell(News::Ended(Box::new(run.clone())));
+        if run.outcome.as_ref().is_some_and(Outcome::wants_attention) {
+            self.desk.attention_has_changed();
+        }
         if run.task.is_some() {
             self.desk.tell(News::Tasks);
         }
@@ -306,6 +316,7 @@ fn said_plainly(outcome: Outcome) -> Outcome {
         Outcome::Failed(why) => Outcome::Failed(sentence(&why)),
         Outcome::Money(why) => Outcome::Money(sentence(&why)),
         Outcome::NeedsYou(why) => Outcome::NeedsYou(sentence(&why)),
+        Outcome::Declined(why) => Outcome::Declined(sentence(&why)),
         Outcome::Stopped(why) => Outcome::Stopped(sentence(&why)),
         Outcome::Skipped(why) => Outcome::Skipped(sentence(&why)),
     }

@@ -124,7 +124,7 @@ async fn the_owner_is_asked_before_anything_is_sent() {
     let report =
         fly_with(&phone, job("Say hello to Robin in Chatter."), &models(&script(answers())), &no).await;
     let asked = "Send “Hello” in Chatter (Robin)";
-    assert!(matches!(&report.outcome, Outcome::NeedsYou(why) if why.contains(asked)), "{:?}", report.outcome);
+    assert!(matches!(&report.outcome, Outcome::Declined(why) if why.contains(asked)), "{:?}", report.outcome);
     assert_eq!(*no.questions.lock().unwrap(), [asked]);
     assert_eq!(phone.facts("com.example.chatter")["Robin"], json!([]));
 

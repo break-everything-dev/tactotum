@@ -1,5 +1,6 @@
 //! What clients can want.
 
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use tactotum_core::{
     gesture::Gesture,
@@ -12,7 +13,7 @@ use tactotum_core::{
 };
 
 #[cfg(doc)]
-use crate::{News, Reply, VERSION, mirror};
+use crate::{Due, News, Reply, RunCard, Status, VERSION, mirror};
 #[cfg(doc)]
 use tactotum_core::screen::Screen;
 
@@ -39,6 +40,14 @@ pub enum Request {
     Pause {
         /// Start nothing.
         paused: bool,
+        /// Until then. After that, everything starts by itself again. `None`: until somebody says so.
+        #[serde(default)]
+        until: Option<Timestamp>,
+    },
+    /// The owner has seen that a run went wrong, so it is not in [`Status::attention`] any more.
+    Seen {
+        /// Which run. `None`: all of them.
+        run: Option<RunId>,
     },
 
     /// The phones that ADB knows. Answered with [`Reply::Phones`].
@@ -104,6 +113,13 @@ pub enum Request {
         /// Such as `every weekday at 7:30`.
         when: String,
     },
+    /// Take the time out of a sentence that says what and when. Answered with [`Reply::Wish`], quickly enough to ask at
+    /// every letter. Nothing is guessed: if it is not clear that a time is meant for the task and not for something in
+    /// it, there is none.
+    ReadWish {
+        /// Such as `Turn off the lamps every weekday at 22:30`.
+        text: String,
+    },
     /// Have a model say in our words what a schedule means that [`Request::ReadSchedule`] did not understand. Takes as
     /// long as a model does. Answered with [`Reply::Reading`]; if its owner agrees, `plain` is what has to be saved.
     InterpretSchedule {
@@ -126,6 +142,9 @@ pub enum Request {
     Unskip {
         /// Which task.
         task: TaskId,
+        /// Only this time, as [`Due::at`] says it. `None`: everything.
+        #[serde(default)]
+        at: Option<Timestamp>,
     },
     /// Put off the next time that a task is due.
     Later {
@@ -188,11 +207,11 @@ pub enum Request {
         /// Which one.
         run: RunId,
     },
-    /// The picture from just before a step. Answered with [`Reply::Picture`].
+    /// The picture from just before a step, or of how it ended. Answered with [`Reply::Picture`].
     StepPicture {
         /// Which run.
         run: RunId,
-        /// Which step.
+        /// Which step. Zero: the end, see [`RunCard::end_picture`].
         step: u32,
     },
 
@@ -344,4 +363,6 @@ pub enum Skip {
     Today,
     /// The next so many times.
     Next(u32),
+    /// Exactly this time, as [`Due::at`] says it.
+    At(Timestamp),
 }

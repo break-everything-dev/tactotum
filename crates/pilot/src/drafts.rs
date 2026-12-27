@@ -288,6 +288,7 @@ pub fn with(outcome: Outcome, more: &str) -> Outcome {
         Outcome::Failed(said) => Outcome::Failed(add(said)),
         Outcome::Money(said) => Outcome::Money(add(said)),
         Outcome::NeedsYou(said) => Outcome::NeedsYou(add(said)),
+        Outcome::Declined(said) => Outcome::Declined(add(said)),
         Outcome::Stopped(said) => Outcome::Stopped(add(said)),
         other @ Outcome::Skipped(_) => other,
     }

@@ -20,7 +20,9 @@ impl Desk {
     pub fn tidy(&self) -> Result<(), Failure> {
         let days = i64::from(self.state().settings.keep_days);
         let Ok(before) = self.now().checked_sub(SignedDuration::from_hours(24 * days)) else { return Ok(()) };
-        for run in self.store.database.old_runs(before).map_err(told)? {
+        let old = self.store.database.old_runs(before).map_err(told)?;
+        let some_are_gone = !old.is_empty();
+        for run in old {
             // The folder first: if this is interrupted, the run is still there to try again.
             self.store.films.delete(&run).map_err(told)?;
             self.store.database.delete_run(&run).map_err(told)?;
@@ -30,6 +32,9 @@ impl Desk {
             if !going_on && self.store.database.run(&run).map_err(told)?.is_none() {
                 self.store.films.delete(&run).map_err(told)?;
             }
+        }
+        if some_are_gone {
+            self.attention_has_changed();
         }
         self.store.database.forget_versions(before).map_err(told)
     }

@@ -256,6 +256,7 @@ impl Maker {
                 models: vec!["example-vl:8b on Ollama".into()],
             },
             steps: Vec::new(),
+            end_picture: false,
             film: None,
             kept: false,
             until: Some(at + 72.hours()),

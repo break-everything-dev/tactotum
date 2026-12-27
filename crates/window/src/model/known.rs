@@ -157,7 +157,7 @@ impl Known {
                 self.questions.push(question);
             }
             News::Answered { run } => self.questions.retain(|question| question.run != run),
-            News::Paused(paused) => self.paused = paused,
+            News::Paused { paused, .. } => self.paused = paused,
             News::Ended(run) => {
                 self.live.retain(|live| live.run.id != run.id);
                 self.questions.retain(|question| question.run != run.id);
@@ -167,7 +167,7 @@ impl Known {
             }
             News::Notebooks => return vec![Request::Notebooks],
             News::Settings => return vec![Request::Settings],
-            News::Soon(_) | News::Saw { .. } | News::Problem(_) => {}
+            News::Attention(_) | News::Soon(_) | News::Saw { .. } | News::Problem(_) => {}
         }
         Vec::new()
     }

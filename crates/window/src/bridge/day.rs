@@ -101,7 +101,7 @@ impl qobject::Day {
     }
 
     fn undo(&self, task: &QString) {
-        hub().send(Request::Unskip { task: id(task) });
+        hub().send(Request::Unskip { task: id(task), at: None });
     }
 
     fn stop(&self, run: &QString) {

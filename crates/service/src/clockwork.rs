@@ -47,6 +47,7 @@ pub async fn run(desk: Arc<Desk>) {
 }
 
 fn look(desk: &Arc<Desk>) -> Result<(), Failure> {
+    desk.end_pause_in_time()?;
     let (now, zone, rules) = (desk.now(), desk.world.clock.zone(), desk.rules());
     let events = desk.state().agenda.poll(now, &zone, rules);
     if events.is_empty() {
@@ -98,5 +99,6 @@ fn write_down_as_missed(desk: &Desk, due: &Due, now: Timestamp) -> Result<(), Fa
     desk.store.database.put_run(&run).map_err(told)?;
     desk.tell(tactotum_protocol::News::Ended(Box::new(run)));
     desk.tell(tactotum_protocol::News::Tasks);
+    desk.attention_has_changed();
     Ok(())
 }

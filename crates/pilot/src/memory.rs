@@ -36,6 +36,7 @@ impl Flight<'_> {
             Outcome::Failed(why) => format!("It could not be done: {why}"),
             Outcome::Money(why) => format!("It came upon money and was ended: {why}"),
             Outcome::NeedsYou(why) => format!("It needed you: {why}"),
+            Outcome::Declined(why) => format!("You did not want it: {why}"),
             Outcome::Stopped(why) => format!("It was stopped: {why}"),
             Outcome::Skipped(why) => format!("It was not begun: {why}"),
         };

@@ -16,7 +16,7 @@ pub use news::News;
 pub use place::{address, home, window_address};
 pub use reply::{
     AppCard, Due, Finding, Health, ModelCard, NearbyPhone, NotebookCard, NotebookVersion, PhoneCard,
-    Question, Reading, Reply, RunCard, SettingsCard, Shown, Status, TaskCard,
+    Question, Reading, Reply, RunCard, SettingsCard, Shown, Status, TaskCard, Wish,
 };
 pub use request::{Request, Secret, Skip, UnlockCode};
 

@@ -487,7 +487,7 @@ async fn sending_needs_the_same_permission_on_a_known_route() {
     let route = learned(&fly(&phone, allowed.clone(), &models(&model)).await);
     let phone = FakePhone::default();
     let report = alone(&phone, HELLO, &route).await;
-    assert!(matches!(report.outcome, Outcome::NeedsYou(_)), "{:?}", report.outcome);
+    assert!(matches!(report.outcome, Outcome::Declined(_)), "{:?}", report.outcome);
     assert_eq!(phone.facts("com.example.chatter")["Robin"], json!([]));
     let phone = FakePhone::default();
     let report = fly(&phone, Job { route: Some(route), ..allowed }, &Models::default()).await;

@@ -13,6 +13,8 @@ mod door;
 mod kernel;
 mod leftovers;
 mod log;
+#[cfg(test)]
+mod morning_tests;
 mod notices;
 mod pictures;
 #[cfg(any(test, feature = "pretend"))]

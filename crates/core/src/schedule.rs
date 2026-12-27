@@ -30,7 +30,10 @@ mod say;
 #[cfg(test)]
 mod tests;
 mod vocabulary;
+mod wish;
 mod words;
+
+pub use wish::{Wish, take_out};
 
 use jiff::civil::{Date, DateTime, Time};
 

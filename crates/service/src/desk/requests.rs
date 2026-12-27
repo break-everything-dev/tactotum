@@ -28,7 +28,8 @@ impl Desk {
                 self.leave();
                 Ok(Reply::Done)
             }
-            Request::Pause { paused } => self.pause(paused).map(done),
+            Request::Pause { paused, until } => self.pause(paused, until).map(done),
+            Request::Seen { run } => self.seen(run.as_ref()).map(done),
 
             Request::Phones => Ok(Reply::Phones(self.phone_cards().await)),
             Request::Nearby => self.nearby().await.map(Reply::Nearby),
@@ -100,6 +101,7 @@ impl Desk {
                 };
                 Ok(Reply::Reading(reading))
             }
+            Request::ReadWish { text } => Ok(Reply::Wish(self.read_wish(&text))),
             Request::Upcoming { days } => {
                 let hours = 24 * i64::from(days.min(DAYS_AHEAD));
                 let until = self.now().checked_add(jiff::SignedDuration::from_hours(hours));
@@ -108,7 +110,7 @@ impl Desk {
                 Ok(Reply::Upcoming(self.state().agenda.upcoming(until, &zone, MOST_TIMES)))
             }
             Request::Skip { task, how } => self.skip(&task, how).map(done),
-            Request::Unskip { task } => self.unskip(&task).map(done),
+            Request::Unskip { task, at } => self.unskip(&task, at).map(done),
             Request::Later { task, minutes } => self.later(&task, minutes).map(|_| Reply::Done),
             Request::ForgetRoute { task } => {
                 self.task(&task)?;

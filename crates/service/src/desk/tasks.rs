@@ -5,10 +5,11 @@ use std::sync::Arc;
 use jiff::Timestamp;
 use tactotum_core::schedule::{self, Misunderstood, Understood};
 use tactotum_core::task::{Memory, Task, TaskId};
-use tactotum_protocol::{Failure, News, Reading, Skip, TaskCard};
+use tactotum_protocol::{Failure, News, Reading, Skip, TaskCard, Wish};
 use tactotum_store::Marks;
 
 use super::{Desk, KnownTask};
+use crate::agenda::{NoSuchTime, Pause};
 use crate::store::{failure, told};
 use crate::words;
 
@@ -115,6 +116,19 @@ impl Desk {
         }
     }
 
+    /// Takes the time out of a sentence that says what and when, if it is clear that there is one.
+    pub fn read_wish(&self, text: &str) -> Wish {
+        let now = self.world.clock.zone().to_datetime(self.now());
+        schedule::take_out(text, now).map_or_else(
+            || Wish { instructions: text.to_owned(), ..Wish::default() },
+            |wish| Wish {
+                instructions: wish.what,
+                when: wish.when,
+                reading: self.reading(&Ok(wish.understood)),
+            },
+        )
+    }
+
     /// Keeps a task.
     pub fn save_task(self: &Arc<Self>, mut task: Task) -> Result<TaskCard, Failure> {
         if task.instructions.trim().is_empty() {
@@ -163,16 +177,15 @@ impl Desk {
 
     pub fn skip(&self, id: &TaskId, how: Skip) -> Result<(), Failure> {
         let (now, zone) = (self.now(), self.world.clock.zone());
-        if !self.state().agenda.skip(id, how, now, &zone) {
-            return Err(self.not_on_the_agenda(id));
-        }
+        let skipped = self.state().agenda.skip(id, how, now, &zone);
+        skipped.map_err(|why| self.no_such_time(id, why, matches!(how, Skip::Today)))?;
         self.agenda_has_changed(std::slice::from_ref(id))
     }
 
-    pub fn unskip(&self, id: &TaskId) -> Result<(), Failure> {
-        if !self.state().agenda.unskip(id) {
-            return Err(self.not_on_the_agenda(id));
-        }
+    pub fn unskip(&self, id: &TaskId, at: Option<Timestamp>) -> Result<(), Failure> {
+        let zone = self.world.clock.zone();
+        let put_back = self.state().agenda.unskip(id, at, &zone);
+        put_back.map_err(|why| self.no_such_time(id, why, false))?;
         self.agenda_has_changed(std::slice::from_ref(id))
     }
 
@@ -190,12 +203,52 @@ impl Desk {
         Ok(then)
     }
 
-    pub fn pause(&self, paused: bool) -> Result<(), Failure> {
-        self.store.database.pause(paused).map_err(told)?;
+    /// Starts nothing by itself, until somebody says so or until a time, or does so again.
+    pub fn pause(&self, paused: bool, until: Option<Timestamp>) -> Result<(), Failure> {
         let now = self.now();
-        let changed = self.state().agenda.pause(paused, now);
-        self.tell(News::Paused(paused));
-        self.agenda_has_changed(&changed)
+        if !paused {
+            return self.resume(now);
+        }
+        if until.is_some_and(|until| until <= now) {
+            return Err(failure("this time is over already", "Say when everything should go on."));
+        }
+        self.store.database.pause(Some(until)).map_err(told)?;
+        self.state().agenda.pause(Pause { until });
+        self.tell(News::Paused { paused, until });
+        self.agenda_has_changed(&[])
+    }
+
+    /// Everything starts by itself again. What was due before this time is not made up for.
+    fn resume(&self, from: Timestamp) -> Result<(), Failure> {
+        let changed = self.state().agenda.resume(from);
+        // First the marks: if this is interrupted, it is still paused, and nothing runs that should not.
+        self.agenda_has_changed(&changed)?;
+        self.store.database.pause(None).map_err(told)?;
+        self.tell(News::Paused { paused: false, until: None });
+        Ok(())
+    }
+
+    /// Ends a pause whose time is over.
+    pub fn end_pause_in_time(&self) -> Result<(), Failure> {
+        let over = self.state().agenda.pause_is_over(self.now());
+        over.map_or(Ok(()), |until| self.resume(until))
+    }
+
+    fn no_such_time(&self, id: &TaskId, why: NoSuchTime, today: bool) -> Failure {
+        let title = self.task(id).map(|known| known.file.task.title).unwrap_or_default();
+        match why {
+            NoSuchTime::NoSchedule => self.not_on_the_agenda(id),
+            NoSuchTime::NotDue if today => {
+                failure(format!("“{title}” is not due any more today, so nothing was left out"), None)
+            }
+            NoSuchTime::NotDue => failure(
+                format!("“{title}” is not due at that time"),
+                "Look again: its times may have changed.",
+            ),
+            NoSuchTime::Paused => {
+                failure("everything is paused then, so nothing starts by itself", "End the pause first.")
+            }
+        }
     }
 
     fn not_on_the_agenda(&self, id: &TaskId) -> Failure {

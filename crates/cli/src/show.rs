@@ -112,6 +112,7 @@ pub fn outcome(outcome: Option<&Outcome>) -> (&'static str, String) {
         Some(Outcome::Failed(why)) => ("failed", why.as_str()),
         Some(Outcome::Money(why)) => ("money", why.as_str()),
         Some(Outcome::NeedsYou(why)) => ("needs you", why.as_str()),
+        Some(Outcome::Declined(why)) => ("not wanted", why.as_str()),
         Some(Outcome::Stopped(why)) => ("stopped", why.as_str()),
         Some(Outcome::Skipped(why)) => ("left out", why.as_str()),
     };

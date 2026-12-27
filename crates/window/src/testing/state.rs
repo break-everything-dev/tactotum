@@ -93,6 +93,8 @@ impl State {
             problems: self.problems.clone(),
             questions: self.questions.clone(),
             paused: self.paused,
+            paused_until: None,
+            attention: Vec::new(),
         }
     }
 
@@ -127,7 +129,14 @@ impl State {
             News::Busy { run: run.id.clone(), what: "Unlocking the phone".into() },
         ];
         let id = run.id.clone();
-        self.runs.push(RunCard { run, steps: Vec::new(), film: None, kept: false, until: None });
+        self.runs.push(RunCard {
+            run,
+            steps: Vec::new(),
+            end_picture: false,
+            film: None,
+            kept: false,
+            until: None,
+        });
         (Ok(Reply::Started(id)), news)
     }
 
@@ -141,9 +150,9 @@ impl State {
                 return (missing(&format!("This service speaks version {VERSION}, not {version}.")), vec![]);
             }
             Request::Subscribe | Request::Status => Reply::Status(Box::new(self.status())),
-            Request::Pause { paused } => {
+            Request::Pause { paused, until } => {
                 self.paused = paused;
-                return (Ok(Reply::Done), vec![News::Paused(paused)]);
+                return (Ok(Reply::Done), vec![News::Paused { paused, until }]);
             }
             Request::Phones => Reply::Phones(self.phones.clone()),
             Request::Nearby => Reply::Nearby(self.nearby.clone()),
@@ -234,7 +243,7 @@ impl State {
                     news = self.end(&run, Outcome::Stopped("You did not want it sent.".into()));
                 }
             }
-            Request::Skip { task, how: Skip::Today | Skip::Next(_) } => {
+            Request::Skip { task, how: Skip::Today | Skip::Next(_) | Skip::At(_) } => {
                 self.skipped.push(task);
                 news.push(next(self));
             }
@@ -247,7 +256,7 @@ impl State {
                 }
                 news.push(next(self));
             }
-            Request::Unskip { task } => {
+            Request::Unskip { task, .. } => {
                 self.skipped.retain(|other| *other != task);
                 self.moved.retain(|(other, _)| *other != task);
                 news.push(next(self));

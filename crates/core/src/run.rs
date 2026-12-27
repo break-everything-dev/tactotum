@@ -68,10 +68,22 @@ pub enum Outcome {
     Money(String),
     /// It needs a person: a captcha, a sign-in, something that it may not do alone.
     NeedsYou(String),
+    /// It asked its owner, and they said no. So nothing has gone wrong.
+    Declined(String),
     /// Somebody touched the phone or pressed stop.
     Stopped(String),
     /// It was not even begun, and why.
     Skipped(String),
+}
+
+impl Outcome {
+    /// Its owner should hear of it, however late: something was not done that they were counting on.
+    pub const fn wants_attention(&self) -> bool {
+        match self {
+            Self::Failed(_) | Self::Money(_) | Self::NeedsYou(_) | Self::Skipped(_) => true,
+            Self::Done(_) | Self::Declined(_) | Self::Stopped(_) => false,
+        }
+    }
 }
 
 /// What it took.

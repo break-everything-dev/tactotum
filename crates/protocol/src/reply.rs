@@ -46,6 +46,8 @@ pub enum Reply {
     Task(Box<TaskCard>),
     /// See [`Request::ReadSchedule`].
     Reading(Reading),
+    /// See [`Request::ReadWish`].
+    Wish(Wish),
     /// See [`Request::Upcoming`].
     Upcoming(Vec<Due>),
     /// See [`Request::RunNow`] and [`Request::Do`].
@@ -102,6 +104,12 @@ pub struct Status {
     /// Nothing starts by itself, see [`Request::Pause`].
     #[serde(default)]
     pub paused: bool,
+    /// Until then. `None` if nothing is paused, or if nobody has said how long.
+    #[serde(default)]
+    pub paused_until: Option<Timestamp>,
+    /// Runs that went wrong or need their owner, the newest first, until somebody has said [`Request::Seen`].
+    #[serde(default)]
+    pub attention: Vec<Run>,
     /// What keeps things from working, such as a missing `adb`, in words for people.
     pub problems: Vec<Failure>,
 }
@@ -208,6 +216,17 @@ pub struct Reading {
     pub problem: Option<String>,
 }
 
+/// A sentence, taken apart into what and when.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub struct Wish {
+    /// What to do, without the time. If there is none, the sentence as it was.
+    pub instructions: String,
+    /// When, in the words of whoever has written it. Empty if there is no time in it.
+    pub when: String,
+    /// What that means. Says nothing if there is no time.
+    pub reading: Reading,
+}
+
 /// A task at a time.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Due {
@@ -230,6 +249,9 @@ pub struct RunCard {
     pub run: Run,
     /// What was done.
     pub steps: Vec<Step>,
+    /// There is a picture of how it ended: [`Request::StepPicture`] with step zero.
+    #[serde(default)]
+    pub end_picture: bool,
     /// Where the film is, for a player.
     pub film: Option<String>,
     /// It will not be thrown away.

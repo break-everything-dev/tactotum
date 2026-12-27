@@ -55,7 +55,7 @@ pub async fn soon(desk: Arc<Desk>, due: Due) {
             // The agenda is told about whenever it changes.
             loop {
                 match news.recv().await {
-                    Ok(News::Next(_) | News::Paused(_)) | Err(_) => break,
+                    Ok(News::Next(_) | News::Paused { .. }) | Err(_) => break,
                     Ok(_) => {}
                 }
             }
@@ -68,7 +68,7 @@ pub async fn soon(desk: Arc<Desk>, due: Due) {
     };
     let task = &due.task;
     let done = match choice {
-        Some(Choice::Skip) => desk.skip(task, Skip::Next(1)),
+        Some(Choice::Skip) => desk.skip(task, Skip::At(due.at)),
         Some(Choice::Later) => desk.later(task, None).map(drop),
         Some(Choice::StartNow) => start_now(&desk, &due),
         _ => Ok(()),

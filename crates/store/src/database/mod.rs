@@ -23,7 +23,7 @@ pub use notebooks::NotebookState;
 pub use runs::Kept;
 
 /// How the database came to be, step by step. What has been released is never changed, only added to.
-const VERSIONS: &[&str] = &[include_str!("version_1.sql")];
+const VERSIONS: &[&str] = &[include_str!("version_1.sql"), include_str!("version_2.sql")];
 
 /// The database. All methods are quick, and may be called from anywhere.
 pub struct Database(Mutex<Connection>);

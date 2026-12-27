@@ -7,12 +7,16 @@ use tactotum_store::Kept;
 use super::{Desk, Running};
 use crate::store::{failure, told};
 
+/// Steps are counted from one, so this is free for the picture of how a run ended.
+pub const END: u32 = 0;
+
 impl Desk {
     /// What is going on.
     pub async fn status(&self) -> Status {
         let phones = self.phone_cards().await;
         let next = self.next();
         let problems = self.problems();
+        let attention = self.attention().unwrap_or_default();
         let state = self.state();
         let mut questions = Vec::new();
         let mut running = Vec::new();
@@ -20,7 +24,17 @@ impl Desk {
             questions.extend(one.question.as_ref().map(|(question, _)| question.clone()));
             running.push(card_of(one));
         }
-        Status { phones, running, next, questions, paused: state.agenda.is_paused(), problems }
+        let pause = state.agenda.paused();
+        Status {
+            phones,
+            running,
+            next,
+            questions,
+            paused: pause.is_some(),
+            paused_until: pause.and_then(|pause| pause.until),
+            attention,
+            problems,
+        }
     }
 
     /// What keeps things from working.
@@ -53,17 +67,26 @@ impl Desk {
             return Ok(card_of(running));
         }
         let Kept { run, kept } = self.store.database.run(id).map_err(told)?.ok_or_else(|| no_such_run(id))?;
-        let film = self.store.films.of(id).map_err(told)?.film();
+        let folder = self.store.films.of(id).map_err(told)?;
+        let end_picture = folder.picture(END).exists();
+        let film = folder.film();
         let film = (run.film && film.exists()).then(|| film.to_string_lossy().into_owned());
         let days = self.state().settings.keep_days;
         let until = run.ended.and_then(|ended| super::tidy::thrown_away_at(ended, days));
         let steps = self.store.database.steps(id).map_err(told)?;
-        Ok(RunCard { run, steps, film, kept, until: until.filter(|_| !kept) })
+        Ok(RunCard { run, steps, end_picture, film, kept, until: until.filter(|_| !kept) })
     }
 }
 
 fn card_of(running: &Running) -> RunCard {
-    RunCard { run: running.run.clone(), steps: running.steps.clone(), film: None, kept: false, until: None }
+    RunCard {
+        run: running.run.clone(),
+        steps: running.steps.clone(),
+        end_picture: false,
+        film: None,
+        kept: false,
+        until: None,
+    }
 }
 
 pub fn no_such_run(id: &RunId) -> Failure {

@@ -19,6 +19,9 @@ const IMPOSSIBLE: SignedDuration = SignedDuration::from_hours(36);
 /// What counts as late: a laptop that wakes up needs a moment.
 const ON_TIME: SignedDuration = SignedDuration::from_mins(2);
 
+/// So many single times are remembered to be left out, at most.
+const MOST_SKIPPED: usize = 2_000;
+
 /// What the owner has decided for all tasks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Rules {
@@ -58,7 +61,31 @@ struct Entry {
 #[derive(Debug, Clone, Default)]
 pub struct Agenda {
     entries: BTreeMap<TaskId, Entry>,
-    paused: bool,
+    paused: Option<Pause>,
+}
+
+/// Nothing starts by itself.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pause {
+    /// Until then, if somebody has said how long.
+    pub until: Option<Timestamp>,
+}
+
+impl Pause {
+    fn covers(self, at: Timestamp) -> bool {
+        self.until.is_none_or(|until| at < until)
+    }
+}
+
+/// Why a time cannot be left out, or not be put back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NoSuchTime {
+    /// The task has no schedule in force.
+    NoSchedule,
+    /// It is not due then.
+    NotDue,
+    /// Everything is paused then.
+    Paused,
 }
 
 /// The next time that something is due.
@@ -91,7 +118,9 @@ impl Entry {
 
     /// Whether the time is left out that comes after `before` others.
     fn is_skipped(&self, planned: Timestamp, before: u32) -> bool {
-        before < self.marks.skip_next || self.marks.skip_until.is_some_and(|until| planned < until)
+        before < self.marks.skip_next
+            || self.marks.skip_until.is_some_and(|until| planned < until)
+            || self.marks.skip_at.contains(&planned)
     }
 
     /// It is due so often that nobody wants to be told.
@@ -114,7 +143,14 @@ impl Entry {
     fn done(&mut self, until: Timestamp) {
         self.marks.done_until = self.marks.done_until.max(until);
         self.marks.postponed = None;
+        self.marks.skip_at = self.marks.skip_at.split_off(&self.marks.done_until);
+        self.marks.skip_at.remove(&self.marks.done_until);
         self.told = None;
+    }
+
+    /// Finds a time by when it is due.
+    fn find(&self, at: Timestamp, zone: &TimeZone) -> Option<Next> {
+        self.times(zone).map(|(next, _)| next).take_while(|next| next.at <= at).find(|next| next.at == at)
     }
 
     /// Goes past everything that is due by now, and says what is left to do.
@@ -171,29 +207,44 @@ impl Agenda {
         self.entries.get(task).map(|entry| &entry.marks)
     }
 
-    /// Nothing starts by itself, or everything does again. What was due meanwhile is not made up for. Returns the
-    /// tasks whose marks have changed.
-    pub fn pause(&mut self, paused: bool, now: Timestamp) -> Vec<TaskId> {
-        let was = std::mem::replace(&mut self.paused, paused);
-        if !was || paused {
+    /// Nothing starts by itself, until then or until somebody says so.
+    pub const fn pause(&mut self, pause: Pause) {
+        self.paused = Some(pause);
+    }
+
+    /// Everything starts by itself again. What was due before `now` is not made up for. Returns the tasks whose marks
+    /// have changed.
+    pub fn resume(&mut self, now: Timestamp) -> Vec<TaskId> {
+        if self.paused.take().is_none() {
             return Vec::new();
         }
+        // What is due at this very moment is not over yet.
+        let over = now.checked_sub(SignedDuration::from_millis(1)).unwrap_or(now);
         for entry in self.entries.values_mut() {
-            entry.done(now);
+            entry.done(over);
         }
         self.entries.keys().cloned().collect()
     }
 
     /// Whether nothing starts by itself.
-    pub const fn is_paused(&self) -> bool {
+    pub const fn paused(&self) -> Option<Pause> {
         self.paused
+    }
+
+    /// When the pause has ended, if its time is over and nobody has said that it is.
+    pub fn pause_is_over(&self, now: Timestamp) -> Option<Timestamp> {
+        self.paused?.until.filter(|&until| until <= now)
+    }
+
+    fn is_paused_at(&self, at: Timestamp) -> bool {
+        self.paused.is_some_and(|pause| pause.covers(at))
     }
 
     /// What has come up by now. Whatever it returns counts as dealt with, so the [marks](Self::marks) of these tasks
     /// have to be written down before anything is begun.
     pub fn poll(&mut self, now: Timestamp, zone: &TimeZone, rules: Rules) -> Vec<Event> {
         let mut events = Vec::new();
-        if self.paused {
+        if self.is_paused_at(now) {
             return events;
         }
         for (task, entry) in &mut self.entries {
@@ -212,8 +263,8 @@ impl Agenda {
 
     /// When to ask again, at the latest.
     pub fn next_poll(&self, zone: &TimeZone, rules: Rules) -> Option<Timestamp> {
-        if self.paused {
-            return None;
+        if let Some(pause) = self.paused {
+            return pause.until;
         }
         let times = self.entries.values().filter_map(|entry| {
             let next = entry.next(zone)?;
@@ -230,7 +281,7 @@ impl Agenda {
         for (task, entry) in &self.entries {
             let times = entry.times(zone).take_while(|(next, _)| next.at <= until);
             for (next, skipped) in times.take(limit) {
-                all.push(entry.due(task, next, self.paused || skipped));
+                all.push(entry.due(task, next, self.is_paused_at(next.at) || skipped));
             }
         }
         all.sort_by(|one, other| (one.at, &one.task).cmp(&(other.at, &other.task)));
@@ -244,17 +295,33 @@ impl Agenda {
         Some(times.map(|(next, _)| next.at).take(limit).collect())
     }
 
-    /// Leaves a task out. Returns whether it is on the agenda.
-    pub fn skip(&mut self, task: &TaskId, how: Skip, now: Timestamp, zone: &TimeZone) -> bool {
-        let Some(entry) = self.entries.get_mut(task) else { return false };
+    /// Leaves a task out.
+    pub fn skip(
+        &mut self,
+        task: &TaskId,
+        how: Skip,
+        now: Timestamp,
+        zone: &TimeZone,
+    ) -> Result<(), NoSuchTime> {
+        let entry = self.entries.get_mut(task).ok_or(NoSuchTime::NoSchedule)?;
         match how {
             Skip::Today => {
                 let tomorrow = zone.to_datetime(now).date().saturating_add(jiff::ToSpan::day(1));
                 let midnight =
                     zone.to_ambiguous_timestamp(tomorrow.to_datetime(jiff::civil::Time::midnight()));
-                entry.marks.skip_until = midnight.compatible().ok();
+                let midnight = midnight.compatible().map_err(|_| NoSuchTime::NotDue)?;
+                // Whoever says "today" of something that is due tomorrow has to hear that nothing was left out.
+                entry.next(zone).filter(|next| next.at < midnight).ok_or(NoSuchTime::NotDue)?;
+                entry.marks.skip_until = Some(midnight);
             }
             Skip::Next(times) => entry.marks.skip_next = times,
+            Skip::At(at) => {
+                let next = entry.find(at, zone).ok_or(NoSuchTime::NotDue)?;
+                entry.marks.skip_at.insert(next.planned);
+                if !next.postponed {
+                    return Ok(());
+                }
+            }
         }
         if let Some(postponed) = entry.marks.postponed.take() {
             // Its own time has passed already, so skipping it means to be done with it.
@@ -263,18 +330,51 @@ impl Agenda {
                 entry.marks.skip_next = entry.marks.skip_next.saturating_sub(1);
             }
         }
-        true
+        Ok(())
     }
 
-    /// Takes back what was said with [`Agenda::skip`] and [`Agenda::later`].
-    pub fn unskip(&mut self, task: &TaskId) -> bool {
-        let Some(entry) = self.entries.get_mut(task) else { return false };
-        entry.marks.skip_until = None;
-        entry.marks.skip_next = 0;
-        if entry.marks.postponed.take().is_some() {
+    /// Takes back what was said with [`Agenda::skip`] and [`Agenda::later`], for one time or for all.
+    pub fn unskip(
+        &mut self,
+        task: &TaskId,
+        at: Option<Timestamp>,
+        zone: &TimeZone,
+    ) -> Result<(), NoSuchTime> {
+        let is_paused = at.is_some_and(|at| self.is_paused_at(at));
+        let entry = self.entries.get_mut(task).ok_or(NoSuchTime::NoSchedule)?;
+        let Some(at) = at else {
+            entry.marks.skip_until = None;
+            entry.marks.skip_next = 0;
+            entry.marks.skip_at.clear();
+            if entry.marks.postponed.take().is_some() {
+                entry.told = None;
+            }
+            return Ok(());
+        };
+        let wanted = entry.find(at, zone).ok_or(NoSuchTime::NotDue)?;
+        if is_paused {
+            return Err(NoSuchTime::Paused);
+        }
+        if wanted.postponed {
+            entry.marks.postponed = None;
             entry.told = None;
         }
-        true
+        // "The next three times" without this one are the two others.
+        let last = entry.marks.skip_at.last().copied().max(entry.marks.skip_until);
+        let mut left_out = std::collections::BTreeSet::new();
+        for (count, (next, skipped)) in (0_u32..).zip(entry.times(zone)) {
+            let may_come = count < entry.marks.skip_next || last.is_some_and(|last| next.planned <= last);
+            if !may_come || left_out.len() >= MOST_SKIPPED {
+                break;
+            }
+            if skipped && next.planned != wanted.planned {
+                left_out.insert(next.planned);
+            }
+        }
+        entry.marks.skip_until = None;
+        entry.marks.skip_next = 0;
+        entry.marks.skip_at = left_out;
+        Ok(())
     }
 
     /// Puts off the next time that a task is due. Returns when it is due now.
@@ -290,6 +390,7 @@ impl Agenda {
         // From now on if it is about to begin, otherwise from the time for which it was planned.
         let to = next.at.max(now).checked_add(by).ok()?;
         entry.marks.postponed = Some(Postponed { from: next.planned, to });
+        entry.marks.skip_at.remove(&next.planned);
         entry.marks.skip_until = None;
         entry.marks.skip_next = 0;
         entry.told = None;
@@ -308,7 +409,7 @@ impl Agenda {
     pub fn is_still_due(&self, due: &Due, zone: &TimeZone) -> bool {
         self.entries.get(&due.task).is_some_and(|entry| {
             entry.next(zone).is_some_and(|next| next.at == due.at && !entry.is_skipped(next.planned, 0))
-        }) && !self.paused
+        }) && !self.is_paused_at(due.at)
     }
 }
 

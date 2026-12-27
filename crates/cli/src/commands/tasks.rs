@@ -219,7 +219,7 @@ impl Desk {
 
     pub async fn unskip(&mut self, task: &str) -> Done {
         let task = self.task(task).await?.task;
-        self.client.ask(Request::Unskip { task: task.id.clone() }).await?;
+        self.client.ask(Request::Unskip { task: task.id.clone(), at: None }).await?;
         self.say_next(&task.id, &task.title).await
     }
 
@@ -245,7 +245,7 @@ impl Desk {
         } else {
             "Tasks start by themselves again. What was due meanwhile is not made up for."
         };
-        self.just_do(Request::Pause { paused }, said).await
+        self.just_do(Request::Pause { paused, until: None }, said).await
     }
 
     pub async fn forget(&mut self, task: &str) -> Done {

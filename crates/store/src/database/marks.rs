@@ -1,9 +1,9 @@
 //! What the clock has to know after a restart.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use jiff::Timestamp;
-use rusqlite::params;
+use rusqlite::{OptionalExtension as _, params};
 use tactotum_core::task::TaskId;
 
 use super::{Database, millis, timestamp};
@@ -24,6 +24,8 @@ pub struct Marks {
     pub skip_until: Option<Timestamp>,
     /// So many times are left out.
     pub skip_next: u32,
+    /// Exactly these times are left out.
+    pub skip_at: BTreeSet<Timestamp>,
     /// The next time was put off.
     pub postponed: Option<Postponed>,
 }
@@ -41,7 +43,15 @@ impl Marks {
     /// Those of a schedule that is new.
     pub fn new(said: &str, now: Timestamp) -> Self {
         let said = said.to_owned();
-        Self { said, read_at: now, done_until: now, skip_until: None, skip_next: 0, postponed: None }
+        Self {
+            said,
+            read_at: now,
+            done_until: now,
+            skip_until: None,
+            skip_next: 0,
+            skip_at: BTreeSet::new(),
+            postponed: None,
+        }
     }
 }
 
@@ -50,7 +60,8 @@ impl Database {
     pub fn marks(&self) -> Result<BTreeMap<TaskId, Marks>, StoreError> {
         let connection = self.lock();
         let mut query = connection.prepare_cached(
-            "SELECT task, said, read_at, done_until, skip_until, skip_next, postponed_from, postponed_to FROM marks",
+            "SELECT task, said, read_at, done_until, skip_until, skip_next, postponed_from, postponed_to, skip_at
+             FROM marks",
         )?;
         let rows = query.query_map([], |row| {
             let time = |index| row.get::<_, Option<i64>>(index).map(|millis| millis.map(timestamp));
@@ -60,6 +71,7 @@ impl Database {
                 done_until: timestamp(row.get(3)?),
                 skip_until: time(4)?,
                 skip_next: row.get(5)?,
+                skip_at: times(&row.get::<_, String>(8)?),
                 postponed: time(6)?.zip(time(7)?).map(|(from, to)| Postponed { from, to }),
             };
             Ok((TaskId(row.get(0)?), marks))
@@ -76,8 +88,8 @@ impl Database {
         };
         connection.execute(
             "INSERT OR REPLACE INTO marks
-             (task, said, read_at, done_until, skip_until, skip_next, postponed_from, postponed_to)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+             (task, said, read_at, done_until, skip_until, skip_next, postponed_from, postponed_to, skip_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
             params![
                 task.0,
                 marks.said,
@@ -87,27 +99,37 @@ impl Database {
                 marks.skip_next,
                 marks.postponed.map(|postponed| millis(postponed.from)),
                 marks.postponed.map(|postponed| millis(postponed.to)),
+                serde_json::to_string(&marks.skip_at.iter().copied().map(millis).collect::<Vec<_>>())?,
             ],
         )?;
         Ok(())
     }
 
-    /// Nothing starts by itself.
-    pub fn is_paused(&self) -> Result<bool, StoreError> {
-        let sql = "SELECT count(*) FROM switches WHERE name = ?1";
-        Ok(self.lock().query_row(sql, [PAUSED], |row| row.get::<_, u32>(0))? > 0)
+    /// Whether nothing starts by itself, and until when, if somebody has said that.
+    pub fn paused(&self) -> Result<Option<Option<Timestamp>>, StoreError> {
+        let sql = "SELECT until FROM switches WHERE name = ?1";
+        let until = self.lock().query_row(sql, [PAUSED], |row| row.get::<_, Option<i64>>(0)).optional()?;
+        Ok(until.map(|until| until.map(timestamp)))
     }
 
-    /// Remembers whether anything starts by itself.
-    pub fn pause(&self, paused: bool) -> Result<(), StoreError> {
-        let sql = if paused {
-            "INSERT OR IGNORE INTO switches (name) VALUES (?1)"
-        } else {
-            "DELETE FROM switches WHERE name = ?1"
+    /// Remembers whether anything starts by itself: `None` if it does.
+    pub fn pause(&self, paused: Option<Option<Timestamp>>) -> Result<(), StoreError> {
+        let connection = self.lock();
+        match paused {
+            Some(until) => connection.execute(
+                "INSERT OR REPLACE INTO switches (name, until) VALUES (?1, ?2)",
+                params![PAUSED, until.map(millis)],
+            )?,
+            None => connection.execute("DELETE FROM switches WHERE name = ?1", [PAUSED])?,
         };
-        self.lock().execute(sql, [PAUSED])?;
         Ok(())
     }
+}
+
+/// Whatever cannot be read is no time.
+fn times(text: &str) -> BTreeSet<Timestamp> {
+    let millis: Vec<i64> = serde_json::from_str(text).unwrap_or_default();
+    millis.into_iter().map(timestamp).collect()
 }
 
 #[cfg(test)]
@@ -124,6 +146,7 @@ mod tests {
         let marks = Marks {
             skip_until: Some(now + 5.hours()),
             skip_next: 3,
+            skip_at: [now + 24.hours(), now].into(),
             postponed: Some(Postponed { from: now, to: now + 15.minutes() }),
             ..Marks::new("daily at 9", now)
         };
@@ -136,9 +159,10 @@ mod tests {
     #[test]
     fn a_pause_lasts_until_it_is_ended() {
         let database = Database::in_memory().unwrap();
-        for paused in [false, true, true, false] {
+        let until: Timestamp = "2027-01-05T07:00:00Z".parse().unwrap();
+        for paused in [None, Some(None), Some(Some(until)), Some(None), None] {
             database.pause(paused).unwrap();
-            assert_eq!(database.is_paused().unwrap(), paused);
+            assert_eq!(database.paused().unwrap(), paused);
         }
     }
 }

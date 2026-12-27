@@ -130,6 +130,19 @@ impl Database {
         Ok(ids.collect::<Result<_, _>>()?)
     }
 
+    /// Runs that want attention and have not been seen, the newest first.
+    pub fn unseen_runs(&self) -> Result<Vec<Run>, StoreError> {
+        let sql = format!("SELECT {COLUMNS} FROM runs WHERE NOT seen AND ended IS NOT NULL ORDER BY id DESC");
+        let runs = self.query_runs(&sql, [])?.into_iter().map(|kept| kept.run);
+        Ok(runs.filter(|run| run.outcome.as_ref().is_some_and(Outcome::wants_attention)).collect())
+    }
+
+    /// The owner knows how this run has ended, or all of them. Returns whether that is new for any.
+    pub fn see_run(&self, id: Option<&RunId>) -> Result<bool, StoreError> {
+        let sql = "UPDATE runs SET seen = 1 WHERE NOT seen AND ended IS NOT NULL AND (?1 IS NULL OR id = ?1)";
+        Ok(self.lock().execute(sql, [id.map(|id| &id.0)])? > 0)
+    }
+
     /// Keeps a run for good, or no longer. Returns whether there is such a run.
     pub fn keep_run(&self, id: &RunId, keep: bool) -> Result<bool, StoreError> {
         Ok(self.lock().execute("UPDATE runs SET kept = ?2 WHERE id = ?1", params![id.0, keep])? > 0)
