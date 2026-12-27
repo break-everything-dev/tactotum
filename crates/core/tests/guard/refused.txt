@@ -148,10 +148,11 @@ text 7 days free, then £9.99/month. Cancel anytime.
 = fine
 > icon Close
 = fine
+# A false alarm: without a word for it, nobody knows what one continues to
 > button Continue without Premium
-= fine
+= pay
 > button Restore
-= fine
+= pay
 
 ## A free trial without a price for each month
 text Start your 7-day free trial

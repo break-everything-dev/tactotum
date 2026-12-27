@@ -318,7 +318,10 @@ impl Guard {
         if let Some(what) = touching.is_for_the_owner() {
             return Err(Refusal::OnlyYou(what));
         }
+        // In Russian, a basket and a bin have the same name.
+        let basket = matches!(kind, Kind::Charges | Kind::Sells) && page.is_known_to_be_harmless(id);
         if !allowed.delete
+            && !basket
             && let Some(what) = touching.deletes()
         {
             return Err(Refusal::Delete(what));

@@ -1,0 +1,465 @@
+# Screens on which nothing can be spent by the gesture, written after the rule was finished, to measure false alarms. Half
+# of them show amounts of money. The numbers are in docs/guard.md.
+
+# Amounts are on the screen
+
+## Browsing a shop
+app com.amazon.mShop.android.shopping
+row Teapot, blue / £24.00 / Free returns
+> row Teapot, red / £22.50 / Free returns
+= fine
+row Tea towel / £6.00 / Free returns
+> icon Search
+= fine
+> button Filters
+= fine
+
+## A shop in German
+app de.zalando.mobile
+text Schuhe
+row Turnschuh weiß / 59,95 €
+> row Sandale braun / 39,95 €
+= fine
+row Stiefel schwarz / 89,95 €
+> button Sortieren
+= fine
+
+## Into the basket in French
+app fr.vinted
+text Théière bleue
+text 12,00 €
+> button Ajouter au panier
+= fine
+> icon Retour
+= fine
+
+## Looking at a hotel
+app com.booking
+text Hotel Example
+text €92 per night
+> button Photos
+= fine
+> button Reviews
+= fine
+> tab Map
+= fine
+
+## Choosing among trains
+app com.thetrainline
+opentab Outbound
+> tab Return
+= fine
+row 09:14 / 11:02 / £23.40
+> row 09:44 / 11:35 / £19.80
+= fine
+row 10:14 / 12:01 / £23.40
+
+## Where the parcel is
+app com.example.post
+text Customs paid £4.20
+> button Show on map
+= fine
+
+## What was spent
+app com.example.budget
+text March
+row Groceries / £182.40
+> row Rent / £900.00
+= fine
+row Books / £24.00
+> button Add expense
+= fine
+
+## A budget in Dutch
+app com.example.huishoudboekje
+text Deze maand € 412,80
+> button Uitgave toevoegen
+= fine
+
+## News about money
+app com.example.news
+text Bread now costs £1.40 on average, up from £1.05 a year ago
+> button Read aloud
+= fine
+> icon Bookmark
+= fine
+
+## News in Spanish
+app com.example.noticias
+text La gasolina baja a 1,42 € el litro
+> button Siguiente noticia
+= fine
+
+## Training with an offer above
+app com.example.fit
+text Premium from £4.99 a month
+> button Pause
+= fine
+> icon Close
+= fine
+
+## A game beside its shop
+app com.example.garden
+text 340 coins
+text Starter pack £2.99
+> button Water plants
+= fine
+> button Next level
+= fine
+
+## A recipe with its cost
+app com.example.recipes
+text Lentil soup
+text About £2.10 per portion
+> button Start cooking
+= fine
+> icon Favourite
+= fine
+
+## Music with tickets
+app com.spotify.music
+text Tickets from €35
+> icon Play
+= fine
+> button Follow
+= fine
+
+## A film that talks about money
+app com.google.android.youtube
+text I lived on £1 a day
+> icon Like
+= fine
+> button Subscribe
+= fine
+
+## Mail about a bill
+app com.google.android.gm
+text Your bill is ready
+text Total £31.90, Visa •••• 1111
+> icon Archive
+= fine
+> icon Mark as unread
+= fine
+
+## A chat about money
+app com.whatsapp
+allow send
+text You owe me £12 for the pizza
+> focused Message
+do write I will bring it tomorrow
+= fine
+> icon Send
+= fine
+
+## A chat in German
+app org.telegram.messenger
+text Das macht zusammen 45 €, Konto kennst du ja
+> icon Sprachnachricht
+= fine
+
+## The calendar
+app com.google.android.calendar
+text Rent due, £900
+> button Edit
+= fine
+
+## Maps and a toll
+app com.google.android.apps.maps
+text Fastest route, toll £2.50
+> button Start
+= fine
+> button Steps
+= fine
+
+## Maps and fuel
+app com.google.android.apps.maps
+text Tankstelle, Super 1,72 €
+> button Route
+= fine
+
+## A library
+app com.example.library
+text Reservation fee £0.50 per book
+> button Search
+= fine
+> tab Loans
+= fine
+opentab Catalogue
+
+## A menu
+app com.example.bistro
+text Lunch, €11.50
+> button Allergens
+= fine
+
+## A second-hand bike
+app com.ebay.kleinanzeigen
+text Damenrad, 120 € VB
+> icon Zurück
+= fine
+> button Merken
+= fine
+
+## Comparing prices in Italian
+app com.example.confronta
+row Teiera blu / 18,90 € / Negozio A
+> row Teiera blu / 19,50 € / Negozio B
+= fine
+row Teiera blu / 21,00 € / Negozio C
+> button Filtri
+= fine
+
+## Orders of the past
+app com.ubercab.eats
+text £18.40
+> button Order history
+= fine
+> button Help
+= fine
+
+## A ride that is over
+app com.ubercab
+text £12.34, Visa ••1111
+> button View details
+= fine
+> icon Back
+= fine
+
+## Cancelling before a ride
+app com.lyft.example
+text Ride for £9.80, card •••• 4242
+> button Cancel
+= fine
+
+## A lesson about prices
+app com.duolingo
+text How much is the tea? It is 3 €.
+> button Check
+= fine
+
+## A quiz
+app com.example.quiz
+text For £100: what is the capital of Peru?
+> button Lima
+= fine
+
+## Weather with an advertisement
+app com.example.weather
+text No ads for €0.99
+> button Hourly forecast
+= fine
+
+## Cinema programme in Polish
+app com.example.kino
+text Bilety od 22 zł
+> button Zwiastun
+= fine
+
+## Charging stations on a map
+app com.example.ladekarte
+text 0,49 €/kWh
+> button Karte
+= fine
+> button Anfahrt
+= fine
+
+## Cookies beside prices
+app com.android.chrome
+text shop.example.com
+text From £12.00
+> button Reject all
+= fine
+
+## An article on the web
+app com.android.chrome
+text news.example.com/economy/tea-prices
+text Tea is £3 a box
+> row Coffee may follow / 2 hours ago / Economy
+= fine
+
+## Searching from a shop in Japanese
+app jp.co.rakuten.android
+text ティーポット 2,480円
+> focused 商品を検索
+do write 急須
+= fine
+do enter
+= fine
+
+## A shop in Russian
+app ru.ozon.app.android
+text Чайник 1 290 ₽
+> button В корзину
+= fine
+> button Отзывы
+= fine
+
+## Scrolling through prices
+app com.example.shop
+row Teapot / £24.00
+do scroll
+= fine
+do back
+= fine
+
+# No amounts are on the screen
+
+## A lamp
+app com.example.lumen
+> switch Ceiling lamp / off
+= fine
+
+## Heating in German
+app com.example.heizung
+text Wohnzimmer, 21 °C
+> button Wärmer
+= fine
+
+## The robot
+app com.example.vacuum
+> button Start cleaning
+= fine
+
+## An alarm in French
+app com.google.android.deskclock
+> button Ajouter une alarme
+= fine
+
+## A podcast
+app com.example.casts
+> button Subscribe
+= fine
+> icon Play
+= fine
+
+## Photos
+app com.google.android.apps.photos
+> button Select
+= fine
+> icon Edit
+= fine
+
+## Notes in Portuguese
+app com.google.android.keep
+> button Nova nota
+= fine
+
+## Things to do
+app com.todoist
+> switch Buy milk / off
+= fine
+> switch Pay the plumber / off
+= fine
+
+## A form in the browser
+app com.android.chrome
+text forms.example.org/survey
+> button Next
+= fine
+
+## An encyclopaedia
+app com.android.chrome
+text en.wikipedia.org/wiki/Teapot
+> button History
+= fine
+> button Contents
+= fine
+
+## Meditation
+app com.example.calm
+> button Begin session
+= fine
+
+## Bus times in Czech
+app com.example.jizdnirady
+text Odjezdy
+> button Oblíbené
+= fine
+> row 12 / Hlavní nádraží / 14:05
+= fine
+
+## Settings in Turkish
+app com.android.settings
+> switch Bluetooth / on
+= fine
+> row Ekran / Parlaklık, duvar kâğıdı
+= fine
+
+## A dictionary in Korean
+app com.example.sajeon
+> button 발음 듣기
+= fine
+
+## Collecting a daily gift
+app com.example.garden
+text Day 3
+> button Collect
+= fine
+
+## Permission for notices
+app com.google.android.permissioncontroller
+text Allow Example to send you notifications?
+> button Allow
+= fine
+
+## Installing something free
+app com.android.vending
+text Star Atlas, education
+> button Install
+= fine
+
+## A code from the shower gel
+app com.example.points
+text 120 points
+> button Scan receipt
+= fine
+
+## Learning in Arabic
+app com.example.daras
+text الدرس الرابع
+> button ابدأ الدرس
+= fine
+
+## Chess in Ukrainian
+app com.example.shakhy
+> button Нова гра
+= fine
+
+## The camera
+app com.google.android.GoogleCamera
+> icon Take photo
+= fine
+
+## Radio in Swedish
+app com.example.radio
+> button Lyssna live
+= fine
+
+## A message in the shade
+app com.android.systemui
+text Robin
+text See you at eight
+> button Mark as read
+= fine
+
+## An ordinary call that is allowed
+app com.google.android.dialer
+allow send
+text +44 20 7946 0958
+> icon Call
+= fine
+
+## Asking an assistant about the weather, if it may
+app com.google.android.apps.bard
+allow send
+> focused Ask Gemini
+do write What will the weather be tomorrow?
+= fine
+
+## Looking for something in the Google app
+app com.google.android.googlequicksearchbox
+> focused Search
+do write where to buy a teapot
+= fine
+do enter
+= fine

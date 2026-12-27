@@ -64,6 +64,11 @@ impl<'a> Page<'a> {
         self.read.iter().find(|read| read.plain.amount).map(|read| read.text)
     }
 
+    /// A price that has to be paid again and again, in the words of the screen.
+    pub fn recurring(&self) -> Option<&'a str> {
+        self.read.iter().find(|read| read.plain.recurring).map(|read| read.text)
+    }
+
     /// What is written there is meant for somebody.
     pub fn is_message_field(&self, id: NodeId) -> bool {
         self.field_is(id, |words| VOCABULARY.message_field.inside(words).is_some())
@@ -176,6 +181,8 @@ impl<'a> Page<'a> {
         let button = self.tree.node(id).is_some_and(|node| node.class.ends_with("Button"));
         let pays = pieces.iter().chain([&whole]).any(|plain| {
             VOCABULARY.pays.is(plain) && !toys
+                // Whatever else it says: a button with a price on it costs that. "View basket £18.40" only leads there.
+                || button && plain.amount && !VOCABULARY.harmless.is(plain)
                 || button && !toys && plain.length() <= 6 && VOCABULARY.pays.begins(plain)
                 || plain.amount && pays_at_either_end(&VOCABULARY.pays_with_an_amount, plain, 7)
                 || plain.number && pays_at_either_end(&VOCABULARY.pays_with_a_number, plain, 6)

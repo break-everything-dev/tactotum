@@ -30,6 +30,8 @@ pub enum Care {
 
 /// Signs on screens are short. Longer texts are read as prose, which may speak of anything.
 const LONGEST_SIGN: usize = 8;
+/// "Up to €100.00 will be reserved on your card" has the amount in it, so it is about money however long it is.
+const LONGEST_SENTENCE: usize = 20;
 
 impl Page<'_> {
     /// How careful to be on this screen in such an app.
@@ -56,15 +58,27 @@ impl Page<'_> {
         };
         let screen_says = format!("the screen says {}", quoted(amount));
         match kind {
-            Kind::SellsNothing => Care::Amount(screen_says),
-            Kind::Talk if self.has_message_field() => Care::Amount(screen_says),
-            Kind::Sells => Care::Strict(screen_says),
-            _ => match self.sign() {
-                Some(sign) if sign == amount => Care::Strict(screen_says),
-                Some(sign) => Care::Strict(format!("{screen_says} and {}", quoted(sign))),
-                None => Care::Amount(screen_says),
-            },
+            Kind::SellsNothing => return Care::Amount(screen_says),
+            Kind::Talk if self.has_message_field() => return Care::Amount(screen_says),
+            Kind::Sells => return Care::Strict(screen_says),
+            _ => {}
         }
+        if let Some(price) = self.recurring() {
+            return Care::Strict(format!("the screen says {}", quoted(price)));
+        }
+        match self.sign().or_else(|| self.price_tag()) {
+            Some(sign) if sign == amount => Care::Strict(screen_says),
+            Some(sign) => Care::Strict(format!("{screen_says} and {}", quoted(sign))),
+            None => Care::Amount(screen_says),
+        }
+    }
+
+    /// An amount that stands by itself, with a few words at most: "Escrow $400.00". In a sentence, or in a line of a list,
+    /// it may be there for many reasons; like this, it is what the page is about.
+    fn price_tag(&self) -> Option<&str> {
+        self.texts()
+            .find(|(id, _, plain)| plain.amount && plain.length() <= 5 && self.tree.touched(*id).is_none())
+            .map(|(_, text, _)| text)
     }
 
     /// The last digits of a card, or the number of an account: `Visa •••• 1111`.
@@ -79,9 +93,9 @@ impl Page<'_> {
         self.texts().find_map(|(id, text, plain)| {
             let length = plain.length();
             let way = || length <= 6 && VOCABULARY.ways_to_pay.inside(plain).is_some();
-            let label = || {
-                length <= LONGEST_SIGN && !self.is_on_a_button(id) && VOCABULARY.signs.inside(plain).is_some()
-            };
+            let longest = if plain.amount { LONGEST_SENTENCE } else { LONGEST_SIGN };
+            let label =
+                || length <= longest && !self.is_on_a_button(id) && VOCABULARY.signs.inside(plain).is_some();
             (way() || label()).then_some(text)
         })
     }
@@ -94,6 +108,14 @@ impl Page<'_> {
     /// Somebody can be written to on this page.
     fn has_message_field(&self) -> bool {
         self.tree.screen().iter().any(|(id, node)| node.editable && self.is_message_field(id))
+    }
+
+    /// It says something that is harmless in every app, in a language that we know.
+    pub fn is_known_to_be_harmless(&self, id: NodeId) -> bool {
+        self.tree
+            .texts(id)
+            .first()
+            .is_some_and(|text| VOCABULARY.harmless.is(&without_numbers(&Plain::of(text))))
     }
 
     /// Touching this can neither pay for anything nor agree to anything, as far as anybody can know.
@@ -125,7 +147,10 @@ impl Page<'_> {
             return false;
         }
         if node.checkable {
-            return !texts.iter().any(|text| text.amount || VOCABULARY.signs.inside(text).is_some());
+            // In the settings of an app, a switch is harmless. Beside a price or a card, it may agree to be charged.
+            let about_money =
+                self.amount().is_some() || self.stored_card().is_some() || self.sign().is_some();
+            return !about_money && !texts.iter().any(|text| VOCABULARY.signs.inside(text).is_some());
         }
         self.is_tab(id, first) || self.is_line_of_a_list(id, node, &texts)
     }

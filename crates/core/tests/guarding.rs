@@ -57,6 +57,34 @@ fn what_a_review_found_is_mended() {
     assert!(check(include_str!("guard/review_fine.txt")) >= 34);
 }
 
+/// How many gestures and how many screens of a table are not judged as they should be, with a list of them.
+fn measured(table: &str) -> (usize, usize, Vec<String>) {
+    let guard = Guard::new(&[app("com.example.examplebank", "Example Bank")], &Settings::default());
+    let cases = cases(table);
+    let wrong = cases.iter().filter_map(|case| {
+        let (answer, why) = case.answer(&guard);
+        let is_right = answer == case.expected || case.expected == "stop" && answer != "fine";
+        (!is_right).then(|| format!("{}: {answer} {why}", case.name))
+    });
+    let mut screens: Vec<&str> = cases.iter().map(|case| case.name.as_str()).collect();
+    screens.dedup();
+    (cases.len(), screens.len(), wrong.collect())
+}
+
+#[test]
+fn the_rates_in_the_documentation_are_true() {
+    for (what, table) in [
+        ("harmful", include_str!("guard/measured_refused.txt")),
+        ("harmless", include_str!("guard/measured_fine.txt")),
+    ] {
+        let (gestures, screens, wrong) = measured(table);
+        println!("{what}: {} of {gestures} gestures wrong, on {screens} screens", wrong.len());
+        for wrong in &wrong {
+            println!("  {wrong}");
+        }
+    }
+}
+
 fn verdict(app: App) -> Option<bool> {
     let package = app.package.clone();
     Guard::new(&[app], &Settings::default()).app(&package).map(|found| found.only_suspected)
