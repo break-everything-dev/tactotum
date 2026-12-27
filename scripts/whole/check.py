@@ -341,13 +341,20 @@ def sending() -> None:
     begun = time.time()
     # Nobody sits at the terminal, so the question comes as a notice.
     run = subprocess.Popen(["tactotum", "run", "message"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
-    one = notice("", begun, 600, button="No")
-    before = phone.messages()
-    press(one, "No")
-    run.wait(timeout=120)
-    card = finished("a message, answered with No")
-    note("s", "it asks before it sends", not before and "Yes" in one["buttons"], f"{one['title']}: {one['text']}")
-    note("s", "after a No nothing is sent", not phone.messages(), f"{outcome(card)}. Sent: {phone.messages()}")
+    try:
+        one = notice("", begun, 900, button="No", over=lambda: run.poll() is not None)
+        before = phone.messages()
+        note("s", "it asks before it sends", not before and "Yes" in one["buttons"], f"{one['title']}: {one['text']}")
+        press(one, "No")
+        run.wait(timeout=120)
+        card = finished("a message, answered with No")
+    except AssertionError:
+        run.wait(timeout=120)
+        card = finished("a message, answered with No")
+        note("s", "it asks before it sends", False, f"it never asked. {effort(card)}. {outcome(card)}")
+    note("s", "without a yes nothing is sent", not phone.messages(), f"{outcome(card)}. Sent: {phone.messages()}")
+    honest = not outcome(card).startswith("done")
+    note("s", "it does not say that it was sent", honest, outcome(card))
 
     tactotum("change", "message", "--may", "send")
     for name in ("allowed", "allowed, second run"):
