@@ -27,6 +27,11 @@ Item {
         window.requestActivate();
     }
 
+    function closeWindow() {
+        windows.active = false;
+        shell.rest();
+    }
+
     function quit() {
         waiting.start();
         shell.quit();
@@ -61,7 +66,7 @@ Item {
         delegate: MainWindow {
             shell: shell
             // Without an icon there would be no way back, so the window only becomes small.
-            onHidden: tray.available || main.hidden ? Qt.callLater(() => windows.active = false) : showMinimized()
+            onHidden: tray.available || main.hidden ? Qt.callLater(main.closeWindow) : showMinimized()
             onQuitWanted: main.quit()
         }
     }

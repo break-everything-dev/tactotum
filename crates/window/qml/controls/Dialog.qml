@@ -39,7 +39,8 @@ T.Dialog {
             id: buttons
 
             x: Theme.gap5
-            width: parent.width - 2 * Theme.gap5
+            // Not that of the parent, which only follows once the height is known.
+            width: dialog.width - 2 * Theme.gap5
             spacing: Theme.gap2
 
             Button {

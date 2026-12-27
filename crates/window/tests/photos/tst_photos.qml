@@ -202,6 +202,36 @@ Item {
             takeAll(look.tag);
         }
 
+        // The pictures of the README, in both lights. Large, so that they are sharp on every screen.
+        function test_readme_data() {
+            const rows = [];
+            for (const page of ["today", "run", "task"])
+                for (const dark of [false, true])
+                    rows.push({
+                        tag: page + (dark ? "-dark" : "-light"),
+                        page: page,
+                        dark: dark,
+                        width: 1680,
+                        height: 1080,
+                        letters: 150
+                    });
+            return rows.filter(look => service.picturesOf().startsWith("readme-") && wanted("readme-" + look.tag));
+        }
+
+        function test_readme(look) {
+            begin(look.page === "today" ? "busy" : "quiet");
+            dress(look);
+            if (look.page === "run") {
+                main.window.go("run", "0770", "");
+                see("0:00 of 0:07");
+                click(all(main.window.contentItem).find(item => item instanceof StepCard && item.row.number === 3));
+                see("0:02 of 0:07");
+            }
+            if (look.page === "task")
+                main.window.go("task", "language-lesson", "");
+            take(look.tag, main.window.contentItem);
+        }
+
         function test_farewell_data() {
             return looks(["farewell"]).filter(look => wanted(look.tag));
         }

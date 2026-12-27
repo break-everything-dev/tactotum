@@ -113,3 +113,60 @@ fn read(reader: &mut BufReader<UnixStream>) -> io::Result<(Header, Vec<u8>)> {
     reader.read_exact(&mut bytes)?;
     Ok((header, bytes))
 }
+
+#[cfg(test)]
+mod tests {
+    use std::io::Write as _;
+    use std::sync::mpsc;
+
+    use super::super::decode::{greys, is_grey};
+    use super::*;
+
+    fn frame(kind: Kind, bytes: &[u8]) -> Vec<u8> {
+        let length = u32::try_from(bytes.len()).unwrap();
+        let header = Header { kind, key: true, width: 160, height: 320, micros: 0, length };
+        [&header.to_bytes()[..], bytes].concat()
+    }
+
+    /// What is shown if exactly this comes in before the other side hangs up.
+    fn shown(sent: &[u8]) -> (Vec<Picture>, Option<Failure>) {
+        let (ours, mut theirs) = UnixStream::pair().unwrap();
+        theirs.write_all(sent).unwrap();
+        drop(theirs);
+        let (tell, told) = mpsc::channel();
+        let over = follow(BufReader::new(ours), &Mutex::default(), &|seen| drop(tell.send(seen)));
+        drop(tell);
+        let pictures = told.iter().filter_map(|seen| match seen {
+            Seen::Picture(picture) => Some(picture),
+            Seen::Over(_) => None,
+        });
+        (pictures.collect(), over)
+    }
+
+    #[test]
+    fn single_pictures_are_passed_on_until_the_other_side_hangs_up() {
+        let (pictures, over) = shown(&[frame(Kind::Jpeg, b"one"), frame(Kind::Jpeg, b"two")].concat());
+        let content = |bytes: &[u8]| Content::File(bytes.to_vec());
+        assert_eq!(
+            pictures.iter().map(|one| &one.content).collect::<Vec<_>>(),
+            [&content(b"one"), &content(b"two")]
+        );
+        assert_eq!(over, None);
+    }
+
+    #[test]
+    fn what_makes_no_sense_ends_it_with_an_explanation() {
+        let (pictures, over) = shown(&[0xff; 64]);
+        assert_eq!(pictures, []);
+        assert!(over.unwrap().what.starts_with("The picture of the phone broke off"));
+    }
+
+    #[test]
+    #[ignore = "needs the library libopenh264"]
+    fn a_moving_picture_in_h264_is_decoded() {
+        let sent: Vec<u8> = greys().iter().flat_map(|bytes| frame(Kind::H264, bytes)).collect();
+        let (pictures, over) = shown(&sent);
+        assert_eq!((pictures.len(), over), (6, None));
+        assert!(pictures.iter().enumerate().all(|(number, picture)| is_grey(picture, number)));
+    }
+}

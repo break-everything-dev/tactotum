@@ -9,8 +9,8 @@ cargo run -p tactotum-window --example pretend_service &          # a made-up ph
 cargo run -p tactotum-window                                      # … and the window on it
 ```
 
-The scenes of the pretend service are `busy`, `quiet`, `question`, `many`, `fresh` and `trouble`. Building needs
-Qt 6.8 or newer with `qmake` in the `PATH`.
+The scenes of the pretend service are `busy`, `quiet`, `question`, `many`, `fresh`, `trouble` and `asleep`; one of them
+can be named after `--`. Building needs Qt 6.8 or newer with `qmake` in the `PATH`.
 
 ## Look at it
 
@@ -21,7 +21,30 @@ cargo run -p tactotum-window --example photograph -- /tmp/pictures today-busy   
 ```
 
 A page that nobody has looked at is not done: 960×640 and 1440×900, light and dark, letters at 100 % and 150 %. CI
-keeps the pictures of every run as an artefact.
+keeps the pictures of every run as an artefact. The pictures of the README come from the same place:
+
+```bash
+cargo run -p tactotum-window --example photograph -- docs/pictures readme-
+```
+
+## Pages
+
+| Page | For |
+|---|---|
+| Today | the day on one line: what was done, what is running, what comes; a question that waits; something to do right now |
+| Tasks | all of them, to search, sort, switch on and off |
+| A task | in one's own words, with the times read back, what it may do, and what it remembers |
+| Show me | doing it once oneself; Tactotum writes down what it has seen, and asks where it is not sure |
+| Phone | the phone, to be touched and written on; connecting it; its code |
+| A run | what was done step by step, with the film |
+| Notebooks | what Tactotum remembers, to be read, corrected and taken back |
+| Settings | models, what is out of bounds, films, letters, starting with the computer |
+
+At the first start a page helps with the phone, the model and a first task. With the window closed there is the icon
+next to the clock. It speaks *StatusNotifierItem* over D-Bus; GNOME shows it with the extension AppIndicator, which
+Ubuntu brings along. Without such a place, closing makes the window small instead.
+
+Some things only the command line can do: `tactotum uninstall`, `tactotum mcp`, and everything with `--json`.
 
 ## Where things are
 
@@ -30,12 +53,13 @@ keeps the pictures of every run as an artefact.
 | `src/model/` | the rules and the wording, as plain functions of what is known | `core`, `protocol` |
 | `src/hub.rs` | what all pages share: what the service has told us, and asking it | `model`, `client` |
 | `src/client.rs`, `src/start.rs` | the socket; starting the service | `protocol` |
-| `src/moving/` | the phone's moving picture: receiving and decoding it, on threads of its own | `client` |
+| `src/moving/` | the phone's moving picture and films: receiving, reading and decoding, on threads of their own | `client`, `film` |
 | `src/bridge/` | the objects that QML uses | `hub`, `model`, `moving` |
-| `src/remembered.rs`, `src/single.rs` | `window.json`; one window for each home | |
+| `src/remembered.rs`, `src/single.rs`, `src/autostart.rs` | `window.json`; one window for each home; starting with the desktop | |
 | `src/testing/` | the pretend service. Only with the feature `testing` | everything |
 | `qml/controls/` | buttons, fields, the phone's glass, the sign | `Theme` |
-| `qml/day/`, `qml/pages/` | the pages and their parts | controls, one bridge each |
+| `qml/pages/` | the pages and the window around them | everything below |
+| `qml/day/`, `tasks/`, `run/`, `phone/`, `notes/`, `settings/` | the parts of a page | controls, one bridge each |
 
 **QML decides nothing**: no rules, no sums, no sorting. If a sentence says something about a task, it is in `model/`;
 only titles of buttons and headings are in QML.
@@ -56,6 +80,40 @@ survive. `tests/view_names.rs` finds names that QML asks for and no view has.
 
 Nothing here polls, and nothing waits in the window's thread. Time passes only while the window can be seen: once a
 minute, and once a second while something runs.
+
+### Moving pictures
+
+The service sends the phone's picture as H.264, or as single JPEG pictures if the window cannot decode that. The decoder
+is OpenH264, loaded while the program runs, because H.264 is patented and Cisco pays only for its own library.
+
+| | |
+|---|---|
+| Fedora | `sudo dnf install openh264` |
+| Ubuntu 25.04 and newer, Debian 13 | `sudo apt install libopenh264-8` |
+| Ubuntu 24.04, Debian 12 | `sudo apt install libopenh264-7` |
+| openSUSE | `sudo zypper install libopenh264-8` |
+| Arch | `sudo pacman -S openh264` |
+
+`model/decoder.rs` says the right one in the settings. Without it everything works: the phone shows a few pictures each
+second, and a run has the picture of every step instead of a film. `cargo test -p tactotum-window --all-features --lib --
+--ignored` tests what needs the library.
+
+### Drawing
+
+Qt draws with the processor here, not with the graphics card (`QT_QUICK_BACKEND=software`, unless something else is
+set). The pages are flat and seldom change, and a graphics driver would take more memory than all the rest. The figures
+are below.
+
+| The program as delivered, against the pretend service | Memory (PSS) | Of one processor core |
+|---|---|---|
+| Only the icon next to the clock | 40 MB | nothing measurable in 60 s |
+| Today, nothing runs | 62 MB | nothing measurable in 60 s |
+| Today, a task runs, with the phone beside it at 30 pictures a second | 80 MB | 7 to 9 % |
+| Phone, 30 pictures a second in H.264 | 99 MB | 10 % |
+| The window closed again after that | 75 MB | nothing measurable in 10 s |
+
+From the start to the window it takes 0.1 to 0.13 s with warm caches. All of this was measured with two cores, X11
+without a graphics card and a window of 1160×820.
 
 ## Design
 

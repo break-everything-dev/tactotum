@@ -37,7 +37,7 @@ pub fn run() -> i32 {
     let mut app = QGuiApplication::new();
     let mut engine = QQmlApplicationEngine::new();
     let (Some(mut app), Some(mut engine)) = (app.as_mut(), engine.as_mut()) else { return 1 };
-    app.as_mut().set_application_name(&QString::from("tactotum-window"));
+    app.as_mut().set_application_name(&QString::from("Tactotum"));
     app.as_mut().set_application_display_name(&QString::from("Tactotum"));
     app.as_mut().set_application_version(&QString::from(env!("CARGO_PKG_VERSION")));
     bridge::application::prepare();

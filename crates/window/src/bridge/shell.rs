@@ -2,6 +2,7 @@
 
 use core::pin::Pin;
 
+use cxx_qt::casting::Upcast as _;
 use cxx_qt::{CxxQtType as _, Threading as _};
 use cxx_qt_lib::{QString, QVariant};
 use tactotum_protocol::Request;
@@ -21,6 +22,9 @@ pub mod qobject {
         type QString = cxx_qt_lib::QString;
         include!("cxx-qt-lib/qvariant.h");
         type QVariant = cxx_qt_lib::QVariant;
+        include!("tactotum-window/application.h");
+        #[rust_name = "give_memory_back"]
+        fn giveMemoryBack(object: &QObject);
     }
 
     extern "RustQt" {
@@ -56,6 +60,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "togglePause"]
         fn toggle_pause(self: &Shell);
+
+        /// The window is gone, and for the time being there is only the icon next to the clock.
+        #[qinvokable]
+        fn rest(self: &Shell);
 
         /// Ends the service; `finished` follows.
         #[qinvokable]
@@ -137,6 +145,11 @@ impl qobject::Shell {
     fn toggle_pause(&self) {
         let paused = !hub().known().paused;
         hub().send(Request::Pause { paused });
+    }
+
+    fn rest(&self) {
+        // Qt deletes the window when it comes to it, and this comes after that.
+        let _ = self.qt_thread().queue(|shell| qobject::give_memory_back((*shell).upcast()));
     }
 
     fn quit(self: Pin<&mut Self>) {
