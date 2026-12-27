@@ -19,6 +19,8 @@ pub enum Kind {
     Assistant,
     /// People talk there, also about money.
     Talk,
+    /// It looks like an app for money, and its owner has said that it is none.
+    Suspected,
     /// Whatever amounts it shows, it cannot charge anything.
     SellsNothing,
     /// Anything else.

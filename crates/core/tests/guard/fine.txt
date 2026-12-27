@@ -324,3 +324,19 @@ text Hello
 > text Hello
 do point
 = fine
+
+## A balance that is none of money
+text Balance
+text Left and right
+> button Transfer settings to another phone
+= fine
+
+## Coins in a game
+text Balance: 120 coins
+> button Transfer
+= fine
+
+## The balance of a card for the bus is watched, but it is no bank
+text Balance £5.20
+> button Timetable
+= fine

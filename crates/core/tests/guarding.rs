@@ -187,6 +187,52 @@ fn its_owner_can_clear_a_suspect_but_not_a_bank() {
     assert!(guard.clear(&Screen::default(), open, &Allowed::default()).is_ok());
 }
 
+/// One click may have been a mistake.
+#[test]
+fn an_app_that_was_declared_harmless_is_watched_all_the_same() {
+    const BANK: &str = "com.example.databanker";
+    let apps = [app(BANK, "Example Bank"), app("com.example.browser", "Browser")];
+    let settings = Settings { harmless: vec![BANK.into()], ..Settings::default() };
+    let (trusting, usual) = (Guard::new(&apps, &settings), Guard::new(&[], &Settings::default()));
+    let page = |texts: &[&str]| {
+        let mut top = 0;
+        let nodes = texts.iter().map(|text| {
+            top += 100;
+            let bounds = Rect { left: 0, top, right: 1_000, bottom: top + 90 };
+            Node { class: "Button".into(), text: (*text).into(), bounds, clickable: true, ..Node::default() }
+        });
+        Screen { package: BANK.into(), nodes: nodes.collect(), ..Screen::default() }
+    };
+    let tap = |guard: &Guard, screen: &Screen| {
+        guard.clear(screen, Gesture::Tap(Target::Node(NodeId(0))), &Allowed::default()).err()
+    };
+    // Its first page shows a balance, and that is enough here.
+    let account = page(&["Settings", "Balance £1,234.56"]);
+    assert!(matches!(tap(&trusting, &account), Some(Refusal::Money(_))));
+    assert!(trusting.about_money(&account).is_some());
+    // Elsewhere only what is known to be harmless is touched, whoever owns the page that is in front.
+    let unknown = page(&["Proceed with the thing", "Good morning"]);
+    assert!(
+        matches!(tap(&trusting, &unknown), Some(Refusal::Pay(why)) if why.contains("you have said that it is none"))
+    );
+    let borrowed = Screen { package: "com.example.browser".into(), task: BANK.into(), ..unknown.clone() };
+    assert!(matches!(tap(&trusting, &borrowed), Some(Refusal::Pay(_))));
+    assert_eq!(tap(&trusting, &page(&["Settings", "Good morning"])), None);
+    // The same page in an app that nobody suspects.
+    let other = Screen { package: "com.example.app".into(), ..unknown };
+    assert_eq!(tap(&usual, &other), None);
+}
+
+#[test]
+fn whoever_is_asked_about_an_app_hears_all_that_speaks_against_it() {
+    let money = MoneySigns { pays_by_nfc: true, opens_payment_links: true };
+    let guard = Guard::new(&[App { money, ..app("com.example.one", "Example Bank") }], &Settings::default());
+    assert_eq!(
+        guard.app("com.example.one").unwrap().why,
+        "its name sounds like money (“bank”), it can pay in shops and it opens links that ask for money"
+    );
+}
+
 #[test]
 fn an_icon_of_a_bank_is_not_touched() {
     let guard = Guard::new(&[app("com.example.examplebank", "Example Bank")], &Settings::default());

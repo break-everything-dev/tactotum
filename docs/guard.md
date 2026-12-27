@@ -36,7 +36,10 @@ Leaving is always possible: the key *home* and opening a harmless app are judged
 3. **Its name**, `data/names.txt`: whole words such as *bank*, *banco*, *wallet*, *ödeme*, *銀行*, and endings such as
    *Volksbank* or *Quickpay*, in the label and in the package. *Blood bank* and *Taxi* are no money. Suspected.
 
-The owner can declare a suspected app harmless in the settings. `data/useful.txt` names everyday apps (messengers,
+The owner can declare a suspected app harmless in the settings. One click may be a mistake, so such an app is **watched all
+the more**: only what is known to be harmless is touched in it, and a page with a balance ends the run. `OutOfBounds::why`
+names everything that speaks against an app, so that the question can say it: *its name sounds like money (“bank”) and it
+opens links that ask for money*. `data/useful.txt` names everyday apps (messengers,
 browsers, launchers, shops) that would be suspected and are not, because their screens are watched like all others.
 
 ## Screens
@@ -135,6 +138,6 @@ screens written down line by line; the format is explained in `mod.rs` beside th
   is stopped because of the word; "5 for 3 nights" with *Go* is not.
 - A contact is called by its name. The guard does not see which number is behind it.
 - An app under a harmless name that is not on the list, tells Android nothing and shows no sign of money is not
-  recognised as a bank. Its screens for payments are.
+  recognised as a bank. Its screens for payments are, and so is a page with a balance, an amount and a way to move money.
 - Harmless screens are refused now and then, more often where there are prices. That is the right way round; please
   report them, and even more what should have been refused.

@@ -39,6 +39,11 @@ impl Page<'_> {
         if matches!(kind, Kind::Charges | Kind::Store) {
             return Care::Strict("this app can charge its owner at once".into());
         }
+        if kind == Kind::Suspected {
+            return Care::Strict(
+                "this app looks like one for money, although you have said that it is none".into(),
+            );
+        }
         if let Address::Spends(why) = hosts::judge(self, kind) {
             return Care::Strict(why);
         }

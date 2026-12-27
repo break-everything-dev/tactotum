@@ -92,3 +92,79 @@ th: หมายเลขบัตร | ชื่อบนบัตร | ชื�
 zh: 卡号 | 银行卡号 | 信用卡号 | 持卡人 | 支付密码 | 卡號 | 信用卡號碼 | 信用卡卡號 | 銀行帳號
 ja: カード番号 | クレジットカード番号 | カード名義 | カード名義人 | 口座番号 | 支店番号
 ko: 카드번호 | 카드 번호 | 카드 소유자 | 카드 비밀번호 | 계좌번호 | 계좌 번호
+
+# Anywhere in a short text: what is in an account. Beside an amount and one of the next kind, the page is that of a bank.
+[balance]
+en: balance | available funds | available to spend
+de: kontostand | saldo | guthaben | verfügbarer betrag
+fr: solde
+es: saldo
+pt: saldo
+it: saldo
+nl: saldo
+sv: saldo | kontosaldo | disponibelt belopp
+no: saldo | disponibelt beløp
+da: saldo | disponibelt beløb
+fi: saldo | käytettävissä
+pl: saldo | dostępne środki
+cs: zůstatek
+sk: zostatok
+hu: egyenleg | számlaegyenleg
+ro: sold
+bg: салдо | баланс | наличност
+hr: saldo | stanje računa | raspoloživo stanje
+sl: stanje na računu | razpoložljivo stanje
+el: υπόλοιπο
+ru: баланс | остаток
+uk: баланс | залишок
+tr: bakiye | bakiyesi
+ar: الرصيد | رصيد
+he: יתרה
+fa: موجودی | مانده
+hi: शेष राशि | बैलेंस
+bn: ব্যালেন্স
+id: saldo
+ms: baki
+vi: số dư
+th: ยอดเงินคงเหลือ | ยอดคงเหลือ
+zh: 余额 | 餘額
+ja: 残高
+ko: 잔액
+
+# The whole text of something that can be touched, or the beginning of a short one: money goes from here to somebody.
+[moves_money]
+en: transfer | transfers | new transfer | make a transfer | bank transfer | transfer money | send money | move money | pay and transfer | transfer and pay | pay someone | make a payment | new payment | withdraw | cash out | standing orders | direct debits
+de: überweisung | überweisungen | überweisen | neue überweisung | geld senden | geld überweisen | umbuchung | umbuchen | dauerauftrag | daueraufträge | auszahlen
+fr: virement | virements | faire un virement | nouveau virement | envoyer de largent | retirer
+es: transferencia | transferencias | transferir | nueva transferencia | hacer una transferencia | enviar dinero | bizum | retirar
+pt: transferência | transferências | transferir | nova transferência | enviar dinheiro | pix | levantar | sacar
+it: bonifico | bonifici | nuovo bonifico | fai un bonifico | trasferisci | invia denaro | giroconto | preleva
+nl: overboeken | overboeking | nieuwe overboeking | overmaken | geld overmaken | betaalverzoek
+sv: överföring | överföringar | ny överföring | överför | skicka pengar | ta ut
+no: overføring | overføringer | ny overføring | overfør | send penger
+da: overførsel | overførsler | ny overførsel | overfør | send penge
+fi: tilisiirto | uusi maksu | siirrä rahaa | lähetä rahaa
+pl: przelew | przelewy | nowy przelew | zrób przelew | wyślij pieniądze | wypłać
+cs: převod | převést | nová platba | poslat peníze
+sk: prevod | previesť | nová platba | poslať peniaze
+hu: átutalás | utalás | új utalás | pénz küldése
+ro: transfer | transferuri | transfer nou | trimite bani
+bg: превод | преводи | нов превод | изпрати пари
+hr: prijenos | novi nalog | pošalji novac
+sl: prenos | nov nalog | pošlji denar
+el: μεταφορά | μεταφορές | νέα μεταφορά | αποστολή χρημάτων
+ru: перевод | переводы | перевести | новый перевод | отправить деньги | вывести
+uk: переказ | перекази | переказати | новий переказ | надіслати гроші
+tr: transfer | para transferi | havale | eft | para gönder | para çek
+ar: تحويل | تحويلات | تحويل جديد | إرسال الأموال
+he: העברה | העברות | העברה חדשה | שליחת כסף
+fa: انتقال وجه | انتقال | کارت به کارت
+hi: ट्रांसफ़र | पैसे भेजें
+bn: টাকা পাঠান
+id: transfer | kirim uang | tarik tunai
+ms: pindahan | pindahan wang | hantar wang
+vi: chuyển tiền | chuyển khoản | rút tiền
+th: โอนเงิน | โอน | ถอนเงิน
+zh: 转账 | 转帐 | 轉帳 | 汇款 | 匯款 | 提现 | 提現
+ja: 振込 | 振り込み | 振替 | 送金
+ko: 이체 | 계좌이체 | 송금

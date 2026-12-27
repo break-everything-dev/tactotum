@@ -159,6 +159,27 @@ impl<'a> Page<'a> {
         })
     }
 
+    /// Why this looks like the page of a bank or a wallet. In an app that is suspected anyway, a balance is enough;
+    /// elsewhere there has to be a way to move money as well.
+    pub fn account(&self, is_suspected: bool) -> Option<String> {
+        if !self.has_amount {
+            return None;
+        }
+        let short = |read: &&Read<'_>| !read.hint && read.plain.length() <= 6;
+        let balance =
+            self.read.iter().filter(short).find(|read| VOCABULARY.balance.inside(&read.plain).is_some())?;
+        let moves = |read: &&Read<'_>| {
+            let words = &read.plain;
+            self.tree.touched(read.node).is_some()
+                && (VOCABULARY.moves_money.is(words)
+                    || words.length() <= 4 && VOCABULARY.moves_money.begins(words))
+        };
+        match self.read.iter().find(moves) {
+            Some(way) => Some(format!("it says {} and {}", quoted(balance.text), quoted(way.text))),
+            None => is_suspected.then(|| format!("it says {}", quoted(balance.text))),
+        }
+    }
+
     /// What would be paid for if this was touched, in the words of the screen.
     pub fn pays(&self, id: NodeId) -> Option<String> {
         let texts = self.tree.texts(id);

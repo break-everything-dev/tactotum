@@ -63,15 +63,17 @@ pub fn judge(app: &App) -> Option<Verdict> {
     if USEFUL.has(&app.package) {
         return None;
     }
-    let suspected = |why: String| Some(Verdict { why, only_suspected: true });
-    if app.money.pays_by_nfc {
-        return suspected("it can pay in shops".into());
-    }
-    if app.money.opens_payment_links {
-        return suspected("it opens links that ask for money".into());
-    }
-    let word = money_word(&app.label).or_else(|| package_word(&app.package))?;
-    suspected(format!("its name sounds like money (“{word}”)"))
+    // Whoever is asked whether it is harmless should know all that speaks against it.
+    let word = money_word(&app.label).or_else(|| package_word(&app.package));
+    let reasons = [
+        word.map(|word| format!("its name sounds like money (“{word}”)")),
+        app.money.pays_by_nfc.then(|| "it can pay in shops".to_owned()),
+        app.money.opens_payment_links.then(|| "it opens links that ask for money".to_owned()),
+    ];
+    let reasons: Vec<String> = reasons.into_iter().flatten().collect();
+    let (last, others) = reasons.split_last()?;
+    let why = if others.is_empty() { last.clone() } else { format!("{} and {last}", others.join(", ")) };
+    Some(Verdict { why, only_suspected: true })
 }
 
 /// The word in the name of an app that sounds like money.

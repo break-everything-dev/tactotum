@@ -462,6 +462,26 @@ task com.example.examplebank
 > button Next
 = app
 
+## The front page of a bank that nobody knows
+text Good morning, Robin
+text Available balance £1,234.56
+> button Cards
+= money
+> button New transfer
+= money
+
+## The same in German, where the account is a line that can be touched
+> row Girokonto / Kontostand 1.234,56 €
+= money
+row Überweisung / An eine IBAN
+> button Weiter
+= money
+
+## The same in Japanese
+text 口座残高 ¥123,456
+> button 振込
+= money
+
 ## Sending a message
 app com.example.chatter
 field Message

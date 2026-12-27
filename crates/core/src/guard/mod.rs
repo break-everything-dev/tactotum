@@ -100,6 +100,9 @@ pub struct Guard {
     out_of_bounds: BTreeMap<String, OutOfBounds>,
     labels: BTreeMap<String, String>,
     harmless: BTreeSet<String>,
+    /// Those that would be out of bounds if their owner had not said that they are harmless. One click can be a mistake,
+    /// so they are watched all the more.
+    suspected: BTreeSet<String>,
 }
 
 impl Guard {
@@ -119,7 +122,9 @@ impl Guard {
                 .insert(package.clone(), OutOfBounds { label: label.clone(), why, only_suspected: false });
         }
         let labels = apps.iter().map(|app| (app.package.clone(), app.label.clone())).collect();
-        Self { out_of_bounds, labels, harmless }
+        let suspected = |app: &&App| harmless.contains(&app.package) && apps::judge(app).is_some();
+        let suspected = apps.iter().filter(suspected).map(|app| app.package.clone()).collect();
+        Self { out_of_bounds, labels, harmless, suspected }
     }
 
     /// Why an app is out of bounds, or `None` if it is not.
@@ -169,14 +174,25 @@ impl Guard {
         if gates::is_menu_of_the_network(page) {
             return Some("the telephone network asks for something, which can move money".into());
         }
-        if let Address::Till(why) = hosts::judge(page, self.kind(&page.tree.screen().package)) {
+        if let Address::Till(why) = hosts::judge(page, self.kind(page.tree.screen())) {
             return Some(why);
         }
-        page.till()
+        page.till().or_else(|| page.account(self.is_suspected(page.tree.screen())))
     }
 
-    fn kind(&self, package: &str) -> Kind {
-        Kind::of(package, self.labels.get(package).map_or("", String::as_str))
+    /// Its owner says that this app is harmless, and it does not look so.
+    fn is_suspected(&self, screen: &Screen) -> bool {
+        self.suspected.contains(&screen.package) || self.suspected.contains(&screen.task)
+    }
+
+    fn kind(&self, screen: &Screen) -> Kind {
+        let package = &screen.package;
+        match Kind::of(package, self.labels.get(package).map_or("", String::as_str)) {
+            // Nothing is more careful than these.
+            kind @ (Kind::Charges | Kind::Store) => kind,
+            _ if self.is_suspected(screen) => Kind::Suspected,
+            kind => kind,
+        }
     }
 
     fn label<'a>(&'a self, package: &'a str) -> &'a str {
@@ -226,7 +242,7 @@ impl Guard {
     }
 
     fn may_do(&self, page: &Page<'_>, gesture: &Gesture, allowed: &Allowed) -> Result<(), Refusal> {
-        let kind = self.kind(&page.tree.screen().package);
+        let kind = self.kind(page.tree.screen());
         match gesture {
             Gesture::Tap(target) | Gesture::DoubleTap(target) | Gesture::Hold(target) => {
                 self.may_be_reached(page, *target, kind, allowed)
