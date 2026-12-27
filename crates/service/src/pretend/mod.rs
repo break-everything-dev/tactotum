@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use async_trait::async_trait;
 use serde_json::json;
-use tactotum_core::ports::{Abilities, Model, Places};
+use tactotum_core::ports::{Abilities, Model};
 use tactotum_core::settings::{ModelChoice, ModelService};
 use tactotum_core::task::{Allowed, Memory, Task, TaskId, WhenInUse};
 use tactotum_protocol::{Failure, ModelCard, Secret};
@@ -84,7 +84,7 @@ struct PretendMinds;
 #[async_trait]
 impl Minds for PretendMinds {
     fn model(&self, _: &ModelService, _: &ModelChoice, _: Option<Secret>) -> Result<Arc<dyn Model>, Failure> {
-        let abilities = Abilities { sees: true, places: Places::Thousandths };
+        let abilities = Abilities { sees: true, ..Abilities::default() };
         Ok(Arc::new(ScriptedModel::rule(|_| Some(json!({ "yes": true }))).can(abilities)))
     }
 
