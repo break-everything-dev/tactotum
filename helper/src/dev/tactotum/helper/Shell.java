@@ -68,8 +68,17 @@ final class Shell extends ContextWrapper {
      * were made with and would name the wrong one.
      */
     <T> T manager(Class<T> type) {
-        Constructor<?> constructor = Hidden.constructor(type, Context.class, Handler.class);
-        return type.cast(Hidden.make(constructor, this, new Handler(Looper.getMainLooper())));
+        Object manager;
+        try {
+            manager =
+                    Hidden.make(
+                            Hidden.constructor(type, Context.class, Handler.class),
+                            this,
+                            new Handler(Looper.getMainLooper()));
+        } catch (Hidden.Missing e) {
+            manager = Hidden.make(Hidden.constructor(type, Context.class), this); // Android 16
+        }
+        return type.cast(manager);
     }
 
     @Override

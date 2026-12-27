@@ -14,7 +14,7 @@ final class Clipboard {
     }
 
     /** Puts a text into the clipboard for as long as it is used. */
-    synchronized boolean with(String text, Use use) {
+    boolean with(String text, Use use) {
         ClipData before = manager.getPrimaryClip();
         ClipData clip = ClipData.newPlainText("", text);
         PersistableBundle extras = new PersistableBundle();

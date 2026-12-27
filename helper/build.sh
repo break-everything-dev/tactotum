@@ -35,7 +35,9 @@ javac "${java_options[@]}" -Xlint:all,-options,-deprecation,-classfile,-serial -
 
 mapfile -t classes < <(find "$work/classes" -name '*.class' | sort)
 java -cp "$d8" com.android.tools.r8.D8 --release --min-api 28 \
-    --lib "$library" --classpath "$work/stubs" --output "$work/helper.jar" "${classes[@]}"
+    --lib "$library" --classpath "$work/stubs" --output "$work" "${classes[@]}"
+# Not compressed, because every computer compresses a little differently.
+jar --create --file "$work/helper.jar" --no-manifest --no-compress --date 1980-01-01T00:00:02Z -C "$work" classes.dex
 
 if [[ ${1:-} == --check ]]; then
     cmp "$work/helper.jar" "$KEPT" || { echo "The helper has changed: run helper/build.sh and commit the file." >&2; exit 1; }

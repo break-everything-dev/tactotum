@@ -15,7 +15,6 @@ final class Pen {
 
     private final Automation automation;
     private final Fingers fingers;
-    private final Clipboard clipboard = new Clipboard();
 
     Pen(Automation automation, Fingers fingers) {
         this.automation = automation;
@@ -109,7 +108,7 @@ final class Pen {
             select(field, contents(field).length());
         }
         try {
-            return clipboard.with(text, () -> field.performAction(AccessibilityNodeInfo.ACTION_PASTE));
+            return new Clipboard().with(text, () -> field.performAction(AccessibilityNodeInfo.ACTION_PASTE));
         } catch (RuntimeException e) {
             Log.warn("could not use the clipboard", e);
             return false;

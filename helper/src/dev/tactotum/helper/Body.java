@@ -26,7 +26,8 @@ final class Body {
     private final Hands hands;
     private final Pictures pictures;
     private final Lock lock;
-    private final Notices notices = new Notices();
+    /** Only made when it is needed: a phone without notices can still do everything else. */
+    private Notices notices;
     private final Showing showing;
 
     /** For whom we work, show a notice, and watch. When they hang up, that is over. */
@@ -184,6 +185,9 @@ final class Body {
         for (int i = 0; i < answers.length; i++) {
             answers[i] = buttons.getJSONObject(i).getString("answer");
             names[i] = buttons.getJSONObject(i).getString("name");
+        }
+        if (notices == null) {
+            notices = new Notices();
         }
         notifier = client;
         notices.show(
