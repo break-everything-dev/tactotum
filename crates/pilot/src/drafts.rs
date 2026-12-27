@@ -9,11 +9,12 @@ use std::time::Duration;
 use tactotum_core::{
     gesture::{Gesture, Key, Target},
     guard::{field_of, is_same, is_same_field, stands_in},
-    route::{Route, RouteDeed, find},
+    route::{Looks, Route, RouteDeed, find},
     run::Outcome,
     screen::{Node, NodeId, Screen, tree::Tree},
     task::Allowed,
 };
+use tokio::time::Instant;
 
 use crate::{
     asking::wants_it_unsent,
@@ -30,6 +31,19 @@ const TIDYING: Duration = Duration::from_secs(10);
 const MOST_FIELDS: usize = 5;
 
 const WRITE_IT_YOURSELF: &str = "Nothing was sent, because what stands in the field was not written by you in this run, or not all of it. Write all of it into the field yourself, and then send it";
+
+/// After so long, a text that still stands in its field has not been sent. Some apps only empty it once it has gone.
+const GOING_OUT: Duration = Duration::from_secs(3);
+
+/// A message for which the button was touched, or the enter key pressed.
+#[derive(Debug, Clone)]
+pub struct OnItsWay {
+    /// The number of the deed.
+    pub at: usize,
+    /// In the words in which its owner was asked.
+    pub what: String,
+    pub since: Instant,
+}
 
 /// Who has written what stands in a field.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -81,6 +95,81 @@ impl Flight<'_> {
         Ok(not_ours().next().map(|_| WRITE_IT_YOURSELF.to_owned()))
     }
 
+    /// Whether the last message has really gone. In many apps the enter key does not send, and in some it begins a new
+    /// line. Then nothing was sent, whatever it looked like: the owner's "yes" still counts, and the text is still ours to
+    /// take out again.
+    pub async fn has_gone(&mut self) -> Going<bool> {
+        let Some(OnItsWay { at, what, since }) = self.on_its_way.clone() else { return Ok(true) };
+        loop {
+            let screen = self.look().await?;
+            let Some(broken) = self.still_stands(&screen, at) else {
+                self.on_its_way = None;
+                return Ok(true);
+            };
+            if broken || since.elapsed() >= GOING_OUT {
+                break;
+            }
+            self.settle_shortly().await?;
+        }
+        self.on_its_way = None;
+        self.sent.remove(&what);
+        self.granted = Some(what);
+        if let Some(deed) = self.trace.get_mut(at) {
+            (deed.sends, deed.stuck) = (false, true);
+            // A key that does not send is no step of a route either.
+            deed.aside |= deed.what == RouteDeed::Press(Key::Enter);
+        }
+        self.note("(Nothing has been sent by that: the text still stands in its field)");
+        Ok(false)
+    }
+
+    /// The text that was to be sent by this deed can still be read in its field, and nowhere else. Says whether a new line
+    /// has been begun in it.
+    fn still_stands(&self, screen: &Screen, at: usize) -> Option<bool> {
+        let before = &self.trace.get(at)?.before;
+        if before.package != screen.package {
+            return None;
+        }
+        let ours = |screen: &Screen| self.our_draft(screen).map(|(_, text)| text);
+        let (was, is) = (ours(before)?, ours(screen)?);
+        let copies = |screen: &Screen| {
+            screen.nodes.iter().filter(|node| !node.editable && is_same(node.says(), &was)).count()
+        };
+        let still = is_same(&was, &is) && copies(screen) <= copies(before);
+        still.then(|| is.lines().count() > was.lines().count() || is.ends_with('\n') && !was.ends_with('\n'))
+    }
+
+    /// An app has put something behind our text, such as a new line. Writes it once more, so that exactly the text is
+    /// sent. Says whether anything was done.
+    pub async fn straighten(&mut self, screen: &Screen) -> Going<bool> {
+        let written = |text: &str| {
+            self.trace.iter().rev().find_map(|deed| match &deed.what {
+                RouteDeed::Write { text: ours, .. } if is_same(ours, text) => Some(ours.clone()),
+                _ => None,
+            })
+        };
+        let frayed = self.guard.filled(screen).into_iter().find_map(|(id, node)| {
+            let ours = written(&node.text)?;
+            (node.text != ours && node.text.trim() == ours.trim()).then_some((id, ours))
+        });
+        let Some((id, text)) = frayed.filter(|(_, text)| !self.straightened.contains(text)) else {
+            return Ok(false);
+        };
+        let Some(field) = Looks::of(&Tree::new(screen), id) else { return Ok(false) };
+        let gesture = Gesture::Write { target: Some(Target::Node(id)), text: text.clone(), replace: true };
+        let Ok(cleared) = self.guard.clear(screen, gesture.clone(), &self.job.allowed) else {
+            return Ok(false);
+        };
+        self.landed(screen);
+        let deed = RouteDeed::Write { field, text: text.clone(), replace: true };
+        // Some apps do it every time, and then it has to do.
+        self.straightened.insert(text);
+        let act = Act { aside: true, ..route_act(gesture, deed, None) };
+        self.perform(&cleared, screen, act, false).await?;
+        self.arrive().await?;
+        Ok(true)
+    }
+
     /// A step of a route that sends, although neither this run nor the rest of the route writes anything.
     pub fn would_send_unwritten(&self, route: &Route, at: usize, screen: &Screen, gesture: &Gesture) -> bool {
         let writes = |deed: &RouteDeed| matches!(deed, RouteDeed::Write { text, .. } if !text.is_empty());
@@ -106,10 +195,14 @@ impl Flight<'_> {
     /// phone, and not if a draft was all that was wanted.
     pub async fn tidy_up(&mut self, outcome: Outcome) -> Outcome {
         let wanted = matches!(outcome, Outcome::Done(_)) && wants_it_unsent(&self.job.instructions);
-        if matches!(outcome, Outcome::Stopped(_)) || wanted || self.unsent().is_empty() {
+        if matches!(outcome, Outcome::Stopped(_)) || wanted {
             return outcome;
         }
-        let emptied = tokio::time::timeout(TIDYING, self.empty_our_fields()).await;
+        let tidying = async {
+            self.has_gone().await?;
+            if self.unsent().is_empty() { Ok(()) } else { self.empty_our_fields().await }
+        };
+        let emptied = tokio::time::timeout(TIDYING, tidying).await;
         if let Ok(Err(why)) = &emptied {
             tracing::warn!(?why, "a text could not be taken out of its field again");
         }
@@ -121,6 +214,16 @@ impl Flight<'_> {
 
     /// What is left of this run on the phone, if anything: said where nothing can be done about it any more.
     pub async fn where_ours_is_left(&mut self) -> Option<String> {
+        // What became of the last message nobody has seen. If it stood there afterwards, it has not gone.
+        if let Some(OnItsWay { at, .. }) = self.on_its_way.take()
+            && self
+                .trace
+                .get(at)
+                .and_then(|deed| deed.after.clone())
+                .is_some_and(|after| self.still_stands(&after, at).is_some())
+        {
+            self.trace[at].sends = false;
+        }
         let last = self.trace.last().and_then(|deed| deed.after.as_ref());
         // If its field is empty now, it has gone some way that nobody has recognised.
         let is_gone = |deed: &Deed| {
@@ -141,7 +244,7 @@ impl Flight<'_> {
         for _ in 0..MOST_FIELDS {
             let screen = self.look().await?;
             let Some((id, text)) = self.our_draft(&screen) else { break };
-            let Some(field) = tactotum_core::route::Looks::of(&Tree::new(&screen), id) else { break };
+            let Some(field) = Looks::of(&Tree::new(&screen), id) else { break };
             let gesture =
                 Gesture::Write { target: Some(Target::Node(id)), text: String::new(), replace: true };
             let deed = RouteDeed::Write { field, text: String::new(), replace: true };

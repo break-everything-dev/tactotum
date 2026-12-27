@@ -23,6 +23,8 @@ pub struct Trouble {
     pub adverts: u32,
     /// Tabs do not say which of them is open. It can only be seen by its colour.
     pub mute_tabs: bool,
+    /// The enter key begins a new line in every field.
+    pub enter_breaks: bool,
     /// The key "back" does nothing, as in many games.
     pub dead_back: bool,
     /// The lock screen is in front.

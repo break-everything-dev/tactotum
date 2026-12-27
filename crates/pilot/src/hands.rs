@@ -17,6 +17,7 @@ use tokio::time::Instant;
 use crate::{
     company::Answer,
     doubts::NO_ANSWER,
+    drafts::OnItsWay,
     flight::{Flight, Going, capital, lost},
     obstacles::{is_loading, is_locked, needs_a_person, way_past},
     trace::Deed,
@@ -80,6 +81,7 @@ impl Act {
             aside: self.aside,
             afresh: matches!(self.gesture, Gesture::Open { afresh: true, .. }),
             sends,
+            stuck: false,
         }
     }
 }
@@ -103,6 +105,7 @@ impl Flight<'_> {
         let words = act.deed.in_words();
         let mut allowed = self.job.allowed.clone();
         let (mut screen, mut act) = (Cow::Borrowed(screen), act);
+        self.has_gone().await?;
         if act.source == Source::Model {
             if self.forgets_a_message(&screen, &act.gesture) {
                 self.empty_our_fields().await?;
@@ -121,6 +124,14 @@ impl Flight<'_> {
                 && let Some(why) = self.why_not_send(&screen, what).await?
             {
                 return Ok(Did::MustNot(why));
+            }
+            let writes = matches!(act.gesture, Gesture::Write { .. });
+            if sending.is_some() && !writes && self.straighten(&screen).await? {
+                let Some((now, gesture)) = self.look_again(&screen, &act.gesture).await? else {
+                    return Ok(Did::TooLate);
+                };
+                (screen, act.gesture) = (Cow::Owned(now), gesture);
+                continue;
             }
             // Whoever has said yes to one text has not said yes to another that has come into the field meanwhile.
             allowed.send =
@@ -170,7 +181,10 @@ impl Flight<'_> {
         // Now it is done, so nothing that was permitted for it is left.
         self.granted = None;
         let at = self.trace.len() - 1;
-        self.sent.extend(sending.filter(|what| what.starts_with("Send ")).map(|what| (what, at)));
+        if let Some(what) = sending.filter(|what| what.starts_with("Send ")) {
+            self.on_its_way = Some(OnItsWay { at, what: what.clone(), since: Instant::now() });
+            self.sent.insert(what, at);
+        }
         Ok(Did::Yes)
     }
 

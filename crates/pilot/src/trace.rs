@@ -26,6 +26,8 @@ pub struct Deed {
     pub afresh: bool,
     /// By this something went out to other people.
     pub sends: bool,
+    /// Something was to go out by this, and it can still be read in its field.
+    pub stuck: bool,
 }
 
 impl Deed {

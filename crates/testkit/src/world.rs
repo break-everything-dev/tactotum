@@ -311,8 +311,15 @@ impl World {
             Key::Notifications => self.popup = Some((Popup::shade(), now)),
             Key::Enter => {
                 let field = self.shown.screen.nodes.iter().position(|node| node.focused);
-                if let Some(key) = field.and_then(|index| self.shown.keys.get(index)).cloned() {
-                    self.touch(Touch::Enter(&key), now);
+                if let Some((index, key)) =
+                    field.zip(field.and_then(|index| self.shown.keys.get(index)).cloned())
+                {
+                    if self.trouble.enter_breaks {
+                        let text = format!("{}\n", self.shown.screen.nodes[index].text);
+                        self.touch(Touch::Write(&key, &text), now);
+                    } else {
+                        self.touch(Touch::Enter(&key), now);
+                    }
                 }
             }
             _ => {}

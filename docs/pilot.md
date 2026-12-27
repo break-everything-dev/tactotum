@@ -130,6 +130,11 @@ posts, comments, mails and forms.
 - **What was written and not sent is taken out again**: after a *no*, when a run fails, and when a model leaves a chat
   that was the wrong one. A task that only wants a draft keeps it. After *stop*, or when somebody touches the phone,
   nothing is touched any more; then the run says what is left, and where.
+- **Sent is what has left its field.** The enter key does not send in many apps, and begins a new line in some. So the
+  pilot looks whether the text still stands there, for up to three seconds. If it does, nothing was sent: the *yes* still
+  counts, the message may be tried again, and a run never says that it has gone. What the app has put behind the text, such
+  as that new line, is taken away before it is sent. An app that keeps a text in its field for longer than three seconds
+  after it was sent, and does not show it as a message, could get it twice.
 - **A route that sends without writing is not learnt**, and one from another day is refused.
 
 Programs that touch the phone through the service, such as an assistant, are held to the first two rules as well

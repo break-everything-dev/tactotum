@@ -48,7 +48,9 @@ impl Flight<'_> {
         let mut alone = true;
         while let Some(step) = route.steps.get(at) {
             self.within_limits()?;
-            let why = if step.judgement {
+            let why = if !self.has_gone().await? {
+                "the last message has not been sent: its text still stands in the field".to_owned()
+            } else if step.judgement {
                 "what is right there depends on what the screen says today".to_owned()
             } else {
                 match self.take(route, at).await? {
@@ -224,6 +226,17 @@ impl Flight<'_> {
 
     /// All steps are done. Does the screen show what it should?
     async fn arrive_at(&mut self, route: &Route, alone: bool) -> Going<Outcome> {
+        if !self.has_gone().await? {
+            let screen = self.look().await?;
+            if !self.repeat_the_last(route, &screen).await? || !self.has_gone().await? {
+                if self.models.decide.is_none() {
+                    return Err(Outcome::Failed(
+                        "The message has not been sent. The app did not take it.".into(),
+                    ));
+                }
+                return self.work_it_out().await;
+            }
+        }
         let mut since = Instant::now();
         let (mut twice, mut aside, mut repeated) = (false, 0, false);
         loop {

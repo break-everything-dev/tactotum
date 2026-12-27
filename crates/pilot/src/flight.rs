@@ -16,7 +16,7 @@ use tactotum_core::{
 };
 use tokio::time::Instant;
 
-use crate::{Company, Job, Models, Report, circles::Circles, learn_route, trace::Deed};
+use crate::{Company, Job, Models, Report, circles::Circles, drafts::OnItsWay, learn_route, trace::Deed};
 
 /// What ends a run before its time. A run that goes on returns `Ok`.
 pub type Going<T> = Result<T, Outcome>;
@@ -48,6 +48,10 @@ pub struct Flight<'a> {
     pub granted: Option<String>,
     /// What has been sent in this run and to whom, with the place in the trace. The same is not sent twice.
     pub sent: BTreeMap<String, usize>,
+    /// The last message, until somebody has seen that it has gone.
+    pub on_its_way: Option<OnItsWay>,
+    /// Texts behind which the app had put something, and that were written once more for that.
+    pub straightened: BTreeSet<String>,
     /// Texts that were taken out of their fields again, with the length of the trace at that time.
     pub withdrawn: Vec<(usize, String)>,
     /// After so many steps the model was asked not to leave a page that it had just reached.
@@ -98,6 +102,8 @@ impl<'a> Flight<'a> {
             circles: Circles::default(),
             granted: None,
             sent: BTreeMap::new(),
+            on_its_way: None,
+            straightened: BTreeSet::new(),
             withdrawn: Vec::new(),
             asked_to_stay: None,
             turned_back: false,

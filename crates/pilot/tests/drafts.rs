@@ -19,7 +19,7 @@ use tactotum_core::{
     task::Allowed,
 };
 use tactotum_pilot::{Company, Job, Models, Report, RouteNews, Stop, run};
-use tactotum_testkit::FakePhone;
+use tactotum_testkit::{FakePhone, Pace, Trouble};
 
 const CHATTER: &str = "com.example.chatter";
 const WEEKEND: &str = "Send Robin the message “Have a nice weekend!” in Chatter.";
@@ -238,4 +238,92 @@ async fn whoever_says_stop_is_told_what_is_left() {
         "You have pressed stop. What I had written in Chatter (Robin) was not sent and may still stand in its field."
     );
     assert_eq!(draft(&phone, "Robin"), "Have a nice weekend!", "nobody touches the phone after a stop");
+}
+
+const EXACTLY: &str = "Have a nice weekend!";
+
+/// Many messengers begin a new line with the enter key, and small models press it all the same.
+fn weekend_with_enter() -> Vec<Value> {
+    let write = json!([{ "act": "write", "on": "Write a message", "text": EXACTLY, "enter": true }]);
+    vec![chatter(), tap("Robin"), write, tap("\"Send\""), done("Robin has the message.")]
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_new_line_is_no_message_and_does_not_go_along_with_one() {
+    // The key does nothing in the one, and begins a new line in the other.
+    for enter_breaks in [false, true] {
+        let phone = FakePhone::default();
+        phone.trouble(Trouble { enter_breaks, ..Trouble::default() });
+        let report = fly(&phone, may_send(WEEKEND, None), &models(&script(weekend_with_enter()))).await;
+        is_done(&report);
+        assert_eq!(sent(&phone, "Robin"), json!([EXACTLY]), "{:?}", what(&report));
+        assert_eq!(draft(&phone, "Robin"), "");
+        let route = learned(&report);
+        assert!(!route.in_words().iter().any(|step| step.contains("enter")), "{:?}", route.in_words());
+
+        // The next day, without a model.
+        let phone = FakePhone::default();
+        phone.trouble(Trouble { enter_breaks, ..Trouble::default() });
+        is_done(&fly(&phone, may_send(WEEKEND, Some(route)), &Models::default()).await);
+        assert_eq!(sent(&phone, "Robin"), json!([EXACTLY]));
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn one_yes_is_enough_if_the_enter_key_did_not_send() {
+    let phone = FakePhone::default();
+    phone.trouble(Trouble { enter_breaks: true, ..Trouble::default() });
+    let yes = Listener { says_yes: true, ..Listener::default() };
+    let report = fly_with(&phone, job(WEEKEND), &models(&script(weekend_with_enter())), &yes).await;
+    is_done(&report);
+    assert_eq!(sent(&phone, "Robin"), json!([EXACTLY]));
+    assert_eq!(yes.questions.lock().unwrap().len(), 1, "{:?}", yes.questions.lock().unwrap());
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_text_that_did_not_go_is_taken_out_again() {
+    let phone = FakePhone::default();
+    phone.trouble(Trouble { enter_breaks: true, ..Trouble::default() });
+    let mut answers = weekend_with_enter();
+    answers.truncate(3);
+    answers.push(json!([{ "act": "give_up", "say": "I do not know how to go on." }]));
+    let report = fly(&phone, may_send(WEEKEND, None), &models(&script(answers))).await;
+    assert!(matches!(report.outcome, Outcome::Failed(_)), "{:?}", report.outcome);
+    assert_eq!((sent(&phone, "Robin"), draft(&phone, "Robin")), (json!([]), String::new()));
+}
+
+/// The app takes its time as soon as there is something to send, and whoever decides is quick and impatient.
+#[tokio::test(start_paused = true)]
+async fn a_slow_phone_does_not_send_twice() {
+    struct Slows<'a>(&'a FakePhone, u64);
+    impl Company for Slows<'_> {
+        fn before(&self, number: u32) -> bool {
+            // The fourth step is the tap on "Send".
+            if number == 4 {
+                self.0.pace(Pace { lag: Duration::from_millis(self.1), ..Pace::default() });
+            }
+            false
+        }
+    }
+    for lag in [600, 1_500, 2_500] {
+        let phone = FakePhone::default();
+        let mut answers = weekend();
+        answers.insert(4, tap("\"Send\""));
+        answers.insert(4, tap("\"Send\""));
+        let (guard, models) = (guard(&phone).await, models(&script(answers)));
+        let company = Slows(&phone, lag);
+        let report = run(may_send(WEEKEND, None), &phone, &models, &guard, &company, &Stop::default()).await;
+        assert_eq!(sent(&phone, "Robin"), json!([EXACTLY]), "{lag} ms: {:?}", what(&report));
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_route_does_not_say_that_a_message_has_gone_if_it_has_not() {
+    let route = weekend_route().await;
+    let phone = FakePhone::default();
+    // The fourth gesture is the tap on "Send".
+    phone.trouble(Trouble { lose_at: Some(4), ..Trouble::default() });
+    let report = fly(&phone, may_send(WEEKEND, Some(route)), &Models::default()).await;
+    is_done(&report);
+    assert_eq!(sent(&phone, "Robin"), json!([EXACTLY]), "{:?}", what(&report));
 }

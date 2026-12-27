@@ -299,6 +299,8 @@ impl Flight<'_> {
         // If nothing could be seen of it last time either, it was not lost, and doing it twice would be wrong.
         let silent =
             last.known.and_then(|known| route.steps.get(known)).is_some_and(|step| step.then.is_empty());
+        // A message is another matter: that it has not gone can be read in its field.
+        let silent = silent && !last.stuck;
         let in_vain = landmarks::fingerprint(screen) == landmarks::fingerprint(&last.before);
         let RouteDeed::Tap(looks) = &last.what else { return Ok(false) };
         if !in_vain || silent || last.aside || !looks.seen_as.is_empty() {
