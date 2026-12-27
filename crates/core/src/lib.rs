@@ -16,4 +16,5 @@ pub mod screen;
 pub mod settings;
 pub mod task;
 pub mod text;
+pub mod tried;
 pub mod words;

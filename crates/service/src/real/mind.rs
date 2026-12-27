@@ -105,7 +105,10 @@ impl Minds for RealMinds {
     ) -> Result<Vec<ModelCard>, Failure> {
         let connector = self.connector(only_here)?;
         let offered = connector.list(service, key.map(|key| key.0.as_str())).await.map_err(mind_trouble)?;
-        let card = |Offered { model, sees, bytes }| ModelCard { model, sees, bytes, note: None };
+        let card = |Offered { model, sees, bytes }| {
+            let note = tactotum_core::tried::note(&model);
+            ModelCard { model, sees, bytes, note }
+        };
         Ok(offered.into_iter().map(card).collect())
     }
 
