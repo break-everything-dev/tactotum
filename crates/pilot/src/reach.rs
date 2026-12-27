@@ -306,7 +306,7 @@ impl Flight<'_> {
         }
         // One step too many. Now it begins at the front door.
         let deed = RouteDeed::Open { package: package.to_owned(), label: self.label(package).await? };
-        let act = Act { aside: true, ..route_act(Gesture::Open { package: package.to_owned() }, deed, None) };
+        let act = Act { aside: true, ..route_act(Gesture::open(package), deed, None) };
         self.act(&now, act).await?;
         Ok(Some(true))
     }

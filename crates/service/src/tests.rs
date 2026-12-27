@@ -282,7 +282,7 @@ async fn it_asks_before_it_sends_something_and_takes_silence_for_a_no() {
 async fn a_bank_that_was_left_open_does_not_stop_a_task_that_has_nothing_to_do_with_it() {
     let mut house = House::new();
     let (phone, bank) = (PhoneId("made-up".into()), "com.example.examplebank");
-    let gesture = Gesture::Open { package: bank.into() };
+    let gesture = Gesture::open(bank);
     let open = || Request::Touch {
         phone: phone.clone(),
         gesture: gesture.clone(),
@@ -348,7 +348,7 @@ async fn a_till_is_not_shown_to_anybody_not_even_as_a_picture() {
     let phone = PhoneId("made-up".into());
     house.ask(Request::Wake { phone: phone.clone() }).await;
     let look = || house.desk.ask(Request::Look { phone: phone.clone(), picture: Some(600) });
-    let gesture = Gesture::Open { package: "com.example.bazaar".into() };
+    let gesture = Gesture::open("com.example.bazaar");
     house.ask(Request::Touch { phone: phone.clone(), gesture, seen: None, look: None, allowed: None }).await;
     assert!(look().await.is_ok(), "a shop may be looked at");
     // Its owner goes to the till by hand. So the guard is asked about a page that says nothing.
@@ -377,7 +377,7 @@ async fn a_look_from_before_is_no_way_past_the_guard() {
         let allowed = look.is_some().then(Allowed::default);
         house.desk.ask(Request::Touch { phone: phone.clone(), gesture, seen: None, look, allowed })
     };
-    touch(Gesture::Open { package: "com.example.lumen".into() }, None).await.unwrap();
+    touch(Gesture::open("com.example.lumen"), None).await.unwrap();
     let Reply::Seen { screen, .. } = house.ask(Request::Look { phone: phone.clone(), picture: None }).await
     else {
         panic!("nothing seen")
@@ -533,7 +533,7 @@ async fn a_client_that_cannot_decode_video_gets_whole_pictures_when_something_ha
     let first = next().await.unwrap().expect("a picture");
     assert!(first.key && first.size.height == 400 && !first.bytes.is_empty(), "{first:?}");
     assert!(next().await.is_err(), "nothing has moved");
-    let gesture = Gesture::Open { package: "com.example.lumen".into() };
+    let gesture = Gesture::open("com.example.lumen");
     house.ask(Request::Touch { phone, gesture, seen: None, look: None, allowed: None }).await;
     assert!(next().await.unwrap().expect("another picture").micros > first.micros);
 }
@@ -543,7 +543,7 @@ async fn what_was_shown_becomes_a_task_with_its_route() {
     let mut house = House::new();
     let phone = PhoneId("made-up".into());
     house.ask(Request::StartShowing { phone: phone.clone() }).await;
-    let gesture = Gesture::Open { package: "com.example.lumen".into() };
+    let gesture = Gesture::open("com.example.lumen");
     house.ask(Request::Touch { phone: phone.clone(), gesture, seen: None, look: None, allowed: None }).await;
     let saw = house.hear(|news| if let News::Saw { what, .. } = news { Some(what) } else { None }).await;
     assert_eq!(saw, "Opened Lumen");

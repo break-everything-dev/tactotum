@@ -218,7 +218,7 @@ async fn open(hands: &Hands, arguments: &Value) -> Outcome {
         .iter()
         .find(fits)
         .ok_or_else(|| format!("There is no app called “{}”. phone_apps lists them.", plain(&app, 60)))?;
-    hands.touch(&phone, Gesture::Open { package: card.app.package.clone() }).await
+    hands.touch(&phone, Gesture::open(&card.app.package)).await
 }
 
 async fn apps(hands: &Hands, arguments: &Value) -> Outcome {

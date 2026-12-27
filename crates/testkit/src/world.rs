@@ -41,6 +41,8 @@ pub struct World {
     is_blank: bool,
     /// An app that has been opened and is not there yet.
     starts: Option<(usize, Instant)>,
+    /// The next page comes in a new window, even if it looks the same.
+    is_new_window: bool,
     /// What can be seen, which lags behind the state of the apps.
     shown: Drawn,
     /// What the pilot saw last. Its numbers refer to that.
@@ -70,6 +72,7 @@ impl World {
             loads_until: None,
             is_blank: false,
             starts: None,
+            is_new_window: false,
             shown: Drawn::default(),
             seen: Drawn::default(),
             draws_at: None,
@@ -180,12 +183,15 @@ impl World {
             self.scrolled = 0;
         }
         let mut generation = self.shown.screen.generation;
-        if window(&empty) != window(&self.shown) {
+        if std::mem::take(&mut self.is_new_window) || window(&empty) != window(&self.shown) {
             generation.0 += 1;
         }
         let dress = self.dress.get(&empty.screen.package).copied().unwrap_or_default();
         self.shown = page.draw(dress, self.scrolled, generation);
         self.shown.screen.blank = self.is_blank && self.popup.is_none();
+        if !self.trouble.locked {
+            self.shown.screen.task = self.front.map_or(HOME, |index| self.apps[index].package()).to_owned();
+        }
         self.changed = now;
         self.moves_until = now + self.pace.animation;
         if let (Some(_), Some(app)) = (&self.popup, self.front) {
@@ -230,10 +236,15 @@ impl World {
 
     fn gesture(&mut self, gesture: &Gesture, now: Instant) -> Result<(), PhoneError> {
         match gesture {
-            Gesture::Open { package } => {
+            Gesture::Open { package, afresh } => {
                 let Some(index) = self.apps.iter().position(|app| app.package() == package) else {
                     return Err(PhoneError::NoSuchApp(package.clone()));
                 };
+                if *afresh {
+                    // As far back as it goes. None of the apps has more pages than this behind one another.
+                    (0..10).take_while(|_| self.apps[index].back()).count();
+                    self.is_new_window = true;
+                }
                 self.open(index, now);
             }
             Gesture::Tap(target) => {

@@ -91,6 +91,7 @@ fn case(text: &str) -> Vec<Case> {
         match kind {
             "app" => screen.package = rest.into(),
             "activity" => screen.activity = format!("{}.{rest}", screen.package),
+            "task" => screen.task = rest.into(),
             "also" => screen.windows.push(rest.into()),
             "do" => rest.clone_into(&mut deed),
             "allow" => match rest.split_once(' ') {
@@ -153,7 +154,7 @@ fn gesture(deed: &str, target: NodeId, screen: &Screen) -> Gesture {
             Gesture::Swipe { from, to: Point { x: from.x + 400, ..from }, millis: 300 }
         }
         "nowhere" => Gesture::Tap(Target::Point(Point { x: 540, y: 2350 })),
-        "open" => Gesture::Open { package: rest.into() },
+        "open" => Gesture::open(rest),
         _ => panic!("what is {deed}?"),
     }
 }

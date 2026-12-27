@@ -36,7 +36,7 @@ fn find(screen: &Screen, text: &str) -> Option<NodeId> {
 
 async fn open(phone: &FakePhone, package: &str) -> Screen {
     let screen = phone.look().await.unwrap();
-    act(phone, &screen, Gesture::Open { package: package.into() }).await.unwrap();
+    act(phone, &screen, Gesture::open(package)).await.unwrap();
     settled(phone).await
 }
 
@@ -62,7 +62,7 @@ async fn a_lamp_can_be_switched_on() {
 async fn the_screen_follows_a_little_later_than_the_finger() {
     let phone = FakePhone::default();
     let before = phone.look().await.unwrap();
-    act(&phone, &before, Gesture::Open { package: "com.example.lumen".into() }).await.unwrap();
+    act(&phone, &before, Gesture::open("com.example.lumen")).await.unwrap();
     assert_eq!(phone.look().await.unwrap().package, HOME);
     assert_eq!(phone.settle(QUIET, LIMIT).await, Ok(Settled::Quiet));
     let after = phone.look().await.unwrap();
@@ -173,4 +173,21 @@ async fn icons_can_be_put_into_another_order() {
     assert_eq!(first(&phone.look().await.unwrap()), "Tonic");
     let labels: Vec<App> = phone.apps().await.unwrap();
     assert_eq!(labels.len(), 8);
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_app_opens_where_it_was_left_unless_it_is_opened_afresh() {
+    const SETTINGS: &str = "com.android.settings";
+    let phone = FakePhone::default();
+    let screen = open(&phone, SETTINGS).await;
+    let defaults = tap(&phone, &screen, "Default apps").await;
+    assert_eq!((defaults.task.as_str(), defaults.package == SETTINGS), (SETTINGS, false));
+    let left = tap(&phone, &defaults, "Settings").await;
+    assert_eq!((left.package.as_str(), left.task.as_str()), (HOME, SETTINGS));
+    assert_eq!(open(&phone, SETTINGS).await.package, HOME, "it is still where it was");
+    let afresh = Gesture::Open { package: SETTINGS.into(), afresh: true };
+    act(&phone, &left, afresh).await.unwrap();
+    let now = settled(&phone).await;
+    assert_eq!((now.package.as_str(), now.task.as_str()), (SETTINGS, SETTINGS));
+    assert!(now.generation > left.generation);
 }

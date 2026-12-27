@@ -62,6 +62,10 @@ pub enum Gesture {
     Open {
         /// Its package.
         package: String,
+        /// At its first page, wherever it was left. What was begun in it and not kept, such as a message that has not
+        /// been sent, may be lost.
+        #[serde(default)]
+        afresh: bool,
     },
     /// Touch briefly.
     Tap(Target),
@@ -96,6 +100,13 @@ pub enum Gesture {
     },
     /// Press a key.
     Press(Key),
+}
+
+impl Gesture {
+    /// Brings an app to the front as it was left.
+    pub fn open(package: impl Into<String>) -> Self {
+        Self::Open { package: package.into(), afresh: false }
+    }
 }
 
 /// A gesture together with the screen that it was meant for.

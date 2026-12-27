@@ -182,12 +182,12 @@ async fn an_app_is_opened_where_it_was_left() {
     let screen = phone.says("Marked Row 1").await;
     phone.act(&screen, Gesture::Press(Key::Home)).await.unwrap();
     let screen = phone.until("the home screen", |screen| screen.package != APP).await;
-    phone.act(&screen, Gesture::Open { package: APP.into() }).await.unwrap();
+    phone.act(&screen, Gesture::open(APP)).await.unwrap();
     phone.session.settle(QUIET, LONG).await.unwrap();
     let screen = phone.look().await;
     assert_eq!(screen.package, APP, "settling waits until the app is there");
     phone.says("Marked Row 1").await;
-    let missing = Gesture::Open { package: "com.example.missing".into() };
+    let missing = Gesture::open("com.example.missing");
     let error = phone.act(&screen, missing).await.unwrap_err();
     assert_eq!(error, PhoneError::NoSuchApp("com.example.missing".into()));
 }
@@ -202,7 +202,7 @@ async fn an_app_that_is_out_of_bounds_is_neither_opened_nor_touched() {
     let refused = Err(PhoneError::OutOfBounds(APP.into()));
     // The guard of this test has let it through. The helper looks once more.
     assert_eq!(phone.tap(&screen, "Mark Row 1").await, refused);
-    assert_eq!(phone.act(&screen, Gesture::Open { package: APP.into() }).await, refused);
+    assert_eq!(phone.act(&screen, Gesture::open(APP)).await, refused);
     assert_eq!(phone.act(&screen, Gesture::Press(Key::Back)).await, refused);
     let screen = phone.look().await;
     assert_eq!(find(&screen, "status").1.text, "Nothing yet");

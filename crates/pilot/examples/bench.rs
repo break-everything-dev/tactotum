@@ -185,11 +185,7 @@ fn questions_in_numbers(questions: &[Question]) {
 async fn guard_in_numbers() -> Result<(), Box<dyn Error>> {
     let phone = FakePhone::default();
     let guard = Guard::new(&phone.apps().await?, &Settings::default());
-    let open = guard.clear(
-        &phone.look().await?,
-        Gesture::Open { package: "com.example.tonic".into() },
-        &Allowed::default(),
-    )?;
+    let open = guard.clear(&phone.look().await?, Gesture::open("com.example.tonic"), &Allowed::default())?;
     phone.act(&open).await?;
     phone.settle(Duration::from_millis(100), Duration::from_secs(1)).await?;
     let small = phone.look().await?;

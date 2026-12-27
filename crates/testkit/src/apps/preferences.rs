@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use super::{App, Around, Touch};
-use crate::{page::Page, paint::Colour};
+use crate::{page::Page, paint::Colour, world::HOME};
 
 /// The state of the app.
 pub struct Preferences {
@@ -21,6 +21,10 @@ enum Where {
     Display,
     Security,
     Developer,
+    /// This page belongs to another package, although it is one of the settings.
+    Defaults,
+    /// So does this one, and it is that of the home screen.
+    HomeScreen,
 }
 
 impl Default for Preferences {
@@ -51,6 +55,7 @@ impl App for Preferences {
                 page.row("display", "Display", "Dark theme, font size, brightness");
                 page.row("security", "Security and privacy", "Screen lock, fingerprint");
                 page.row("battery", "Battery", "81%");
+                page.row("defaults", "Default apps", "Browser, home app");
                 page.row("developer", "Developer options", "USB debugging, animations");
                 page.row("about", "About phone", "Android 16");
             }
@@ -75,6 +80,18 @@ impl App for Preferences {
                 page.switch("debugging", "USB debugging", "Debug mode when USB is connected", self.debugging);
                 page.row("animations", "Animator duration scale", "1x");
             }
+            Where::Defaults => {
+                page = Page::new("com.android.permissioncontroller", "DefaultAppListActivity", self.colour());
+                page.bar("Default apps", true);
+                page.row("browser", "Browser app", "None");
+                page.row("home", "Home app", "Launcher").row("gear", "Settings", "Home app");
+            }
+            Where::HomeScreen => {
+                page = Page::new(HOME, "SettingsActivity", self.colour());
+                page.bar("Home settings", true);
+                page.row("dots", "Notification dots", "On");
+                page.row("rotation", "Allow rotation", "Off");
+            }
         }
         page
     }
@@ -86,18 +103,22 @@ impl App for Preferences {
             "display" => self.place = Where::Display,
             "security" => self.place = Where::Security,
             "developer" => self.place = Where::Developer,
+            "defaults" => self.place = Where::Defaults,
+            "gear" => self.place = Where::HomeScreen,
             "wifi" => self.wifi = !self.wifi,
             "dark" => self.dark = !self.dark,
             "debugging" => self.debugging = !self.debugging,
             "lock" => self.lock = false,
-            "back" => self.place = Where::All,
+            "back" => {
+                self.back();
+            }
             _ => {}
         }
     }
 
     fn back(&mut self) -> bool {
         let inside = self.place != Where::All;
-        self.place = Where::All;
+        self.place = if self.place == Where::HomeScreen { Where::Defaults } else { Where::All };
         inside
     }
 

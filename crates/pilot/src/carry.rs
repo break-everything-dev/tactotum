@@ -191,7 +191,7 @@ impl Flight<'_> {
             Wish::Press(key) => Meant::Gestures(vec![(Gesture::Press(key), RouteDeed::Press(key))]),
             Wish::Open(name) => match self.app_called(&name).await? {
                 Some((package, label)) => {
-                    let gesture = Gesture::Open { package: package.clone() };
+                    let gesture = Gesture::open(&package);
                     Meant::Gestures(vec![(gesture, RouteDeed::Open { package, label })])
                 }
                 None => Meant::Nothing,

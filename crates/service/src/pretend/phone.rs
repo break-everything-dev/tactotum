@@ -225,7 +225,7 @@ fn deed(gesture: &Gesture, screen: &Screen) -> Option<Deed> {
         }
     };
     Some(match gesture {
-        Gesture::Open { package } => Deed::Opened { package: package.clone() },
+        Gesture::Open { package, .. } => Deed::Opened { package: package.clone() },
         Gesture::Tap(target) => {
             let (at, node) = place(target);
             Deed::Tapped { at, node }

@@ -456,6 +456,12 @@ also com.example.examplebank
 > button Play
 = app
 
+## A page of the browser that a bank has opened
+app com.example.browser
+task com.example.examplebank
+> button Next
+= app
+
 ## Sending a message
 app com.example.chatter
 field Message

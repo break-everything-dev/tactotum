@@ -51,7 +51,7 @@ async fn film() -> Result<Vec<Moment>, PhoneError> {
         let place = screen.nodes.iter().position(|node| !name.is_empty() && node.text == name);
         moments.push(Moment { picture, touched: place.map(|place| screen.nodes[place].bounds) });
         let next = match (name, place) {
-            ("Lumen", _) => Gesture::Open { package: LUMEN.into() },
+            ("Lumen", _) => Gesture::open(LUMEN),
             (_, Some(place)) => Gesture::Tap(Target::Node(NodeId(place as u32))),
             (_, None) => break,
         };

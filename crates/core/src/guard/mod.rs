@@ -143,7 +143,7 @@ impl Guard {
     pub fn clear(&self, screen: &Screen, gesture: Gesture, allowed: &Allowed) -> Result<Cleared, Refusal> {
         match &gesture {
             Gesture::Press(Key::Home) => {}
-            Gesture::Open { package } => self.may_use(package, allowed)?,
+            Gesture::Open { package, .. } => self.may_use(package, allowed)?,
             _ => {
                 self.may_touch(screen, allowed, matches!(gesture, Gesture::Press(_)))?;
                 let page = Page::new(screen);
@@ -209,7 +209,9 @@ impl Guard {
 
     /// The windows that can be seen may be touched at all.
     fn may_touch(&self, screen: &Screen, allowed: &Allowed, only_a_key: bool) -> Result<(), Refusal> {
-        for package in screen.windows.iter().chain([&screen.package]).filter(|package| !package.is_empty()) {
+        // A bank that shows a page of the browser is still a bank.
+        let in_front = [&screen.package, &screen.task];
+        for package in screen.windows.iter().chain(in_front).filter(|package| !package.is_empty()) {
             self.in_bounds(package)?;
         }
         let front = &screen.package;

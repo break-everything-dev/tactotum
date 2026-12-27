@@ -48,6 +48,7 @@ impl<'a> Layout<'a> {
             look: 0,
             package: page.package.clone(),
             activity: page.activity.clone(),
+            task: String::new(),
             windows: vec![page.package.clone()],
             size: SCREEN,
             keyboard: page.focus.is_some(),

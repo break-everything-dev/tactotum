@@ -183,7 +183,7 @@ fn its_owner_can_clear_a_suspect_but_not_a_bank() {
     assert_eq!(guard.app("com.example.databanker"), None);
     assert!(guard.app("com.paypal.android.p2pmobile").is_some());
     assert!(!guard.app("com.example.diary").unwrap().only_suspected);
-    let open = Gesture::Open { package: "com.example.databanker".into() };
+    let open = Gesture::open("com.example.databanker");
     assert!(guard.clear(&Screen::default(), open, &Allowed::default()).is_ok());
 }
 

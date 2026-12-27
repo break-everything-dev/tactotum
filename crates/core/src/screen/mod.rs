@@ -115,6 +115,9 @@ pub struct Screen {
     pub package: String,
     /// The part of the app, such as `com.example.player.MainActivity`. Empty if Android did not say.
     pub activity: String,
+    /// The app that the page in front was opened from, or the same as `package`: some pages of the settings belong to
+    /// another package, and an app may show a page of the browser. Empty if Android did not say.
+    pub task: String,
     /// Packages of all windows that can be seen, the front one first: a dialogue of the system or a payment sheet
     /// lies over the app that has asked for it.
     pub windows: Vec<String>,

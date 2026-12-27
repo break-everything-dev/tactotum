@@ -15,7 +15,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     std::fs::write(folder.join("home.png"), phone.picture(1200).await?.bytes)?;
     for app in phone.apps().await? {
         let screen = phone.look().await?;
-        let open = Gesture::Open { package: app.package.clone() };
+        let open = Gesture::open(&app.package);
         phone.act(&guard.clear(&screen, open, &Allowed::default())?).await?;
         phone.settle(Duration::from_millis(100), Duration::from_secs(1)).await?;
         std::fs::write(folder.join(format!("{}.png", app.package)), phone.picture(1200).await?.bytes)?;

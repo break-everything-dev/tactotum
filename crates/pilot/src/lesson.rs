@@ -172,7 +172,7 @@ fn translate(moment: &Moment, apps: &[App]) -> Option<(RouteDeed, Gesture)> {
                 .find(|app| app.package == *package)
                 .map(|app| app.label.clone())
                 .unwrap_or_default();
-            (RouteDeed::Open { package: package.clone(), label }, Gesture::Open { package: package.clone() })
+            (RouteDeed::Open { package: package.clone(), label }, Gesture::open(package))
         }
         Shown::Tapped { at, node } => {
             looks(*node, Some(*at)).map(|(id, looks)| (RouteDeed::Tap(looks), Gesture::Tap(id)))?
