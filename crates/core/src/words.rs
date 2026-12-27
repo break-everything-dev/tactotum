@@ -1,33 +1,17 @@
-//! What to do with texts from a screen before they are compared or shown.
-
-/// Takes up no room, or only changes the direction.
-const fn hidden(letter: char) -> bool {
-    matches!(letter as u32, 0x00AD | 0x200B..=0x200F | 0x202A..=0x202E | 0x2060..=0x206F | 0xFE00..=0xFE0F | 0xFEFF)
-}
+//! What to do with texts from a screen before they are compared or put into a sentence.
 
 /// A text from a screen, fit for a sentence: in quotes, not too long, and without anything that could upset a
 /// terminal or a log.
 pub fn quoted(text: &str) -> String {
-    format!("“{}”", short(text, 60))
-}
-
-/// A text from a screen on one line, cut after so many letters, and without anything that is not to be seen.
-pub fn short(text: &str, longest: usize) -> String {
-    let clean = |letter: char| if letter.is_control() { ' ' } else { letter };
-    let seen: String = text.chars().filter(|letter| !hidden(*letter)).take(4 * longest).map(clean).collect();
-    let line = seen.split_whitespace().collect::<Vec<_>>().join(" ");
-    if line.chars().count() <= longest {
-        return line;
-    }
-    let start: String = line.chars().take(longest.saturating_sub(1)).collect();
-    format!("{}…", start.trim_end())
+    format!("“{}”", crate::text::plain(text, 60))
 }
 
 /// A text for comparisons: small letters, single spaces, no punctuation at the ends.
-pub fn plain(text: &str) -> String {
-    let seen: String = text.chars().filter(|letter| !hidden(*letter)).flat_map(char::to_lowercase).collect();
-    let words: Vec<&str> = seen.split_whitespace().collect();
-    words.join(" ").trim_matches(|letter: char| letter.is_ascii_punctuation() || letter == '…').to_owned()
+pub fn comparable(text: &str) -> String {
+    crate::text::plain(text, usize::MAX)
+        .to_lowercase()
+        .trim_matches(|letter: char| letter.is_ascii_punctuation() || letter == '…')
+        .to_owned()
 }
 
 /// Days and months, which are different tomorrow. Short forms count where they are no words of their own.
@@ -50,7 +34,7 @@ const DAYS: &[&str] = &[
 /// The text with everything taken out that will be different on another day: numbers, times, days and months.
 /// `Level 12` and `Level 13` are the same then.
 pub fn timeless(text: &str) -> String {
-    let words = plain(text);
+    let words = comparable(text);
     let words = words.split(' ').map(|word| {
         let letters: String = word.chars().filter(|letter| letter.is_alphanumeric()).collect();
         if letters.chars().any(char::is_numeric) || DAYS.contains(&letters.as_str()) { "#" } else { word }

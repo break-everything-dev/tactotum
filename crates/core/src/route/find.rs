@@ -6,7 +6,7 @@
 use super::{Looks, Place};
 use crate::{
     screen::{Node, NodeId, tree::Tree},
-    words::{plain, timeless},
+    words::{comparable, timeless},
 };
 
 /// A thing has to be at least this sure to be the one.
@@ -126,7 +126,7 @@ fn compare(before: &str, now: &str) -> Likeness {
         (true, false) | (false, true) => return Likeness::OneSilent,
         (false, false) => {}
     }
-    let (before, now) = (plain(before), plain(now));
+    let (before, now) = (comparable(before), comparable(now));
     if before == now {
         return Likeness::Same;
     }

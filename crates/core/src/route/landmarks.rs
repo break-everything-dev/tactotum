@@ -3,7 +3,7 @@
 use super::Landmark;
 use crate::{
     screen::{Node, NodeId, Screen, tree::Tree},
-    words::{changes_daily, plain, timeless},
+    words::{changes_daily, comparable, timeless},
 };
 
 /// So many are enough to know a place.
@@ -42,7 +42,7 @@ impl Landmark {
                 node.says()
             };
             let same_name = !self.name.is_empty() && self.name == node.name;
-            if self.text.is_empty() { same_name } else { plain(says) == plain(&self.text) }
+            if self.text.is_empty() { same_name } else { comparable(says) == comparable(&self.text) }
         })
     }
 }
