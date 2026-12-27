@@ -1,5 +1,7 @@
 //! What is on a phone's screen, as Android tells it to assistive technology.
 
+pub mod tree;
+
 use serde::{Deserialize, Serialize};
 
 /// A place on the screen in pixels, from the upper left corner, as the screen is turned now.
