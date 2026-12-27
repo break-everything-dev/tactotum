@@ -40,6 +40,10 @@ pub mod qobject {
         /// Everything that was asked for since the start, one JSON object in each line.
         #[qinvokable]
         fn requests(self: &PretendService) -> QString;
+        /// Whether everything that the window has asked has been answered.
+        #[qinvokable]
+        #[cxx_name = "isQuiet"]
+        fn is_quiet(self: &PretendService) -> bool;
         /// Tells everybody something, in the words of the protocol: the JSON of a `News`.
         #[qinvokable]
         fn tell(self: &PretendService, news: &QString);
@@ -95,6 +99,10 @@ impl qobject::PretendService {
 
     fn requests(&self) -> QString {
         self.service.as_ref().map_or_else(QString::default, |service| QString::from(&service.requests()))
+    }
+
+    fn is_quiet(&self) -> bool {
+        hub().is_quiet()
     }
 
     fn tell(&self, news: &QString) {

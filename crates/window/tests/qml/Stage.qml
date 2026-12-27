@@ -114,8 +114,11 @@ TestCase {
         tryVerify(() => words(inside).includes(what), 3000, "“" + what + "” can be read.");
     }
 
-    // The requests of one kind that the service has got, the last one at the end: what stands in them, or `true`.
+    // The requests of one kind that the service has got, the last one at the end: what stands in them, or `true`. What
+    // has just been asked is on its way, on another thread, and counts as well.
     function asked(what: string): var {
+        for (let patience = 0; patience < 300 && !service.isQuiet(); patience++)
+            wait(10);
         const requests = service.requests().split("\n").filter(line => line !== "").map(line => JSON.parse(line));
         return requests.filter(request => request === what || request[what] !== undefined).map(request => request[what] ?? true);
     }

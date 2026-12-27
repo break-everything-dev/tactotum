@@ -180,6 +180,12 @@ impl Hub {
 
     // ---- asking ----
 
+    /// Whether everything that was asked has been answered.
+    #[cfg(feature = "testing")]
+    pub fn is_quiet(&self) -> bool {
+        self.waiting.borrow().is_empty()
+    }
+
     /// Asks the service, and calls `hear` with what it says.
     pub fn ask(&self, request: Request, hear: impl FnOnce(&Self, Answer) + 'static) {
         if self.known().connection != Connection::Here {
