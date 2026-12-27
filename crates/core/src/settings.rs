@@ -81,6 +81,8 @@ pub struct Settings {
     pub late_minutes: u32,
     /// "Later" puts a task off by this many minutes.
     pub later_minutes: u32,
+    /// Wake this computer from sleep shortly before a task is due. Off at first: a laptop in a bag should not wake up.
+    pub wake_computer: bool,
     /// Somebody is using the phone if it was touched within this many seconds.
     pub in_use_seconds: u32,
     /// Keep the screen of the phone dark while a task runs.
@@ -113,6 +115,7 @@ impl Default for Settings {
             notice_on_phone: true,
             late_minutes: 120,
             later_minutes: 15,
+            wake_computer: false,
             in_use_seconds: 60,
             keep_dark: false,
             lock_after: true,

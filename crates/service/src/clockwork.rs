@@ -35,9 +35,11 @@ pub async fn run(desk: Arc<Desk>) {
         }
         let (rules, zone) = (desk.rules(), desk.world.clock.zone());
         let next = desk.state().agenda.next_poll(&zone, rules);
+        // Tidying is no reason to wake a laptop. A notice is: until the task begins, the Wi-Fi comes back.
+        let wake = next.is_some_and(|next| next <= tidy_at) && desk.state().settings.wake_computer;
         let then = next.map_or(tidy_at, |next| next.min(tidy_at));
         tokio::select! {
-            () = desk.world.clock.wait_until(Some(then)) => {}
+            () = desk.world.clock.wait_until(then, wake) => {}
             () = desk.agenda_changed.notified() => {}
             () = desk.left() => return,
         }
