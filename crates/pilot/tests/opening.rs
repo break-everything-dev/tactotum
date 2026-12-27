@@ -12,6 +12,7 @@ use tactotum_core::{
     gesture::{Gesture, Key},
     ports::Phone,
     route::Route,
+    run::Outcome,
 };
 use tactotum_pilot::{Job, Models, Report};
 use tactotum_testkit::{FakePhone, Pace, Trouble};
@@ -229,4 +230,34 @@ async fn an_app_beneath_the_notices_is_not_in_front() {
     let report = walk(&phone, DARK, &route, false).await;
     is_done(&report);
     assert!(is_dark(&phone));
+}
+
+/// An app that has no process yet: Android says at once that it is its turn, and its window comes later.
+#[tokio::test(start_paused = true)]
+async fn the_window_from_before_is_not_the_app_that_was_opened() {
+    // The line lies far down, so the first thing that a route does is to scroll whatever is in front.
+    const LOOK: &str = "Open Settings and look at the developer options";
+    let phone = FakePhone::default();
+    let model = script([open("Settings"), tap("Developer options"), done("They are open.")]);
+    let report = fly(&phone, job(LOOK), &models(&model)).await;
+    is_done(&report);
+    let route = learned(&report);
+    for (late_millis, unattended) in [(300, true), (300, false), (3_000, true), (3_000, false)] {
+        for begins_in in ["the home screen", "Lumen"] {
+            let phone = FakePhone::default();
+            if begins_in == "Lumen" {
+                let model = script([open("Lumen"), done("Lumen is open."), done("Lumen is open.")]);
+                is_done(&fly(&phone, job("Open Lumen"), &models(&model)).await);
+            }
+            phone.trouble(Trouble { late_millis, ..Trouble::default() });
+            let again = walk(&phone, LOOK, &route, unattended).await;
+            assert!(
+                matches!(again.outcome, Outcome::Done(_)),
+                "{late_millis} ms from {begins_in}: {:?} after {:?}",
+                again.outcome,
+                what(&again)
+            );
+            assert_eq!(again.steps.last().unwrap().what, "Tapped “Developer options”");
+        }
+    }
 }

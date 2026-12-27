@@ -122,8 +122,7 @@ pub fn has_opened(deed: &Deed, package: &str, screen: &Screen, waited: Duration)
     let before = &deed.before;
     // It may have been in front already, and then nothing changes. But if it is to begin anew, or if what was in
     // front belonged to two apps, what can be seen may be about to go.
-    let borrowed = !before.task.is_empty() && before.task != before.package;
-    let may_be_old = before.is_of(package) && (deed.afresh || borrowed);
+    let may_be_old = before.is_of(package) && (deed.afresh || before.shown_by().is_some());
     let is_new = || {
         screen.generation != before.generation
             || landmarks::fingerprint(screen) != landmarks::fingerprint(before)

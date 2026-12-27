@@ -261,7 +261,7 @@ fn begin_with_an_app(steps: &mut Vec<RouteStep>, deeds: &[&Deed]) {
 /// The home screen itself, and not a page of it that another app has borrowed.
 pub fn is_home(screen: &Screen) -> bool {
     let is_home = |package: &str| package.contains("launcher") || package.contains(".home");
-    is_home(&screen.package) && (screen.task.is_empty() || is_home(&screen.task))
+    is_home(&screen.package) && screen.shown_by().is_none_or(is_home)
 }
 
 fn opened(step: &RouteStep) -> Option<&str> {
@@ -313,7 +313,7 @@ pub fn has_alternatives(screen: &Screen, deed: &RouteDeed) -> bool {
     let Some(node) = tree.node(found.node) else { return true };
     // Android's own settings and rows of tabs are ways, not contents. The same goes for what closes something.
     if screen.package.contains("settings")
-        || screen.task.contains("settings")
+        || screen.shown_by().is_some_and(|by| by.contains("settings"))
         || way_past(&tree) == Some(found.node)
     {
         return false;

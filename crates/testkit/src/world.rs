@@ -192,6 +192,11 @@ impl World {
         if !self.trouble.locked {
             self.shown.screen.task = self.front.map_or(HOME, |index| self.apps[index].package()).to_owned();
         }
+        if let Some((index, _)) = self.starts {
+            // Android already says whose turn it is, while the window that can be seen is still the one from before.
+            self.shown.screen.task = self.apps[index].package().to_owned();
+            self.shown.screen.activity.clear();
+        }
         self.changed = now;
         self.moves_until = now + self.pace.animation;
         if let (Some(_), Some(app)) = (&self.popup, self.front) {
@@ -216,6 +221,10 @@ impl World {
         }
         if seen != self.shown.screen.generation {
             return Err(PhoneError::ScreenChanged);
+        }
+        let touches = !matches!(gesture, Gesture::Open { .. } | Gesture::Press(_));
+        if self.starts.is_some() && touches {
+            return Err(PhoneError::Other("the phone does not let us touch the screen".into()));
         }
         self.gesture(gesture, now)?;
         self.changed = now;

@@ -239,8 +239,9 @@ impl<'a> Flight<'a> {
     pub async fn in_front(&mut self, screen: &Screen) -> Going<String> {
         let has_icon = |apps: &[App], package: &str| apps.iter().any(|app| app.package == package);
         let apps = self.apps().await?;
-        let borrowed = !has_icon(&apps, &screen.package) && has_icon(&apps, &screen.task);
-        self.label(if borrowed { &screen.task } else { &screen.package }).await
+        let shown_by =
+            screen.shown_by().filter(|by| !has_icon(&apps, &screen.package) && has_icon(&apps, by));
+        self.label(shown_by.unwrap_or(&screen.package)).await
     }
 
     /// Asks a model and counts what it takes.

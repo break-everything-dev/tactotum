@@ -95,7 +95,9 @@ What may be different on another day:
 
 **Opening an app** is less simple than it sounds. Android brings it back as it was left, perhaps in the middle of
 something, and some pages belong to another package than the app that shows them: the list of default apps lies among the
-settings. So an app counts as open if the page in front is its own or was opened from it. It is opened *afresh*, at its
+settings. So an app counts as open if the page in front is its own or was opened from it. An app that has not run for a
+while takes a moment to start: Android already says that it is its turn, but the window in front is still the one from
+before, and must not be touched for it. The pilot waits until the window of the app is there. An app is opened *afresh*, at its
 first page, if
 
 - the phone was asleep or locked when the run began, since nobody is in the middle of something then,

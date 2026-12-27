@@ -113,10 +113,12 @@ pub struct Screen {
     pub look: u64,
     /// The package of the app in front, such as `com.example.player`.
     pub package: String,
-    /// The part of the app, such as `com.example.player.MainActivity`. Empty if Android did not say.
+    /// The part of the app, such as `com.example.player.MainActivity`. Empty if Android did not say, or if it already
+    /// speaks of another app than the one whose window is in front.
     pub activity: String,
-    /// The app that the page in front was opened from, or the same as `package`: some pages of the settings belong to
-    /// another package, and an app may show a page of the browser. Empty if Android did not say.
+    /// The app whose turn it is. Usually the same as `package`, but some pages of the settings belong to another
+    /// package, and an app may show a page of the browser; see [`Screen::shown_by`]. While an app is starting, its window
+    /// is not there yet, and `package` is still the app from before. Empty if Android did not say.
     pub task: String,
     /// Packages of all windows that can be seen, the front one first: a dialogue of the system or a payment sheet
     /// lies over the app that has asked for it.
@@ -135,9 +137,16 @@ pub struct Screen {
 }
 
 impl Screen {
-    /// This app is in front, with a page of its own or with one that it has borrowed. Not if the notices lie over it.
+    /// This app is in front, with a page of its own or with one that it has borrowed.
     pub fn is_of(&self, package: &str) -> bool {
-        !package.is_empty() && (self.package == package || self.task == package && !self.is_shade())
+        !package.is_empty() && (self.package == package || self.shown_by() == Some(package))
+    }
+
+    /// The app that shows this page, if the page belongs to another one. Not if only the notices lie over that app, and
+    /// not while it is still starting: then the window in front is the one from before, and has no `activity`.
+    pub fn shown_by(&self) -> Option<&str> {
+        let is_borrowed = self.task != self.package && !self.activity.is_empty() && !self.is_shade();
+        (is_borrowed && !self.task.is_empty()).then_some(&self.task)
     }
 
     /// The notices, the quick settings or the lock screen are in front, whatever app lies beneath.
@@ -188,5 +197,35 @@ impl std::fmt::Debug for Picture {
             .field("format", &self.format)
             .field("bytes", &self.bytes.len())
             .finish_non_exhaustive()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const SETTINGS: &str = "com.android.settings";
+
+    fn screen(package: &str, activity: &str) -> Screen {
+        let (package, activity) = (package.to_owned(), activity.to_owned());
+        Screen { package, activity, task: SETTINGS.into(), ..Screen::default() }
+    }
+
+    #[test]
+    fn a_borrowed_page_belongs_to_the_app_that_shows_it() {
+        let page = screen("com.android.permissioncontroller", "DefaultAppListActivity");
+        assert_eq!(page.shown_by(), Some(SETTINGS));
+        assert!(page.is_of(SETTINGS) && page.is_of("com.android.permissioncontroller"));
+        let own = screen(SETTINGS, "Settings");
+        assert_eq!((own.shown_by(), own.is_of(SETTINGS)), (None, true));
+    }
+
+    #[test]
+    fn what_is_in_front_while_an_app_starts_does_not_belong_to_it() {
+        for package in ["com.android.launcher3", "com.example.chat"] {
+            let before = screen(package, "");
+            assert!(before.is_of(package) && !before.is_of(SETTINGS), "{package}");
+        }
+        assert!(!screen("com.android.systemui", "NotificationShade").is_of(SETTINGS), "it only lies over it");
     }
 }
