@@ -3,6 +3,7 @@
 use std::collections::BTreeSet;
 
 use tactotum_core::{
+    gesture::Key,
     route::{Route, RouteDeed, RouteStep, VERSION, landmarks},
     run::Outcome,
     screen::{Screen, tree::Tree},
@@ -104,14 +105,15 @@ pub fn without_detours(trace: &[Deed]) -> Vec<&Deed> {
     let mut kept: Vec<&Deed> = Vec::new();
     for deed in trace.iter().filter(|deed| !deed.aside) {
         let open = matches!(deed.what, RouteDeed::Open { .. });
-        if deed.was_in_vain() && !open && !matches!(deed.what, RouteDeed::Press(_)) {
+        // Most keys do things that cannot be seen on the screen. "Enter" does not.
+        let unseen = matches!(deed.what, RouteDeed::Press(key) if key != Key::Enter);
+        if deed.was_in_vain() && !open && !unseen {
             continue;
         }
         kept.push(deed);
         // "Back" that leads to a screen on which something else was tried before: that something was a mistake. If it had
         // left a trace, such as a message or a reward, the screen would not be the same.
-        if let (RouteDeed::Press(tactotum_core::gesture::Key::Back), Some(after)) = (&deed.what, &deed.after)
-        {
+        if let (RouteDeed::Press(Key::Back), Some(after)) = (&deed.what, &deed.after) {
             let print = landmarks::fingerprint(after);
             let harmless = |deed: &&Deed| !matches!(deed.what, RouteDeed::Write { .. });
             let begin = kept.iter().rposition(|earlier| landmarks::fingerprint(&earlier.before) == print);
@@ -277,10 +279,13 @@ pub fn has_alternatives(screen: &Screen, deed: &RouteDeed) -> bool {
     if screen.package.contains("settings") || way_past(&tree) == Some(found.node) {
         return false;
     }
+    // The entries of a list share their name in the app's code. A button with a name of its own, such as "Play" between
+    // "Previous" and "Next", is a part of the app and the same every day.
     let alike = |other: &&tactotum_core::screen::Node| {
         other.class == node.class
             && other.touchable()
-            && (other.name == node.name || other.parent == node.parent)
+            && other.name == node.name
+            && (!node.name.is_empty() || other.parent == node.parent)
     };
     let mut others = screen.nodes.iter().filter(alike).filter(|other| !std::ptr::eq(*other, node)).peekable();
     let tabs =

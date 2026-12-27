@@ -270,6 +270,27 @@ async fn a_crash_is_handed_over_and_overcome() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn nobody_is_asked_whether_a_button_of_the_app_depends_on_the_day() {
+    let phone = FakePhone::default();
+    // "Play" stands between "Previous" and "Next", "Daily reward" below "Play".
+    let calm = "I would like to hear Morning coffee. Use Tonic.";
+    let model = script([
+        json!([{ "act": "open", "app": "Tonic" }]),
+        json!([{ "act": "tap", "on": "Morning coffee" }]),
+        json!([{ "act": "tap", "on": "\"Play\"" }]),
+        json!([{ "act": "done", "say": "It is playing." }]),
+    ]);
+    let route = learned(&fly(&phone, job(calm), &models(&model)).await);
+    assert_eq!(model.asked().len(), 4, "nobody was asked which steps depend on the day");
+    is_done(&alone(&FakePhone::default(), calm, &route).await);
+    let game = "Open Gem Garden and pick up today's reward.";
+    let model = script(reward_answers());
+    let route = learned(&fly(&phone, job(game), &models(&model)).await);
+    assert_eq!(model.asked().len(), 4);
+    is_done(&alone(&FakePhone::default(), game, &route).await);
+}
+
+#[tokio::test(start_paused = true)]
 async fn choices_that_depend_on_the_day_are_made_anew() {
     const LEVEL: &str = "Play one level in Gem Garden and open the chest with the gem.";
     let clever = || {
