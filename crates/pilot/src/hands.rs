@@ -146,7 +146,9 @@ impl Flight<'_> {
                     allowed.delete = true;
                 }
                 Refusal::Pay(_) | Refusal::NotThisApp(_) | Refusal::Blind(_)
-                    if act.source == Source::Model && self.refused < MOST_REFUSED =>
+                    if act.source == Source::Model
+                        && self.refused < MOST_REFUSED
+                        && !self.insists_on_paying(&refusal) =>
                 {
                     self.refused += 1;
                     if matches!(refusal, Refusal::Pay(_)) {
@@ -170,6 +172,12 @@ impl Flight<'_> {
         let at = self.trace.len() - 1;
         self.sent.extend(sending.filter(|what| what.starts_with("Send ")).map(|what| (what, at)));
         Ok(Did::Yes)
+    }
+
+    /// The model has been told that this costs money, has done nothing since, and wants it again.
+    fn insists_on_paying(&self, refusal: &Refusal) -> bool {
+        let again = |(at, why): &(usize, String)| *at == self.trace.len() && *why == refusal.to_string();
+        matches!(refusal, Refusal::Pay(_)) && self.wanted_to_pay.as_ref().is_some_and(again)
     }
 
     /// What to tell a model that wants to send this and must not. Ends the run if it is not ours.

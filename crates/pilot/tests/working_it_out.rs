@@ -640,3 +640,15 @@ async fn whoever_gives_up_because_of_a_price_has_met_with_money() {
     let Outcome::Money(why) = &report.outcome else { panic!("{:?}", report.outcome) };
     assert!(why.contains("this could spend money: “Buy now"), "{why}");
 }
+
+#[tokio::test(start_paused = true)]
+async fn whoever_insists_on_paying_is_not_asked_again() {
+    let phone = FakePhone::default();
+    let buy = json!([{ "act": "tap", "on": "Buy now" }]);
+    let mut answers =
+        vec![json!([{ "act": "open", "app": "Bazaar" }]), json!([{ "act": "tap", "on": "Teapot, blue" }])];
+    answers.extend(std::iter::repeat_n(buy, 9));
+    let report = fly(&phone, job("Get me the blue teapot from Bazaar"), &models(&script(answers))).await;
+    assert!(matches!(report.outcome, Outcome::Money(_)), "{:?}", report.outcome);
+    assert_eq!(report.effort.questions, 4, "once is enough to be told");
+}
