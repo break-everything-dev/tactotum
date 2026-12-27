@@ -38,6 +38,9 @@ final class Lock {
     private static final long TYPING_MILLIS = 4000;
     private static final long ARRIVAL_MILLIS = 400;
 
+    /** After this time, a character that has not arrived is not still on its way. */
+    private static final long SURELY_MILLIS = 1500;
+
     private final State state;
     private final Eyes eyes;
     private final Fingers fingers;
@@ -59,6 +62,8 @@ final class Lock {
         Rect bounds;
         /** There is a key to confirm. */
         boolean enter;
+        /** Where the digits are, if there are any. */
+        final Point[] keys = new Point[10];
         /** Everything that belongs there can be seen. */
         boolean complete;
     }
@@ -163,7 +168,11 @@ final class Lock {
                 entry.bounds = thing.bounds;
             }
             entry.enter |= name.endsWith("key_enter") && node.isEnabled();
-            digits += thing.text.matches("[0-9]") || name.matches(".*key[0-9]$") ? 1 : 0;
+            String digit = name.matches(".*key[0-9]$") ? name.substring(name.length() - 1) : thing.text;
+            if (digit.matches("[0-9]") && entry.keys[digit.charAt(0) - '0'] == null) {
+                entry.keys[digit.charAt(0) - '0'] = new Point(thing.bounds.centerX(), thing.bounds.centerY());
+                digits++;
+            }
         }
         if (PASSWORD.equals(entry.kind) && digits >= 10) {
             entry.kind = PIN;
@@ -185,7 +194,7 @@ final class Lock {
             // Some phones look at a PIN by themselves as soon as it is long enough. Then the key would press
             // something in the app behind, and typing again would be a second attempt.
             boolean byItself = entry.kind.equals(PIN) && !entry.enter;
-            if (!write(entry.node, characters, byItself)) {
+            if (!write(entry, characters, byItself)) {
                 Log.info("the field did not take what was typed");
                 return state.isCovered() ? NOT_REACHED : OPEN;
             }
@@ -202,26 +211,70 @@ final class Lock {
     }
 
     /**
-     * Types the code until all of it stands in the field. For a while after a wrong code the lock screen loses what is
-     * typed. As long as nothing has been confirmed, trying again costs no attempt.
+     * Writes the code until all of it stands in the field. After a wrong code, some lock screens lose what is typed. As
+     * long as nothing has been confirmed, trying again costs no attempt.
      *
-     * @param once the phone looks at it by itself, so it is typed once and whatever has become of it is left to {@link
-     *     #verdict}
+     * @param once the phone looks at it by itself. So as soon as one character has arrived, nothing is repeated, and
+     *     whatever has become of it is left to {@link #verdict}
      */
-    private boolean write(AccessibilityNodeInfo field, char[] characters, boolean once) {
+    private boolean write(Entry entry, char[] characters, boolean once) {
         return until(TYPING_MILLIS, () -> {
-            boolean typed = fingers.type(characters) || fill(field, characters);
+            boolean begun = begin(entry, characters, once ? SURELY_MILLIS : ARRIVAL_MILLIS);
             if (once) {
-                return typed;
+                return begun;
             }
-            if (typed && until(ARRIVAL_MILLIS, () -> length(field) == characters.length || !state.isCovered())) {
+            if (!begun) {
+                fill(entry.node, characters); // Not every script can be typed.
+            }
+            if (arrives(entry, characters.length, ARRIVAL_MILLIS)) {
                 return true;
             }
-            for (int left = length(field); left > 0; left--) {
+            for (int left = length(entry.node); left > 0; left--) {
                 fingers.key(KeyEvent.KEYCODE_DEL);
             }
             return false;
         });
+    }
+
+    /**
+     * Writes the code by keyboard or, if the first character does not arrive that way, with a finger on the digits.
+     * Returns whether anything has arrived.
+     */
+    private boolean begin(Entry entry, char[] characters, long patience) {
+        char[] first = {characters[0]};
+        char[] rest = Arrays.copyOfRange(characters, 1, characters.length);
+        try {
+            if (fingers.type(first) && arrives(entry, 1, patience)) {
+                fingers.type(rest);
+                return true;
+            }
+            if (tap(entry, first) && arrives(entry, 1, patience)) {
+                Log.info("the lock screen does not hear the keyboard, so its digits are tapped");
+                tap(entry, rest);
+                return true;
+            }
+            return false;
+        } finally {
+            Arrays.fill(first, '\0');
+            Arrays.fill(rest, '\0');
+        }
+    }
+
+    private boolean arrives(Entry entry, int count, long patience) {
+        return until(patience, () -> length(entry.node) == count || !state.isCovered());
+    }
+
+    /** Taps on the digits. Does nothing if one of them is nowhere to be seen. */
+    private boolean tap(Entry entry, char[] digits) {
+        for (char digit : digits) {
+            if (digit < '0' || digit > '9' || entry.keys[digit - '0'] == null) {
+                return false;
+            }
+        }
+        for (char digit : digits) {
+            fingers.tap(entry.keys[digit - '0']);
+        }
+        return true;
     }
 
     /** Waits until the phone is open, or has made clear that it will not open. */

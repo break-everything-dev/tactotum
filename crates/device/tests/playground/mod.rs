@@ -91,6 +91,10 @@ impl Playground {
             if seen(&screen) {
                 return screen;
             }
+            // A computer that is short of breath makes Android ask whether to close what does not answer.
+            if screen.nodes.iter().any(|node| node.name.ends_with(":id/aerr_wait")) {
+                let _ = self.tap(&screen, "aerr_wait").await;
+            }
             assert!(tokio::time::Instant::now() < end, "{what} did not come: {}", show(&screen));
             self.session.settle(Duration::from_millis(200), Duration::from_secs(2)).await.unwrap();
         }

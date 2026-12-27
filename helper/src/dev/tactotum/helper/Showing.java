@@ -204,11 +204,15 @@ final class Showing {
         down = at;
         downAt = time;
         path = 0;
-        // The app only acts when the finger leaves, so there is still time to see what it is about to touch.
+        // The app only acts when the finger leaves. If it has stayed down while we looked, we have seen what it is about
+        // to touch. If it was quicker, what we saw earlier is nearer to that than what the app has made of it.
+        before = latest;
         if (latest == null || pulse.changedSince(latest.at)) {
             latest = eyes.look();
+            if (before == null || glass.left() < time) {
+                before = latest;
+            }
         }
-        before = latest;
     }
 
     private void fingerMoved(Point at) {

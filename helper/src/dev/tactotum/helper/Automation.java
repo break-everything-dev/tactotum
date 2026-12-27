@@ -11,6 +11,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.function.Supplier;
 
 /** The one connection to what Android tells assistive technology, open for as long as we live. */
 final class Automation {
@@ -143,11 +144,20 @@ final class Automation {
     }
 
     AccessibilityNodeInfo root(AccessibilityWindowInfo window) {
-        return Build.VERSION.SDK_INT >= 33 ? window.getRoot(AHEAD) : window.getRoot();
+        return orGone(() -> Build.VERSION.SDK_INT >= 33 ? window.getRoot(AHEAD) : window.getRoot());
     }
 
     AccessibilityNodeInfo child(AccessibilityNodeInfo node, int index) {
-        return Build.VERSION.SDK_INT >= 33 ? node.getChild(index, AHEAD) : node.getChild(index);
+        return orGone(() -> Build.VERSION.SDK_INT >= 33 ? node.getChild(index, AHEAD) : node.getChild(index));
+    }
+
+    /** Android stumbles over itself now and then if a thing vanishes while it is asked for. Then it is gone. */
+    private static AccessibilityNodeInfo orGone(Supplier<AccessibilityNodeInfo> question) {
+        try {
+            return question.get();
+        } catch (NullPointerException e) {
+            return null;
+        }
     }
 
     /** The part of an app that is in front, or is about to be. */

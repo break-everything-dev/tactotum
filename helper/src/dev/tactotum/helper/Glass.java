@@ -63,6 +63,7 @@ final class Glass {
     private volatile Listener listener;
     private volatile Runnable onFinger = () -> {};
     private volatile long last;
+    private volatile long left;
     private volatile boolean watching;
     private volatile boolean takenOver;
     private final CountDownLatch found = new CountDownLatch(1);
@@ -109,6 +110,11 @@ final class Glass {
     /** When a person last touched the glass or pressed the button, or 0 if not since we were started. */
     long last() {
         return last;
+    }
+
+    /** When a finger last left the glass. */
+    long left() {
+        return left;
     }
 
     void listen(Listener listener) {
@@ -246,6 +252,7 @@ final class Glass {
             if (wantsUp && isDown) {
                 isDown = false;
                 last = now;
+                left = now;
                 if (to != null) {
                     to.up(onScreen(source, x, y), now);
                 }
