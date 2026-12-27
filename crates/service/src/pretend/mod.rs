@@ -1,8 +1,10 @@
 //! A made-up phone, a made-up model and a made-up owner, to develop and to show Tactotum without a phone.
 //!
 //! The phone is that of `testkit`, and everything between it and the clients is real: the clock, the queue, the
-//! guard, the store and the door.
+//! pilot, the guard, the store and the door.
 
+mod mind;
+mod ollama;
 mod phone;
 mod pilot;
 
@@ -10,22 +12,26 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
 
 use async_trait::async_trait;
-use serde_json::json;
-use tactotum_core::ports::{Abilities, Model, ModelError};
+use tactotum_core::ports::{Model, ModelError};
 use tactotum_core::settings::ModelService;
 use tactotum_core::task::{Allowed, Memory, Task, TaskId, WhenInUse};
 use tactotum_models::Tried;
 use tactotum_protocol::{Failure, ModelCard, Secret};
 use tactotum_store::TaskFolder;
-use tactotum_testkit::ScriptedModel;
 
 use crate::clock::SystemClock;
 use crate::real::NoDesktop;
 use crate::store::told;
 use crate::world::{Keyring, Minds, World};
 
+use mind::PretendModel;
+use pilot::PretendPilot;
+
+pub use ollama::serve_model;
 pub use phone::PretendPhones;
-pub use pilot::PretendPilot;
+
+/// The model of whoever has not chosen one.
+const USUAL: &str = "made-up-vl:8b";
 
 /// A made-up world.
 pub fn world() -> World {
@@ -64,13 +70,13 @@ pub fn furnish(tasks: &TaskFolder) -> Result<(), Failure> {
         models: None,
     };
     let lights = "Open Lumen and switch on the ceiling lamp in the living room.";
-    let gems = "Open Gems and collect the daily reward. Remember how many gems there are.";
-    let message = "Open Chatter and send Ada a good morning.";
-    let bank = "Open the bank and look at the balance.";
+    let gems = "Open Gem Garden and collect the daily reward.";
+    let message = "Open Chatter and send Robin a good morning.";
+    let bank = "Open Example Bank and look at the balance.";
     for task in [
         task("Evening lights", "every day at 19:30", lights),
         Task { memory: Memory::Own, ..task("Daily reward", "every day at 9:00", gems) },
-        task("Good morning, Ada", "weekdays at 7:45", message),
+        task("Good morning, Robin", "weekdays at 7:45", message),
         Task { enabled: false, ..task("Out of bounds", "every Friday at 18:00", bank) },
     ] {
         tasks.save(&task).map_err(told)?;
@@ -78,7 +84,7 @@ pub fn furnish(tasks: &TaskFolder) -> Result<(), Failure> {
     Ok(())
 }
 
-/// Models that say yes to everything.
+/// Models that know a handful of tasks.
 #[derive(Debug, Clone, Copy)]
 struct PretendMinds;
 
@@ -87,12 +93,11 @@ impl Minds for PretendMinds {
     fn model(
         &self,
         _: &ModelService,
-        _: &str,
+        model: &str,
         _: Option<&Secret>,
         _: bool,
     ) -> Result<Arc<dyn Model>, Failure> {
-        let abilities = Abilities { sees: true, ..Abilities::default() };
-        Ok(Arc::new(ScriptedModel::rule(|_| Some(json!({ "yes": true }))).can(abilities)))
+        Ok(Arc::new(PretendModel(if model.is_empty() { USUAL } else { model }.to_owned())))
     }
 
     fn are_needed(&self) -> bool {
@@ -113,7 +118,7 @@ impl Minds for PretendMinds {
         };
         Ok(vec![
             model("made-up:4b", false, 3, None),
-            model("made-up-vl:8b", true, 6, Some("Quick, and good enough for most tasks.")),
+            model(USUAL, true, 6, Some("Quick, and good enough for most tasks.")),
         ])
     }
 }

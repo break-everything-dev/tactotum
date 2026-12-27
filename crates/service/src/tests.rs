@@ -9,6 +9,7 @@ use jiff::{SignedDuration, Timestamp};
 use serde_json::json;
 use tactotum_core::phone::PhoneId;
 use tactotum_core::run::{Outcome, Run, RunId};
+use tactotum_core::settings::{ModelChoice, ModelService, ModelSet, Provider, Settings};
 use tactotum_core::task::{Allowed, Memory, Task, TaskId, WhenInUse};
 use tactotum_protocol::{News, Reply, Request, Skip};
 use tactotum_store::Folders;
@@ -18,6 +19,7 @@ use tokio::time::Instant;
 use crate::clockwork;
 use crate::desk::Desk;
 use crate::pretend::{PretendPhones, world_with};
+use crate::real::RealMinds;
 use crate::store::Store;
 use crate::world::{Clock, World};
 
@@ -49,10 +51,15 @@ struct House {
 impl House {
     /// Sunday, 27 December 2026, 19:00 in Paris.
     fn new() -> Self {
+        Self::with(|world| world)
+    }
+
+    /// With something else in the world.
+    fn with(change: impl FnOnce(World) -> World) -> Self {
         let home = tempfile::tempdir().unwrap();
         let phones = Arc::new(PretendPhones::new());
         let clock = TestClock("2026-12-27T18:00:00Z".parse().unwrap(), Instant::now());
-        let world = World { clock: Arc::new(clock), ..world_with(phones.clone()) };
+        let world = change(World { clock: Arc::new(clock), ..world_with(phones.clone()) });
         let desk = Desk::open(world, Store::open(&Folders::in_one(home.path())).unwrap()).unwrap();
         tokio::spawn(clockwork::run(desk.clone()));
         Self { _home: home, news: desk.listen(), desk, phones }
@@ -150,6 +157,32 @@ async fn a_task_is_announced_done_on_time_and_the_phone_is_locked_again() {
     assert_eq!(house.time(began), "28 19:30");
 }
 
+/// In real time, because the model is asked through a real socket.
+#[tokio::test]
+async fn a_real_connection_to_a_model_works_from_the_settings_to_the_end_of_the_run() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = format!("http://{}", listener.local_addr().unwrap());
+    tokio::spawn(crate::serve_model(listener));
+    let mut house = House::with(|world| World { minds: Arc::new(RealMinds::default()), ..world });
+    let id = house.save(lights("")).await;
+    house.run_now(&id).await;
+    assert!(matches!(house.ended().await.outcome, Some(Outcome::Failed(why)) if why.contains("model")));
+
+    let mut settings = Settings::default();
+    settings.services.insert("made-up".into(), ModelService { provider: Provider::Ollama, address });
+    let decide = ModelChoice { service: "made-up".into(), model: "made-up:4b".into() };
+    let usual = ModelSet { decide: decide.clone(), see: None, think: None, search: None };
+    settings.models.insert("usual".into(), usual);
+    house.ask(Request::SaveSettings(Box::new(settings))).await;
+    assert!(matches!(house.ask(Request::TryModel(decide)).await, Reply::Tried { sees: false, .. }));
+    house.run_now(&id).await;
+    let run = house.ended().await;
+    assert!(done(&run), "{run:?}");
+    assert!(run.effort.questions >= 4 && run.models[0].contains("made-up:4b"), "{run:?}");
+    house.run_now(&id).await;
+    assert_eq!(house.ended().await.effort.questions, 0, "the second time, it knows the way");
+}
+
 #[tokio::test(start_paused = true)]
 async fn it_waits_until_nobody_is_using_the_phone() {
     let mut house = House::new();
@@ -212,7 +245,7 @@ async fn whoever_presses_stop_gets_the_phone_locked() {
 #[tokio::test(start_paused = true)]
 async fn it_asks_before_it_sends_something_and_takes_silence_for_a_no() {
     let mut house = House::new();
-    let id = house.save(task("Greeting", "", "Open Chatter and send Ada a good morning.")).await;
+    let id = house.save(task("Greeting", "", "Open Chatter and send Robin a good morning.")).await;
     for answer in [Some(true), Some(false), None] {
         let run = house.run_now(&id).await;
         let question =
@@ -224,7 +257,9 @@ async fn it_asks_before_it_sends_something_and_takes_silence_for_a_no() {
             house.ask(Request::Answer { run: run.clone(), yes }).await;
         }
         house.hear(|news| if let News::Answered { .. } = news { Some(()) } else { None }).await;
-        assert_eq!(done(&house.ended().await), answer == Some(true));
+        let run = house.ended().await;
+        assert_eq!(done(&run), answer == Some(true), "{run:?}");
+        let run = run.id;
         assert!(house.desk.ask(Request::Answer { run, yes: true }).await.is_err(), "nobody asks any more");
     }
 }
@@ -233,7 +268,7 @@ async fn it_asks_before_it_sends_something_and_takes_silence_for_a_no() {
 async fn two_tasks_at_the_same_time_are_done_one_after_the_other() {
     let mut house = House::new();
     house.save(lights("every day at 19:30")).await;
-    house.save(task("Gems", "every day at 19:30", "Open Gems.")).await;
+    house.save(task("Gems", "every day at 19:30", "Open Gem Garden.")).await;
     house.busy_with("another task").await;
     let (first, second) = (house.ended().await, house.ended().await);
     assert!(done(&first) && done(&second), "{first:?} {second:?}");
@@ -278,7 +313,8 @@ async fn a_locked_phone_without_a_code_is_opened_by_its_owner() {
 #[tokio::test(start_paused = true)]
 async fn what_is_remembered_is_there_the_next_time_and_can_be_undone() {
     let mut house = House::new();
-    let gems = Task { memory: Memory::Own, ..task("Gems", "", "Open Gems and collect the daily reward.") };
+    let gems =
+        Task { memory: Memory::Own, ..task("Gems", "", "Open Gem Garden and collect the daily reward.") };
     let id = house.save(gems).await;
     for _ in 0..2 {
         house.run_now(&id).await;
@@ -287,11 +323,11 @@ async fn what_is_remembered_is_there_the_next_time_and_can_be_undone() {
     let name = id.0.clone();
     let Reply::Notebooks(cards) = house.ask(Request::Notebooks).await else { panic!("no notebooks") };
     assert_eq!((cards[0].entries, &cards[0].tasks[..]), (2, std::slice::from_ref(&id)));
-    assert!(cards[0].notebook.text.contains("Collected 2 times"));
+    assert!(cards[0].notebook.text.contains("Done 2 times"));
     let Reply::Versions(versions) = house.ask(Request::Versions { name: name.clone() }).await else {
         panic!()
     };
-    assert!(versions[0].text.contains("Collected 1 times"), "{versions:?}");
+    assert!(versions[0].text.contains("Done 1 times"), "{versions:?}");
     let search = Request::Journal { name, search: "rewards".into(), limit: 1 };
     let Reply::Journal(found) = house.ask(search).await else { panic!("no journal") };
     assert_eq!(found.len(), 1);

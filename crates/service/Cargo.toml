@@ -40,5 +40,9 @@ tempfile.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
 zbus = { version = "6.9", default-features = false, features = ["p2p", "service"] }
 
+[[example]]
+name = "made_up_ollama"
+required-features = ["pretend"]
+
 [lints]
 workspace = true

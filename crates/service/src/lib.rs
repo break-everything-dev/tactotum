@@ -28,4 +28,6 @@ mod world;
 
 pub use leftovers::{Leftovers, leftovers};
 pub use log::VARIABLE as LOG_VARIABLE;
+#[cfg(any(test, feature = "pretend"))]
+pub use pretend::serve_model;
 pub use start::{Options, StartError, run};
