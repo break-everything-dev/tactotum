@@ -161,15 +161,21 @@ fn chatterbox(other: bool) -> Arc<ScriptedModel> {
 
 #[tokio::test(start_paused = true)]
 async fn a_window_that_is_still_empty_is_not_taken_for_a_painted_one() {
-    let phone = FakePhone::default();
-    phone.trouble(Trouble { blank_millis: 1_800, ..Trouble::default() });
-    let report = fly(&phone, job(LAMP), &models(&script(lamp_answers()))).await;
-    is_done(&report);
-    assert_eq!(report.effort.questions, 4, "nobody was asked about an empty window");
-    // The same on a way that is known.
-    let phone = FakePhone::default();
-    phone.trouble(Trouble { blank_millis: 1_800, ..Trouble::default() });
-    is_done(&fly(&phone, Job { route: Some(lamp_route().await), ..job(LAMP) }, &Models::default()).await);
+    let route = lamp_route().await;
+    // Warm, and on a slow phone that has not started the app since yesterday.
+    for blank_millis in [1_800, 10_000] {
+        let trouble = Trouble { blank_millis, ..Trouble::default() };
+        let phone = FakePhone::default();
+        phone.trouble(trouble);
+        let report = fly(&phone, job(LAMP), &models(&script(lamp_answers()))).await;
+        is_done(&report);
+        assert_eq!(report.effort.questions, 4, "nobody was asked about an empty window");
+        // The same on a way that is known.
+        let phone = FakePhone::default();
+        phone.trouble(trouble);
+        let known = Job { route: Some(route.clone()), ..job(LAMP) };
+        is_done(&fly(&phone, known, &Models::default()).await);
+    }
 }
 
 #[tokio::test(start_paused = true)]

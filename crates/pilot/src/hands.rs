@@ -30,8 +30,8 @@ const NO_EFFECT: Duration = Duration::from_millis(1_200);
 const RESTLESS: Duration = Duration::from_millis(2_500);
 /// The longest that we wait for something that says it is loading.
 const LOADING: Duration = Duration::from_secs(12);
-/// The longest that we wait for a window to be filled. An app that paints everything itself looks the same, so this is
-/// done once for each app and never again.
+/// The longest that we wait for a window to be filled, unless its app has just been started, which takes longer. An app
+/// that paints everything itself looks the same, so this is done once for each app and never again.
 const BLANK: Duration = Duration::from_secs(3);
 
 /// Something to be done.
@@ -230,7 +230,7 @@ impl Flight<'_> {
                 continue;
             }
             if is_blank(&screen) && !self.blank.contains(&screen.package) {
-                if waited < BLANK {
+                if waited < if self.has_just_opened() { LOADING } else { BLANK } {
                     continue;
                 }
                 self.blank.insert(screen.package.clone());
@@ -253,6 +253,13 @@ impl Flight<'_> {
         self.trace.last().filter(|deed| deed.after.is_none()).is_some_and(
             |deed| matches!(&deed.what, RouteDeed::Open { package, .. } if *package != screen.package),
         )
+    }
+
+    /// The last thing that was done was to open an app, and nobody has seen yet what came of it.
+    pub fn has_just_opened(&self) -> bool {
+        self.trace
+            .last()
+            .is_some_and(|deed| deed.after.is_none() && matches!(deed.what, RouteDeed::Open { .. }))
     }
 
     /// Ends the run if nobody but the owner can go on here, or if this is about money.

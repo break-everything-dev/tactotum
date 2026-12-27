@@ -13,7 +13,7 @@ use tokio::time::Instant;
 use crate::{
     flight::{Flight, Going, lost},
     hands::{Act, Did},
-    obstacles::{is_loading, way_past},
+    obstacles::{is_blank, is_loading, way_past},
     walk::{route_act, target},
 };
 
@@ -89,7 +89,9 @@ impl Flight<'_> {
             if still != Some(print) {
                 (still, still_since) = (Some(print), Instant::now());
             }
-            let loading = is_loading(&screen) || self.is_opening(&screen);
+            let loading = is_loading(&screen)
+                || self.is_opening(&screen)
+                || is_blank(&screen) && self.has_just_opened();
             let over = if loading {
                 waited >= PATIENCE_WHILE_LOADING
             } else if followed && self.is_strange(route, &tree) {
