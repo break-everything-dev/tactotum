@@ -8,7 +8,8 @@ use tactotum_core::{
     route::{Looks, RouteDeed, find, landmarks},
     run::{Outcome, Source},
     screen::{NodeId, Screen, Size, tree::Tree},
-    words::{plain, quoted, short},
+    text::plain,
+    words::{comparable, quoted},
 };
 use tokio::time::Instant;
 
@@ -104,7 +105,7 @@ impl Flight<'_> {
                 let act = Act {
                     gesture,
                     deed,
-                    why: first.then(|| short(&decision.why, 120)),
+                    why: first.then(|| plain(&decision.why, 120)),
                     source: Source::Model,
                     decided: if first { took } else { Duration::ZERO },
                     known: None,
@@ -152,7 +153,7 @@ impl Flight<'_> {
                 // If the list knows what is there, that is the better way to say it.
                 let speaks = |id: &NodeId| screen.node(*id).is_some_and(|node| !node.says().is_empty());
                 let looks = tree.at(point).filter(speaks).and_then(|id| Looks::of(&tree, id));
-                let looks = looks.unwrap_or_else(|| Looks::seen(&short(&what, 80), point, screen));
+                let looks = looks.unwrap_or_else(|| Looks::seen(&plain(&what, 80), point, screen));
                 Meant::Gestures(vec![(Gesture::Tap(Target::Point(point)), RouteDeed::Tap(looks))])
             }
             Wish::Write { text, enter, .. } => {
@@ -198,11 +199,11 @@ impl Flight<'_> {
     /// The app that people call so. Tells the model what there is if there is none.
     async fn app_called(&mut self, name: &str) -> Going<Option<(String, String)>> {
         let apps = self.apps().await?;
-        let wanted = plain(name);
-        let same = apps.iter().find(|app| plain(&app.label) == wanted || app.package == name.trim());
+        let wanted = comparable(name);
+        let same = apps.iter().find(|app| comparable(&app.label) == wanted || app.package == name.trim());
         let close = || {
             let mut close = apps.iter().filter(|app| {
-                let label = plain(&app.label);
+                let label = comparable(&app.label);
                 !label.is_empty()
                     && !wanted.is_empty()
                     && (label.contains(&wanted) || wanted.contains(&label))

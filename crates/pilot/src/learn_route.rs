@@ -1,10 +1,12 @@
 //! Making a route of what was done, or mending the one that was walked.
 
+use std::collections::BTreeSet;
+
 use tactotum_core::{
     route::{Route, RouteDeed, RouteStep, VERSION, landmarks},
     run::Outcome,
     screen::{Screen, tree::Tree},
-    words::{changes_daily, plain},
+    words::{changes_daily, comparable},
 };
 
 use crate::{flight::Flight, job::RouteNews, obstacles::way_past, trace::Deed, walk::target};
@@ -14,12 +16,34 @@ const PATIENCE: u32 = 3;
 /// A step that somebody else had to find so often in a row is decided anew each time.
 const MISSES: u32 = 2;
 
+/// What was done, and what is known about it.
+pub struct Walked<'a> {
+    pub trace: &'a [Deed],
+    pub instructions: &'a str,
+    /// The route that was known before.
+    pub old: Option<&'a Route>,
+    /// Steps of it that did not have to be done today.
+    pub spared: &'a BTreeSet<usize>,
+    /// Steps that have to be decided anew each time, in words.
+    pub anew: &'a BTreeSet<String>,
+    /// Nobody had to help.
+    pub alone: bool,
+}
+
 /// What to do with the route after a run.
 pub fn news(flight: &Flight<'_>, outcome: &Outcome) -> RouteNews {
     let old = flight.job.route.as_ref();
     match outcome {
         Outcome::Done(say) => {
-            let Some(mut route) = learn(flight, old, say) else { return RouteNews::Same };
+            let walked = Walked {
+                trace: &flight.trace,
+                instructions: &flight.job.instructions,
+                old,
+                spared: &flight.spared,
+                anew: &flight.anew,
+                alone: flight.walked_alone,
+            };
+            let Some(mut route) = learn(&walked, say) else { return RouteNews::Same };
             route.walked = old.map_or(0, |old| old.walked) + u32::from(flight.walked_alone);
             RouteNews::Keep(route)
         }
@@ -33,17 +57,17 @@ pub fn news(flight: &Flight<'_>, outcome: &Outcome) -> RouteNews {
     }
 }
 
-fn learn(flight: &Flight<'_>, old: Option<&Route>, say: &str) -> Option<Route> {
-    let deeds = without_detours(&flight.trace);
+/// Makes a route. `None` if nothing was done that is worth it.
+pub fn learn(walked: &Walked<'_>, say: &str) -> Option<Route> {
+    let deeds = without_detours(walked.trace);
     let last = deeds.last()?.after.as_ref()?;
-    let instructions = flight.job.instructions.clone();
     let mut steps: Vec<RouteStep> = Vec::new();
     let mut next_known = 0;
-    let old_steps = old.map_or(&[][..], |old| old.steps.as_slice());
+    let old_steps = walked.old.map_or(&[][..], |old| old.steps.as_slice());
     // Steps of the old route that did not have to be done today are kept for the days on which they do.
     let spared = |steps: &mut Vec<RouteStep>, range: std::ops::Range<usize>| {
         let kept =
-            range.filter(|index| flight.spared.contains(index)).filter_map(|index| old_steps.get(index));
+            range.filter(|index| walked.spared.contains(index)).filter_map(|index| old_steps.get(index));
         steps.extend(kept.cloned());
     };
     for deed in &deeds {
@@ -51,13 +75,10 @@ fn learn(flight: &Flight<'_>, old: Option<&Route>, say: &str) -> Option<Route> {
             spared(&mut steps, next_known..known);
             next_known = known + 1;
         }
-        let step = step(deed, old_steps, &flight.anew);
+        let step = step(deed, old_steps, walked.anew);
         // Several scrolls in a row are one: it goes on until the next thing can be seen.
-        let same = |last: &RouteStep| {
-            matches!((&last.deed, &step.deed), (RouteDeed::Scroll { .. }, RouteDeed::Scroll { .. }))
-                && last.deed == step.deed
-        };
-        if !steps.last().is_some_and(same) {
+        let scrolls = matches!(step.deed, RouteDeed::Scroll { .. });
+        if !(scrolls && steps.last().is_some_and(|last| last.deed == step.deed)) {
             steps.push(step);
         }
     }
@@ -67,19 +88,19 @@ fn learn(flight: &Flight<'_>, old: Option<&Route>, say: &str) -> Option<Route> {
         return None;
     }
     let first = deeds.first().map(|deed| &deed.before);
-    let mut arrival = landmarks::news(first, &Tree::new(last));
-    if let Some(old) = old.filter(|_| flight.walked_alone) {
+    let (mut arrival, mut says) =
+        (landmarks::news(first, &Tree::new(last)), lasting(say, walked.instructions));
+    if let Some(old) = walked.old.filter(|_| walked.alone) {
         // What was a sign yesterday and is one today is a good one.
         arrival.clone_from(&old.arrival);
+        says.clone_from(&old.says);
     }
-    let says = old
-        .filter(|_| flight.walked_alone)
-        .map_or_else(|| lasting(say, &instructions), |old| old.says.clone());
+    let instructions = walked.instructions.to_owned();
     Some(Route { version: VERSION, instructions, steps, arrival, says, walked: 0, failed: 0 })
 }
 
 /// Leaves out what was in vain, what was done on the side, and ways that led back to where they began.
-fn without_detours(trace: &[Deed]) -> Vec<&Deed> {
+pub fn without_detours(trace: &[Deed]) -> Vec<&Deed> {
     let mut kept: Vec<&Deed> = Vec::new();
     for deed in trace.iter().filter(|deed| !deed.aside) {
         let open = matches!(deed.what, RouteDeed::Open { .. });
@@ -102,7 +123,7 @@ fn without_detours(trace: &[Deed]) -> Vec<&Deed> {
     kept
 }
 
-fn step(deed: &Deed, old: &[RouteStep], anew: &std::collections::BTreeSet<String>) -> RouteStep {
+fn step(deed: &Deed, old: &[RouteStep], anew: &BTreeSet<String>) -> RouteStep {
     let then = deed
         .after
         .as_ref()
@@ -203,7 +224,7 @@ fn lasting(say: &str, instructions: &str) -> Option<String> {
         "?",
         "say ",
     ];
-    let wanted = plain(instructions);
+    let wanted = comparable(instructions);
     let asks = WANTS_TO_KNOW.iter().any(|words| wanted.contains(words)) || instructions.contains('?');
     (!asks && !changes_daily(say)).then(|| say.to_owned())
 }
@@ -211,9 +232,10 @@ fn lasting(say: &str, instructions: &str) -> Option<String> {
 /// The steps of the model that might have to be decided anew another day, in words. Those that the instructions name,
 /// those without an alternative, and those of which it is known already, need not be asked about.
 pub fn doubtful(trace: &[Deed], instructions: &str, old: Option<&Route>) -> Vec<String> {
-    let wanted = format!(" {} ", plain(instructions).replace(|letter: char| !letter.is_alphanumeric(), " "));
+    let wanted =
+        format!(" {} ", comparable(instructions).replace(|letter: char| !letter.is_alphanumeric(), " "));
     let mentions = |text: &str| {
-        let words = plain(text);
+        let words = comparable(text);
         let words: Vec<&str> = words
             .split(|letter: char| !letter.is_alphanumeric())
             .filter(|word| word.chars().count() > 1)
@@ -242,7 +264,7 @@ pub fn doubtful(trace: &[Deed], instructions: &str, old: Option<&Route>) -> Vec<
 }
 
 /// There are others of its kind beside it, and they are contents rather than parts of the app.
-fn has_alternatives(screen: &Screen, deed: &RouteDeed) -> bool {
+pub fn has_alternatives(screen: &Screen, deed: &RouteDeed) -> bool {
     let tree = Tree::new(screen);
     let Some(looks) = target(deed) else { return false };
     let Some(found) = tactotum_core::route::find(&tree, looks) else { return true };

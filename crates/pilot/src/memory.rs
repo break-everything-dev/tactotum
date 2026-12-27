@@ -3,7 +3,7 @@
 use tactotum_core::{
     ports::{Message, Part, Question, Speaker},
     run::Outcome,
-    words::short,
+    text::plain,
 };
 
 use crate::{
@@ -39,7 +39,7 @@ impl Flight<'_> {
             Outcome::Stopped(why) => format!("It was stopped: {why}"),
             Outcome::Skipped(why) => format!("It was not begun: {why}"),
         };
-        short(&entry, LONGEST_ENTRY)
+        plain(&entry, LONGEST_ENTRY)
     }
 
     /// Writes the journal and the notebook, if the task has a memory, and finds out which steps of a new route have to
@@ -60,7 +60,7 @@ impl Flight<'_> {
             let text = |name: &str| answer[name].as_str().unwrap_or_default().trim().to_owned();
             let journal = text("journal");
             if !journal.is_empty() {
-                self.journal = Some(short(&journal, LONGEST_ENTRY));
+                self.journal = Some(plain(&journal, LONGEST_ENTRY));
             }
             let new = page(&text("notebook"), usize::MAX);
             match weigh(&old, &new) {

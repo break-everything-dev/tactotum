@@ -2,7 +2,7 @@
 
 use tactotum_core::{
     screen::{NodeId, Screen, tree::Tree},
-    words::plain,
+    words::comparable,
 };
 
 /// What closes something that was not asked for. Only what says no: a run that is not asking a model does not agree
@@ -35,7 +35,7 @@ pub fn way_past(tree: &Tree<'_>) -> Option<NodeId> {
     let says_no = |id: &&NodeId| {
         let texts = tree.texts(**id);
         // A row that has "later" among other things in it is no button.
-        texts.len() <= 2 && texts.iter().any(|text| CLOSERS.contains(&plain(text).as_str()))
+        texts.len() <= 2 && texts.iter().any(|text| CLOSERS.contains(&comparable(text).as_str()))
     };
     let named = |id: &&NodeId| {
         tree.node(**id).is_some_and(|node| {

@@ -7,7 +7,8 @@ use tactotum_core::{
     route::landmarks,
     run::Outcome,
     screen::{Picture, Screen},
-    words::{quoted, short},
+    text::plain,
+    words::quoted,
 };
 use tokio::time::Instant;
 
@@ -191,7 +192,7 @@ impl Flight<'_> {
 
 /// What a model has said to the owner, as one or two sentences.
 pub fn sentence(said: &str, otherwise: &str) -> String {
-    let said = short(said, 300);
+    let said = plain(said, 300);
     if said.is_empty() {
         return otherwise.to_owned();
     }

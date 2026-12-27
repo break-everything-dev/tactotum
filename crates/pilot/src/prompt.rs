@@ -9,7 +9,7 @@ use tactotum_core::{
     phone::App,
     ports::{Abilities, Places},
     screen::Size,
-    words::plain,
+    words::comparable,
 };
 
 use crate::{
@@ -83,10 +83,10 @@ pub fn task(job: &Job, apps: &[App]) -> String {
 
 /// The names of apps that could matter: those that the task names, or else all.
 fn names(instructions: &str, apps: &[App], only: &[String]) -> Vec<String> {
-    let wanted = plain(instructions);
+    let wanted = comparable(instructions);
     let usable = || apps.iter().filter(|app| only.is_empty() || only.contains(&app.package));
     let is_named = |app: &&App| {
-        let label = plain(&app.label);
+        let label = comparable(&app.label);
         // Whole words, or an app called "Go" would be named by every other sentence.
         !label.is_empty()
             && format!(" {} ", wanted.replace([',', '.', '"', '“', '”', ':'], " "))

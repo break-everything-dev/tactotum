@@ -12,7 +12,8 @@ use std::fmt::Write;
 use tactotum_core::{
     route::{Looks, Place},
     screen::{Node, NodeId, Screen, tree::Tree},
-    words::{plain, short},
+    text::plain,
+    words::comparable,
 };
 
 /// More lines than these no model reads with care. The rest can be reached by scrolling.
@@ -40,7 +41,7 @@ impl View {
         let mut view = Self::default();
         let labels: Vec<String> = screen
             .iter()
-            .map(|(id, node)| if node.touchable() { plain(&tree.label(id)) } else { String::new() })
+            .map(|(id, node)| if node.touchable() { comparable(&tree.label(id)) } else { String::new() })
             .collect();
         let mut lines = 0;
         for (id, node) in screen.iter().filter(|(_, node)| !node.bounds.is_empty()) {
@@ -125,7 +126,7 @@ impl View {
             }
         } else {
             // A switch says whether it is on; the words for that need not be repeated.
-            let state = |text: &&&str| node.checkable && matches!(plain(text).as_str(), "on" | "off");
+            let state = |text: &&&str| node.checkable && matches!(comparable(text).as_str(), "on" | "off");
             let more = texts.iter().chain(&beside).skip(1).filter(|text| !state(text));
             let more: Vec<String> = more.take(4).map(|text| data(text, LONGEST_LABEL)).collect();
             if !more.is_empty() {
@@ -234,7 +235,7 @@ pub fn data(text: &str, longest: usize) -> String {
         ']' => ')',
         _ => letter,
     };
-    short(text, longest).chars().map(harmless).collect()
+    plain(text, longest).chars().map(harmless).collect()
 }
 
 /// The same for a page with several lines.
