@@ -47,7 +47,9 @@ pub struct Lesson {
 pub async fn learn(shown: &Demonstration, apps: &[App], models: &Models) -> Lesson {
     let mut doubts = Vec::new();
     let trace = trace(shown, apps, &mut doubts);
-    let kept = without_detours(&trace);
+    // Whoever shows something touches a button on purpose, even if nothing can be seen of it.
+    let shown_words: String = trace.iter().map(|deed| deed.what.in_words() + " ").collect();
+    let kept = without_detours(&trace, &shown_words);
     doubts.extend(kept.iter().filter_map(|deed| doubt(deed)));
     let steps: Vec<String> = kept.iter().map(|deed| deed.what.in_words()).collect();
     let mut lesson = Lesson {

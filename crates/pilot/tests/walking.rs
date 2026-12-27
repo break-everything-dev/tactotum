@@ -291,6 +291,54 @@ async fn nobody_is_asked_whether_a_button_of_the_app_depends_on_the_day() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_step_whose_effect_cannot_be_seen_is_part_of_the_way() {
+    // The basket fills without a word, so the step looks as if it had been in vain.
+    const UMBRELLA: &str = "Put the umbrella into the basket in Bazaar, but do not order it.";
+    let phone = FakePhone::default();
+    let model = script([
+        json!([{ "act": "open", "app": "Bazaar" }]),
+        json!([{ "act": "tap", "on": "Umbrella" }]),
+        json!([{ "act": "tap", "on": "Add to basket" }]),
+        json!([{ "act": "tap", "on": "\"Basket\"" }]),
+        json!([{ "act": "done", "say": "The umbrella is in the basket." }]),
+    ]);
+    let route = learned(&fly(&phone, job(UMBRELLA), &models(&model)).await);
+    assert_eq!(phone.facts("com.example.bazaar")["basket"], json!(["Umbrella"]));
+    let phone = FakePhone::default();
+    is_done(&alone(&phone, UMBRELLA, &route).await);
+    assert_eq!(phone.facts("com.example.bazaar")["basket"], json!(["Umbrella"]));
+}
+
+#[tokio::test(start_paused = true)]
+async fn two_messages_are_sent_from_memory() {
+    const TWO: &str = "In Chatter, write “I am late” to Robin and “Good night” to Mum.";
+    let write = |text: &str| json!([{ "act": "write", "on": "Write a message", "text": text }]);
+    let send = || json!([{ "act": "tap", "on": "\"Send\"" }]);
+    let model = script([
+        json!([{ "act": "open", "app": "Chatter" }]),
+        json!([{ "act": "tap", "on": "\"Robin\"" }]),
+        write("I am late"),
+        send(),
+        // The first one closes the keyboard, as on every Android.
+        json!([{ "act": "key", "name": "back" }]),
+        json!([{ "act": "key", "name": "back" }]),
+        json!([{ "act": "tap", "on": "\"Mum\"" }]),
+        write("Good night"),
+        send(),
+        json!([{ "act": "done", "say": "Both have their message." }]),
+    ]);
+    let mut job = job(TWO);
+    job.allowed.send = true;
+    let phone = FakePhone::default();
+    let route = learned(&fly(&phone, job.clone(), &models(&model)).await);
+    let right = json!({ "Mum": ["Not yet!", "Good night"], "Robin": ["I am late"], "Climbing group": [], "Unknown number": [] });
+    assert_eq!(phone.facts("com.example.chatter"), right);
+    let phone = FakePhone::default();
+    is_done(&fly(&phone, Job { route: Some(route), ..job }, &Models::default()).await);
+    assert_eq!(phone.facts("com.example.chatter"), right);
+}
+
+#[tokio::test(start_paused = true)]
 async fn choices_that_depend_on_the_day_are_made_anew() {
     const LEVEL: &str = "Play one level in Gem Garden and open the chest with the gem.";
     let clever = || {

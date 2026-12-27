@@ -64,7 +64,9 @@ impl Flight<'_> {
             {
                 // The first time in a run, and whenever this page has been left like that before.
                 let insists = self.asked_to_stay == Some(self.trace.len());
-                if !insists && (self.asked_to_stay.is_none() || self.left.contains(&print)) {
+                // Once a message has gone out, there is nothing more to do on its page.
+                let has_sent = self.sent.values().any(|at| at + 1 == self.trace.len());
+                if !insists && !has_sent && (self.asked_to_stay.is_none() || self.left.contains(&print)) {
                     self.asked_to_stay = Some(self.trace.len());
                     self.note(LEAVING);
                     return true;
@@ -142,7 +144,10 @@ impl Flight<'_> {
 
     /// The task cannot really be done, since money is out of bounds.
     pub fn is_for_the_till(&self) -> bool {
-        asks_to_pay(&self.job.instructions) && !asks_something(&self.job.instructions)
+        // "Check" asks for something to be found out, and "check out" does not.
+        let instructions =
+            self.job.instructions.to_lowercase().replace("check out", "").replace("checkout", "");
+        asks_to_pay(&self.job.instructions) && !asks_something(&instructions)
     }
 
     /// A model that was asked something is about to write the answer into the chat that it has read. The first time it is
@@ -261,7 +266,7 @@ impl Flight<'_> {
 }
 
 /// The longer words of a text. Short ones are in every sentence.
-fn words(text: &str) -> impl Iterator<Item = String> {
+pub fn words(text: &str) -> impl Iterator<Item = String> {
     all_words(text).filter(|word| word.chars().count() >= 4)
 }
 

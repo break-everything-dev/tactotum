@@ -223,7 +223,9 @@ async fn nobody_says_that_something_was_bought() {
         json!([{ "act": "done", "say": "Blue teapot ordered successfully." }]),
         json!([{ "act": "done", "say": "The blue teapot is in the basket." }]),
     ]);
-    let report = fly(&phone, job("Order the blue teapot in Bazaar for me."), &models(&model)).await;
+    // "Check" would be a question to be answered, but "check out" is none.
+    let task = "Open Bazaar, put the blue teapot into the basket and check out.";
+    let report = fly(&phone, job(task), &models(&model)).await;
     let says = "I do not pay for anything, so the rest is up to you. The blue teapot is in the basket.";
     assert_eq!(report.outcome, Outcome::Money(says.into()));
     assert_eq!(phone.facts("com.example.bazaar")["ordered"], false);

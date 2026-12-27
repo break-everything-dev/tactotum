@@ -38,6 +38,17 @@ pub enum Reached {
     Lost(String),
 }
 
+/// What has been tried to bring up a thing that did not come.
+#[derive(Debug, Default)]
+struct Tries {
+    /// The keyboard was closed.
+    uncovered: bool,
+    /// The last tap was done once more.
+    repeated: bool,
+    /// So many steps back towards the front door of the app.
+    backs: u32,
+}
+
 impl Flight<'_> {
     /// Waits for the thing that a step needs.
     pub async fn reach(&mut self, route: &Route, at: usize, looks: &Looks) -> Going<Reached> {
@@ -46,8 +57,8 @@ impl Flight<'_> {
         let mut since = Instant::now();
         let (mut still_since, mut still) = (since, None);
         let mut seen = None;
-        let (mut aside, mut backs) = (0, 0);
-        let mut repeated = false;
+        let mut aside = 0;
+        let mut tries = Tries::default();
         loop {
             self.within_limits()?;
             let screen = self.look().await?;
@@ -114,21 +125,7 @@ impl Flight<'_> {
                 continue;
             }
             if over {
-                if !repeated && self.repeat_the_last(&screen).await? {
-                    repeated = true;
-                    since = Instant::now();
-                    still = None;
-                    continue;
-                }
-                let opened = at > 0 && matches!(route.steps[at - 1].deed, RouteDeed::Open { .. });
-                // At the front door there is nothing to go back to.
-                let front_door = opened && landmarks::are_here(&route.steps[at - 1].then, &tree);
-                if opened
-                    && !front_door
-                    && backs < 3
-                    && let Some(at_the_front) = self.go_back(&screen, &step.package).await?
-                {
-                    backs = if at_the_front { 3 } else { backs + 1 };
+                if self.try_something(route, at, &screen, &mut tries).await? {
                     since = Instant::now();
                     still = None;
                     continue;
@@ -141,6 +138,39 @@ impl Flight<'_> {
                 .await
                 .map_err(|error| lost(&error))?;
         }
+    }
+
+    /// The thing has not come. Does what may bring it up, each once, and says whether there was anything left to try.
+    async fn try_something(
+        &mut self,
+        route: &Route,
+        at: usize,
+        screen: &Screen,
+        tries: &mut Tries,
+    ) -> Going<bool> {
+        // What the step needs may lie under the keyboard.
+        if screen.keyboard && !tries.uncovered {
+            tries.uncovered = true;
+            self.landed(screen);
+            self.without_keyboard(screen.clone()).await?;
+            return Ok(true);
+        }
+        if !tries.repeated && self.repeat_the_last(route, screen).await? {
+            tries.repeated = true;
+            return Ok(true);
+        }
+        let opened = at > 0 && matches!(route.steps[at - 1].deed, RouteDeed::Open { .. });
+        // At the front door there is nothing to go back to.
+        let front_door = opened && landmarks::are_here(&route.steps[at - 1].then, &Tree::new(screen));
+        if opened
+            && !front_door
+            && tries.backs < 3
+            && let Some(at_the_front) = self.go_back(screen, &route.steps[at].package).await?
+        {
+            tries.backs = if at_the_front { 3 } else { tries.backs + 1 };
+            return Ok(true);
+        }
+        Ok(false)
     }
 
     /// The screen shows what the last step was for, or at least something else than before.
@@ -218,12 +248,37 @@ impl Flight<'_> {
         Ok(())
     }
 
+    /// With the keyboard open, "back" only closes that. Whether it is open can be different every day, so it is no part of
+    /// a route.
+    pub async fn without_keyboard(&mut self, screen: Screen) -> Going<Screen> {
+        if !screen.keyboard {
+            return Ok(screen);
+        }
+        let act =
+            Act { aside: true, ..route_act(Gesture::Press(Key::Back), RouteDeed::Press(Key::Back), None) };
+        if self.act(&screen, act).await? != Did::Yes {
+            return Ok(screen);
+        }
+        let since = Instant::now();
+        loop {
+            let now = self.look().await?;
+            if !now.keyboard || since.elapsed() >= STILL {
+                self.landed(&now);
+                return Ok(now);
+            }
+            self.settle_shortly().await?;
+        }
+    }
+
     /// A tap can get lost while an app is busy. If the last one has changed nothing at all, it is done once more.
-    pub async fn repeat_the_last(&mut self, screen: &Screen) -> Going<bool> {
+    pub async fn repeat_the_last(&mut self, route: &Route, screen: &Screen) -> Going<bool> {
         let Some(last) = self.trace.last() else { return Ok(false) };
+        // If nothing could be seen of it last time either, it was not lost, and doing it twice would be wrong.
+        let silent =
+            last.known.and_then(|known| route.steps.get(known)).is_some_and(|step| step.then.is_empty());
         let in_vain = landmarks::fingerprint(screen) == landmarks::fingerprint(&last.before);
         let RouteDeed::Tap(looks) = &last.what else { return Ok(false) };
-        if !in_vain || last.aside || !looks.seen_as.is_empty() {
+        if !in_vain || silent || last.aside || !looks.seen_as.is_empty() {
             return Ok(false);
         }
         let Some(found) = find(&Tree::new(screen), looks) else { return Ok(false) };

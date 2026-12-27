@@ -6,7 +6,7 @@
 use std::time::Duration;
 
 use tactotum_core::{
-    gesture::{Gesture, Target},
+    gesture::{Gesture, Key, Target},
     ports::{Message, Part, Question, Speaker},
     route::{Looks, Route, RouteDeed, find, landmarks},
     run::{Outcome, Source},
@@ -79,7 +79,11 @@ impl Flight<'_> {
                 (Gesture::Open { package: package.clone() }, step.deed.clone(), screen)
             }
             RouteDeed::Press(key) => {
-                (Gesture::Press(*key), step.deed.clone(), self.after_the_last(route).await?)
+                let mut screen = self.after_the_last(route).await?;
+                if *key == Key::Back {
+                    screen = self.without_keyboard(screen).await?;
+                }
+                (Gesture::Press(*key), step.deed.clone(), screen)
             }
             RouteDeed::Swipe { from, to, millis } => {
                 let screen = self.after_the_last(route).await?;

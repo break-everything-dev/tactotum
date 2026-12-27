@@ -10,7 +10,7 @@ use tactotum_core::{
     words::{changes_daily, comparable},
 };
 
-use crate::{flight::Flight, job::RouteNews, obstacles::way_past, trace::Deed, walk::target};
+use crate::{doubts::words, flight::Flight, job::RouteNews, obstacles::way_past, trace::Deed, walk::target};
 
 /// After so many failures in a row a route is forgotten.
 const PATIENCE: u32 = 3;
@@ -60,7 +60,7 @@ pub fn news(flight: &Flight<'_>, outcome: &Outcome) -> RouteNews {
 
 /// Makes a route. `None` if nothing was done that is worth it.
 pub fn learn(walked: &Walked<'_>, say: &str) -> Option<Route> {
-    let deeds = without_detours(walked.trace);
+    let deeds = without_detours(walked.trace, walked.instructions);
     let last = deeds.last()?.after.as_ref()?;
     let mut steps: Vec<RouteStep> = Vec::new();
     let mut next_known = 0;
@@ -101,13 +101,22 @@ pub fn learn(walked: &Walked<'_>, say: &str) -> Option<Route> {
 }
 
 /// Leaves out what was in vain, what was done on the side, and ways that led back to where they began.
-pub fn without_detours(trace: &[Deed]) -> Vec<&Deed> {
+pub fn without_detours<'a>(trace: &'a [Deed], instructions: &str) -> Vec<&'a Deed> {
     let mut kept: Vec<&Deed> = Vec::new();
+    let wanted: BTreeSet<String> = words(instructions).collect();
+    // Some things happen without a word: "Add to basket" may change nothing that can be seen. If the task speaks of it,
+    // leaving it out would be worse than doing it for nothing.
+    let speaks_of_it = |deed: &Deed, kept: &[&Deed]| {
+        matches!(deed.what, RouteDeed::Tap(_))
+            && target(&deed.what)
+                .is_some_and(|looks| words(looks.called()).any(|word| wanted.contains(&word)))
+            && !kept.iter().any(|earlier| earlier.what.in_words() == deed.what.in_words())
+    };
     for deed in trace.iter().filter(|deed| !deed.aside) {
         let open = matches!(deed.what, RouteDeed::Open { .. });
         // Most keys do things that cannot be seen on the screen. "Enter" does not.
         let unseen = matches!(deed.what, RouteDeed::Press(key) if key != Key::Enter);
-        if deed.was_in_vain() && !open && !unseen {
+        if deed.was_in_vain() && !open && !unseen && !speaks_of_it(deed, &kept) {
             continue;
         }
         kept.push(deed);
@@ -254,7 +263,7 @@ pub fn doubtful(trace: &[Deed], instructions: &str, old: Option<&Route>) -> Vec<
         let replaced = deed.instead_of.and_then(|index| old?.steps.get(index));
         deed.known.is_some() || replaced.is_some_and(|step| step.judgement)
     };
-    for deed in without_detours(trace).into_iter().filter(|deed| !known(deed)) {
+    for deed in without_detours(trace, instructions).into_iter().filter(|deed| !known(deed)) {
         let open = match &deed.what {
             RouteDeed::Write { text, .. } => !mentions(text),
             other => target(other).is_some_and(|looks| {
