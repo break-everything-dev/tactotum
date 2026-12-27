@@ -35,7 +35,7 @@ impl Reader<'_> {
         let Some((count, unit)) = found else { return Ok(false) };
         match (count, unit) {
             // "Once every 3 days", "once on Friday".
-            (1, None) => self.draft.once = true,
+            (1, None) => {}
             (_, None) => {
                 return Err(Misunderstood::new(
                     "A schedule cannot count how often it was followed.",
@@ -202,8 +202,16 @@ impl Reader<'_> {
             if !self.until()? {
                 self.at = before;
             } else if let Some(until) = self.draft.until.filter(|&until| until < start) {
-                // From 20 December until 5 January: the end is in the year after the beginning.
-                self.draft.until = next_time(until.month(), until.day(), start);
+                let has_year = self.tokens[before..self.at].iter().any(|token| {
+                    matches!(
+                        token.word,
+                        Word::Number(2000.., _) | Word::Date(_) | Word::Slashes(_, _, Some(_))
+                    )
+                });
+                if !has_year {
+                    // From 20 December until 5 January: the end is in the year after the beginning.
+                    self.draft.until = next_time(until.month(), until.day(), start);
+                }
             }
         }
         Ok(true)

@@ -6,7 +6,8 @@ use jiff::{Timestamp, ToSpan as _};
 
 use super::{Days, Rule, Schedule, Times};
 
-/// Nobody plans further ahead, and a schedule that never comes true must not be looked at for ever.
+/// So many years without anything due mean that nothing will come. The rarest day, a fifth Monday in February,
+/// comes every 28 years, or after 40 if there is a year like 2100 in between.
 const YEARS_AHEAD: i64 = 40;
 /// When the clocks are set back, something that is done at least this often, in minutes, goes on during the hour
 /// that comes twice.
@@ -42,14 +43,17 @@ impl Schedule {
         let today = zone.to_datetime(after).date();
         // What began yesterday evening may go on after midnight.
         let yesterday = today.saturating_sub(1.day());
-        let far = today.saturating_add(YEARS_AHEAD.years());
-        let rules = self.rules.iter().map(|rule| OfRule {
-            rule,
-            zone: zone.clone(),
-            after,
-            day: Some(rule.from.map_or(yesterday, |from| from.max(yesterday))),
-            end: rule.until.map_or(far, |until| until.min(far)),
-            ready: Vec::new(),
+        let rules = self.rules.iter().map(|rule| {
+            let first = rule.from.map_or(yesterday, |from| from.max(yesterday));
+            let far = first.saturating_add(YEARS_AHEAD.years());
+            OfRule {
+                rule,
+                zone: zone.clone(),
+                after,
+                day: Some(first),
+                end: rule.until.map_or(far, |until| until.min(far)),
+                ready: Vec::new(),
+            }
         });
         Moments { rules: rules.collect() }
     }

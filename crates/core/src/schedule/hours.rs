@@ -15,7 +15,7 @@ const DAY: u32 = 24 * 60;
 impl Draft {
     /// "Today at 6" is said in the afternoon for the evening.
     pub(super) fn settle_today(&mut self, now: DateTime) {
-        if self.dates != [Said::Exact(now.date())] || self.part.is_some() {
+        if !self.today || self.dates != [Said::Exact(now.date())] || self.part.is_some() {
             return;
         }
         let mut notes = Vec::new();
@@ -168,9 +168,10 @@ impl Draft {
             self.notes.push(format!("It begins at {}. For {}, say so.", shown(pm), shown(first)));
             first = pm;
         }
-        // From 9 to 5: the end is in the afternoon.
+        // From 9 to 5, or to 5:30: the end is in the afternoon. "10:00" with its minutes is meant as it stands.
         let pm = last.in_the_afternoon();
-        if !last.sure && last.minutes <= first.minutes && pm.minutes > first.minutes {
+        let open = !last.sure && (last.bare || last.minutes < 10 * 60);
+        if open && last.minutes <= first.minutes && pm.minutes > first.minutes {
             self.notes.push(format!("It ends at {}.", shown(pm)));
             last = pm;
         }

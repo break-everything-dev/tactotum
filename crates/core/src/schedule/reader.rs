@@ -41,8 +41,8 @@ pub(super) enum Said {
 pub(super) struct Draft {
     /// "Every" or something like it was said.
     pub repeats: bool,
-    /// "Once" was said.
-    pub once: bool,
+    /// "Today" was said.
+    pub today: bool,
     /// Every so many units.
     pub rhythm: Option<(u32, Unit)>,
     pub weekdays: Weekdays,

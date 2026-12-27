@@ -1,3 +1,8 @@
+//! What people write, and what they are told if it makes no sense.
+
+mod moments;
+mod properties;
+
 use jiff::civil::{DateTime, date};
 
 use super::*;
@@ -145,6 +150,10 @@ const PHRASES: &[(&str, &str)] = &[
         "the 1st, 15th and last day of the month at 9am",
         "On the 1st, 15th and last day of every month at 09:00",
     ),
+    (
+        "on the 1st and on the first Monday of the month at 9am",
+        "On the first Monday and 1st of every month at 09:00",
+    ),
     ("every second Tuesday of the month at 9am", "On the second Tuesday of every month at 09:00"),
     ("every 31st at 9am", "On the 31st of every month at 09:00"),
     ("every 3 months on the 15th at 9am", "On the 15th of January, April, July and October at 09:00"),
@@ -154,6 +163,7 @@ const PHRASES: &[(&str, &str)] = &[
     // Every year.
     ("every 25 December at 8am", "Every year on the 25th of December at 08:00"),
     ("every year on 3 March at 9am", "Every year on the 3rd of March at 09:00"),
+    ("every year on 1 and 2 January at 9am", "Every year on the 1st and 2nd of January at 09:00"),
     ("yearly on March 3rd at 9am", "Every year on the 3rd of March at 09:00"),
     ("every 29 February at 9am", "Every year on the 29th of February at 09:00"),
     // Again and again.
@@ -172,6 +182,7 @@ const PHRASES: &[(&str, &str)] = &[
     ("every hour and a half", "Every 90 minutes"),
     ("every other hour", "Every 2 hours"),
     ("every hour from 9 to 5", "Every hour from 09:00 to 17:00"),
+    ("every hour from 9 to 9", "Every hour from 09:00 to 21:00"),
     ("every hour from 5 to 9", "Every hour from 05:00 to 09:00"),
     ("every hour from 6 to 8 pm", "Every hour from 18:00 to 20:00"),
     ("every hour 9-17 on weekdays", "Every hour from 09:00 to 17:00 on weekdays"),
@@ -262,5 +273,121 @@ fn our_own_sentences_mean_the_same_whenever_they_are_read() {
         let again = read(&sentence, later).unwrap_or_else(|wrong| panic!("{sentence}: {wrong}"));
         assert_eq!(again.schedule, schedule, "{sentence}");
         assert_eq!(from_model(&sentence, now()), Ok(schedule), "{sentence}");
+    }
+}
+
+#[test]
+fn what_makes_no_sense_is_refused_and_never_guessed() {
+    for (text, words) in [
+        ("", "Nothing was said"),
+        ("   ", "Nothing was said"),
+        ("at sunrise", "sun"),
+        ("every day at dusk", "sun"),
+        ("when I get home", "clock"),
+        ("if it rains at 9", "clock"),
+        ("on bank holidays at 9", "not clear"),
+        ("on holidays", "holidays"),
+        ("sometimes", "open"),
+        ("every day at 9 utc", "this computer"),
+        ("30 7 * * 1", "cron"),
+        ("* * * * *", "cron"),
+        ("never", "Without a schedule"),
+        ("every 30 seconds", "once a minute"),
+        ("every 36 hours", "a day or more"),
+        ("every monday or tuesday at 9", "or"),
+        ("on 31 April 2027 at 9", "There is no 31st of April"),
+        ("on 29 February 2027 at 9", "There is no 29th of February 2027"),
+        ("on the 32nd at 9", "not clear"),
+        ("on the 31st of June and September at 9", "None of these months has a 31st"),
+        ("every 5 months on the 1st", "come out even"),
+        ("every 2 years on 3 March", "rhythm"),
+        ("every day at 25:00", "not clear"),
+        ("every day at 9:75", "not clear"),
+        ("every day at", "missing"),
+        ("every day at 9 and", "missing"),
+        ("every", "missing"),
+        ("every hour from 21:00 to 21:00", "same time"),
+        ("every hour until 18:00", "when it begins"),
+        ("every morning at 19:00", "another time"),
+        ("twice a day at 9", "2 times a day"),
+        ("twice a week", "which days"),
+        ("three times a week on Monday and Friday", "3 times a week"),
+        ("every Friday the 13th at 9", "cannot both"),
+        ("every other weekday", "several things"),
+        ("on the second last Friday of the month", "not clear"),
+        ("Monday at 9 and Tuesday", "which time belongs"),
+        ("every day at 9, 5 times", "cannot count"),
+        ("every day except every day", "Only days"),
+        ("weekdays except weekdays", "no day"),
+        ("on 3 March 2027 at 9 until April", "single date"),
+        ("every day at 9 from 5 March 2027 until 1 March 2027", "before it begins"),
+        ("now", "later"),
+        ("open the bank", "not clear"),
+    ] {
+        match read(text, now()) {
+            Ok(understood) => panic!("“{text}” was read as {}", understood.schedule),
+            Err(wrong) => {
+                assert!(wrong.what.contains(words), "“{text}”: {wrong}");
+                assert_ne!(wrong.hint, "");
+            }
+        }
+    }
+    assert!(read(&"every day ".repeat(100), now()).is_err());
+}
+
+#[test]
+fn our_sentences_mean_the_same_on_the_very_day() {
+    // At 10:20, "today at 6" is in the evening, but a date with 06:00 is what it says.
+    for sentence in
+        ["On 27 December 2026 at 06:00", "On 27 December 2026 at 10:00", "Every hour from 11:00 to 10:00"]
+    {
+        assert_eq!(read(sentence, now()).unwrap().schedule.to_string(), sentence);
+    }
+    assert!(read("0\u{20b5}", now()).is_err(), "and nothing that is typed breaks it");
+}
+
+#[test]
+fn what_was_assumed_is_said() {
+    for (text, words) in [
+        ("every evening", "No time was given, so it is 19:00."),
+        ("weekdays at 8", "For the evening, say 20:00."),
+        ("every day at 3:30", "For the afternoon, say 15:30."),
+        ("Friday at 17:00", "For just one time, say “this Friday”."),
+        ("3/4/2027 at 9:30", "not 4 March 2027"),
+        ("every third Friday at 9:30", "on the 3rd Friday of the month"),
+        ("on 3 March at 9:30", "For each year"),
+        ("next Friday at 9:30", "not 8 January 2027"),
+        ("on the 31st at 9:30", "too short"),
+        ("every tuseday at 9:30", "“tuseday” was read as “Tuesday”."),
+        ("every 7 hours", "anew at midnight"),
+        ("every hour from 6 to 8 pm", "It begins at 18:00."),
+        ("every day at 7 and 9 pm", "19:00"),
+        ("on Friday at midnight", "Midnight is where the day begins"),
+        ("every Friday night at 1", "after midnight"),
+        ("weekly at 9:30", "it is Monday"),
+        ("every day at 9:30 until April", "The last day is 31 March 2027."),
+        ("on 3 March 2020 at 9:30", "over already"),
+    ] {
+        let notes = read(text, now()).unwrap().notes;
+        assert!(notes.iter().any(|note| note.contains(words)), "“{text}”: {notes:?}");
+    }
+    for clear in
+        ["every weekday at 7:30", "every day at 7:30 pm", "on the 1st and 15th at 21:00", "every 3 hours"]
+    {
+        assert_eq!(read(clear, now()).unwrap().notes, Vec::<String>::new(), "{clear}");
+    }
+}
+
+#[test]
+fn a_model_has_to_answer_in_our_words() {
+    let schedule = from_model(" every weekday at 07:30. ", now()).unwrap();
+    assert_eq!(schedule.to_string(), "Every weekday at 07:30");
+    for answer in ["weekdays at 7:30", "Sure! Every weekday at 07:30", "Every weekday", "", "I do not know"] {
+        assert!(from_model(answer, now()).is_err(), "{answer}");
+    }
+    // The examples that it is given are such sentences.
+    for example in SENTENCES.lines().skip(2) {
+        let sentence = example.rsplit(": ").next().unwrap();
+        from_model(sentence, now()).unwrap_or_else(|wrong| panic!("{sentence}: {wrong}"));
     }
 }

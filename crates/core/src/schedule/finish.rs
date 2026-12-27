@@ -1,5 +1,7 @@
 //! Makes rules of what was said, and says what was assumed.
 
+use std::collections::BTreeMap;
+
 use jiff::ToSpan as _;
 use jiff::civil::{Date, DateTime, Time};
 
@@ -83,14 +85,13 @@ impl Draft {
     }
 
     fn dated(&mut self, now: DateTime) -> Result<Vec<Rule>> {
-        let mut rules = Vec::new();
+        let mut yearly: BTreeMap<i8, Vec<MonthDay>> = BTreeMap::new();
         let mut dates = Vec::new();
         for said in std::mem::take(&mut self.dates) {
             match said {
                 Said::Exact(date) => dates.push(date),
                 Said::Yearless(month, day) if self.repeats => {
-                    let days = Days::Monthly(vec![MonthDay::Day(day)]);
-                    rules.push(Rule { months: Months::one(month), ..rule(days, Times::At(Vec::new())) });
+                    yearly.entry(month).or_default().push(MonthDay::Day(day));
                 }
                 Said::Yearless(month, day) => {
                     let Some(date) = next_time(month, day, now.date()) else { continue };
@@ -103,13 +104,23 @@ impl Draft {
                 }
             }
         }
+        let fits = if dates.is_empty() { Some((1, Unit::Year)) } else { None };
+        if self.rhythm.is_some() && self.rhythm != fits {
+            return Err(mixed_rhythm());
+        }
+        let nothing = || Times::At(Vec::new());
+        let mut rules: Vec<Rule> = yearly
+            .into_iter()
+            .map(|(month, mut days)| {
+                days.sort_by_key(|day| day.order());
+                days.dedup();
+                Rule { months: Months::one(month), ..rule(Days::Monthly(days), nothing()) }
+            })
+            .collect();
         dates.sort_unstable();
         dates.dedup();
         if !dates.is_empty() {
-            if self.rhythm.is_some() {
-                return Err(mixed_rhythm());
-            }
-            rules.push(rule(Days::Dates(dates), Times::At(Vec::new())));
+            rules.push(rule(Days::Dates(dates), nothing()));
         }
         Ok(rules)
     }
@@ -128,6 +139,17 @@ impl Draft {
             Some((step, Unit::Quarter)) => self.months_in_steps(step.saturating_mul(3), &days, now, times)?,
             Some(_) => return Err(mixed_rhythm()),
         };
+        let named = self.months.map_or(months, |named| named.both(months));
+        // 2028 is a leap year.
+        let there = |day: i8| named.iter().any(|month| Date::new(2028, month, day).is_ok());
+        if let Some(day) = days.iter().find_map(|day| {
+            if let MonthDay::Day(day) = day { Some(*day) } else { None }.filter(|&day| !there(day))
+        }) {
+            return Err(Misunderstood::new(
+                format!("None of these months has a {}.", say::ordinal(u32::from(day.unsigned_abs()))),
+                "Say “on the last day of June and September at 9” if you mean the end.",
+            ));
+        }
         let too_short = days.iter().any(|day| matches!(day, MonthDay::Day(29..=31)));
         if too_short && months == Months::ALL && self.months.is_none() {
             self.notes.push(

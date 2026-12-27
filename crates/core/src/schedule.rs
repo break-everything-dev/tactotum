@@ -19,6 +19,7 @@
 
 mod bounds;
 mod clock;
+mod counted;
 mod days;
 mod finish;
 mod hours;
@@ -28,6 +29,7 @@ mod reader;
 mod say;
 #[cfg(test)]
 mod tests;
+mod vocabulary;
 mod words;
 
 use jiff::civil::{Date, DateTime, Time};

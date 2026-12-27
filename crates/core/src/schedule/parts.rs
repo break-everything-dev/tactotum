@@ -212,19 +212,19 @@ impl MonthDay {
         }
     }
 
-    /// In which order they are said.
+    /// In which order they are said. Counted weekdays come first: "the 1st and first Monday" would be two Mondays.
     pub(super) fn order(self) -> (u8, u8, i8) {
         match self {
-            Self::Day(day) => (0, 0, day),
-            Self::Last => (1, 0, 0),
             Self::Nth(nth, what) => {
                 let what = match what {
                     What::Day(day) => day.to_monday_zero_offset(),
                     What::Working => 7,
                     What::Weekend => 8,
                 };
-                (2, if let Nth::From(count) = nth { count } else { 9 }, what)
+                (0, if let Nth::From(count) = nth { count } else { 9 }, what)
             }
+            Self::Day(day) => (1, 0, day),
+            Self::Last => (2, 0, 0),
         }
     }
 }
