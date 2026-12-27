@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
-# Builds the app that we test with. Usage: helper/testapp/build.sh OUTPUT.apk
+# Builds the app that we test with. Usage: helper/testapp/build.sh OUTPUT.apk [PACKAGE NAME]
+# With a package and a name of its own, it does not open links that ask for money, for which the guard would suspect it.
+# So only that package, or only what is on the screen, can give it away.
 set -euo pipefail
 output=$(realpath -m "${1:?where to put it}")
 cd "$(dirname "$0")"
@@ -10,7 +12,14 @@ tools=$sdk/build-tools/36.0.0
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 "$tools/aapt2" compile --dir res -o "$work/res.zip"
-"$tools/aapt2" link -I "$library" --manifest AndroidManifest.xml --java "$work/gen" -o "$work/app.apk" "$work/res.zip"
+manifest=$work/AndroidManifest.xml
+cp AndroidManifest.xml "$manifest"
+other=()
+if [[ -n ${2:-} ]]; then
+    other=(--rename-manifest-package "$2")
+    sed -i "s/android:label=\"Playground\"/android:label=\"${3:?a name}\"/; /<!-- The guard/,/<.activity>/d" "$manifest"
+fi
+"$tools/aapt2" link -I "$library" --manifest "$manifest" "${other[@]}" --java "$work/gen" -o "$work/app.apk" "$work/res.zip"
 mkdir "$work/classes"
 find src "$work/gen" -name '*.java' -print0 |
     xargs -0 javac -encoding UTF-8 --release 11 -nowarn -cp "$library" -d "$work/classes"

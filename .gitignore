@@ -1,6 +1,7 @@
 /target
 /dist
 /helper/build
+/whole
 .vscode/
 .idea/
 # CXX-Qt writes it for the language server of QML, with paths of this computer.

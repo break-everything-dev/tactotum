@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.text.InputType;
 import android.text.method.HideReturnsTransformationMethod;
+import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -101,6 +102,7 @@ public final class MainActivity extends Activity {
 
     private void tell(String what) {
         status.setText(what);
+        Log.i("Playground", what); // For whoever cannot look at the screen just now.
     }
 
     private Button button(String text, int id, Runnable tapped) {
