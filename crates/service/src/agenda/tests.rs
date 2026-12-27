@@ -188,6 +188,23 @@ fn later_moves_one_time_and_tells_again() {
 }
 
 #[test]
+fn a_task_knows_when_it_will_really_start() {
+    let mut laptop = Laptop::new("Europe/Paris", "2026-12-27T19:00").with("lights", "every day at 19:30");
+    let (now, zone) = (laptop.now, laptop.zone.clone());
+    let (agenda, lights) = laptop.lights();
+    let times = |agenda: &Agenda| -> Vec<String> {
+        let times = agenda.times(&lights, &zone, 2).unwrap();
+        times.iter().map(|&at| zone.to_datetime(at).strftime("%d %H:%M").to_string()).collect()
+    };
+    assert_eq!(times(agenda), ["27 19:30", "28 19:30"]);
+    agenda.skip(&lights, Skip::Next(2), now, &zone);
+    assert_eq!(times(agenda), ["29 19:30", "30 19:30"]);
+    agenda.later(&lights, SignedDuration::from_mins(20), now, &zone);
+    assert_eq!(times(agenda), ["27 19:50", "28 19:30"]);
+    assert_eq!(agenda.times(&TaskId("other".into()), &zone, 2), None);
+}
+
+#[test]
 fn starting_by_hand_shortly_before_replaces_the_run_that_was_planned() {
     let mut laptop = Laptop::new("Europe/Paris", "2026-12-27T19:00").with("lights", "every day at 19:30");
     let zone = laptop.zone.clone();

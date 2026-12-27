@@ -7,6 +7,7 @@ use async_trait::async_trait;
 use jiff::tz::TimeZone;
 use jiff::{SignedDuration, Timestamp};
 use serde_json::json;
+use tactotum_core::memory::Notebook;
 use tactotum_core::phone::PhoneId;
 use tactotum_core::run::{Outcome, Run, RunId};
 use tactotum_core::settings::{ModelChoice, ModelService, ModelSet, Provider, Settings};
@@ -331,6 +332,19 @@ async fn what_is_remembered_is_there_the_next_time_and_can_be_undone() {
     let search = Request::Journal { name, search: "rewards".into(), limit: 1 };
     let Reply::Journal(found) = house.ask(search).await else { panic!("no journal") };
     assert_eq!(found.len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_shared_notebook_is_not_taken_from_a_run_that_writes_in_it() {
+    let mut house = House::new();
+    let id = house.save(Task { memory: Memory::Shared("home".into()), ..lights("") }).await;
+    house.ask(Request::WriteNotebook(Notebook { name: "home".into(), text: "- Quiet".into() })).await;
+    house.run_now(&id).await;
+    house.busy_with("Asking").await;
+    let delete = || house.desk.ask(Request::DeleteNotebook { name: "home".into() });
+    assert!(delete().await.is_err());
+    house.ended().await;
+    house.ask(Request::DeleteNotebook { name: "home".into() }).await;
 }
 
 #[tokio::test(start_paused = true)]

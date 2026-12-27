@@ -549,7 +549,8 @@ pub struct AppCard {
 pub struct TaskCard {
     /// The task.
     pub task: Task,
-    /// What `when` was understood as.
+    /// What `when` was understood as. Its next times are those at which the task will really start: what was left out
+    /// or put off counts.
     pub reading: Reading,
     /// It is known how to do it: the steps, in words for people. Empty if not.
     pub route: Vec<String>,

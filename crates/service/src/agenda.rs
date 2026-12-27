@@ -80,6 +80,15 @@ impl Entry {
         Some(Next { planned, at: planned, postponed: false })
     }
 
+    /// All times from now on, and whether they are left out.
+    fn times(&self, zone: &TimeZone) -> impl Iterator<Item = (Next, bool)> {
+        let first = self.next(zone);
+        let after = first.map_or(self.marks.done_until, |first| first.planned.max(self.marks.done_until));
+        let rest = self.schedule.after(after, zone).map(|at| Next { planned: at, at, postponed: false });
+        let all = first.into_iter().chain(rest);
+        (0..).zip(all).map(|(before, next)| (next, self.is_skipped(next.planned, before)))
+    }
+
     /// Whether the time is left out that comes after `before` others.
     fn is_skipped(&self, planned: Timestamp, before: u32) -> bool {
         before < self.marks.skip_next || self.marks.skip_until.is_some_and(|until| planned < until)
@@ -219,17 +228,20 @@ impl Agenda {
     pub fn upcoming(&self, until: Timestamp, zone: &TimeZone, limit: usize) -> Vec<Due> {
         let mut all = Vec::new();
         for (task, entry) in &self.entries {
-            let Some(first) = entry.next(zone) else { continue };
-            let after = first.planned.max(entry.marks.done_until);
-            let rest = entry.schedule.after(after, zone).map(|at| Next { planned: at, at, postponed: false });
-            let times = std::iter::once(first).chain(rest).take_while(|next| next.at <= until);
-            for (count, next) in (0..).zip(times.take(limit)) {
-                all.push(entry.due(task, next, self.paused || entry.is_skipped(next.planned, count)));
+            let times = entry.times(zone).take_while(|(next, _)| next.at <= until);
+            for (next, skipped) in times.take(limit) {
+                all.push(entry.due(task, next, self.paused || skipped));
             }
         }
         all.sort_by(|one, other| (one.at, &one.task).cmp(&(other.at, &other.task)));
         all.truncate(limit);
         all
+    }
+
+    /// When a task will really start, with everything that was left out or put off. `None` if it is not on the agenda.
+    pub fn times(&self, task: &TaskId, zone: &TimeZone, limit: usize) -> Option<Vec<Timestamp>> {
+        let times = self.entries.get(task)?.times(zone).filter(|(_, skipped)| !skipped);
+        Some(times.map(|(next, _)| next.at).take(limit).collect())
     }
 
     /// Leaves a task out. Returns whether it is on the agenda.

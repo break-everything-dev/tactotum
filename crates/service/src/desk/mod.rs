@@ -159,6 +159,10 @@ impl Desk {
             }
         }
         self.tell(News::Next(self.next()));
+        if !tasks.is_empty() {
+            // Their cards say when they start next.
+            self.tell(News::Tasks);
+        }
         self.agenda_changed.notify_one();
         Ok(())
     }

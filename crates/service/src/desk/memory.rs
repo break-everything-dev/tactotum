@@ -107,11 +107,16 @@ impl Desk {
         Ok(earlier.map(|state| NotebookVersion { at: state.at, run: state.run, text: state.text }).collect())
     }
 
+    /// Whether a run goes on that will write in this notebook at its end.
+    fn is_being_written(&self, name: &str) -> bool {
+        let state = self.state();
+        let mut tasks =
+            state.running.values().filter_map(|running| state.tasks.get(running.run.task.as_ref()?));
+        tasks.any(|known| notebook_of(&known.file.task).as_deref() == Some(name))
+    }
+
     pub fn delete_notebook(&self, name: &str) -> Result<(), Failure> {
-        if self.state().running.values().any(|running| {
-            let task = running.run.task.as_ref();
-            task.is_some_and(|task| task.0 == name)
-        }) {
+        if self.is_being_written(name) {
             return Err(failure("a task is writing in this notebook", "Stop it, or wait until it is done."));
         }
         self.store.notebooks.delete(name).map_err(told)?;

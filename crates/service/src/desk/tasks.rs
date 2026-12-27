@@ -83,8 +83,13 @@ impl Desk {
         let (last, usual_seconds) = self.store.database.last_run(&task.id).map_err(told)?;
         let route = self.store.database.route(&task.id).map_err(told)?;
         let route = route.filter(|route| route.instructions.trim() == task.instructions.trim());
+        let mut reading = known.reading.as_ref().map(|reading| self.reading(reading)).unwrap_or_default();
+        let zone = self.world.clock.zone();
+        if let Some(times) = self.state().agenda.times(&task.id, &zone, NEXT_TIMES) {
+            reading.next = times;
+        }
         Ok(TaskCard {
-            reading: known.reading.as_ref().map_or_else(Reading::default, |reading| self.reading(reading)),
+            reading,
             route: route.as_ref().map(words::route).unwrap_or_default(),
             last,
             usual_seconds,
