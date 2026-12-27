@@ -61,12 +61,16 @@ impl Phones {
     /// Finds ADB, starts its server if need be, and keeps the list up to date from then on. Returns when it is known
     /// which phones there are.
     pub async fn open() -> Result<Self, Trouble> {
-        let server = Server::open().await?;
+        Ok(Self::known_to(Server::open().await?).await)
+    }
+
+    /// The phones of an ADB server that is running already.
+    pub async fn known_to(server: Server) -> Self {
         let (sender, mut list) = watch::channel(Vec::new());
         let follower = tokio::spawn(follow(server.clone(), sender)).abort_handle();
         list.mark_unchanged();
         let _ = timeout(SAYS_WHAT_IT_IS * 2, list.changed()).await; // Then the server hangs.
-        Ok(Self { server, list, sessions: Mutex::default(), follower })
+        Self { server, list, sessions: Mutex::default(), follower }
     }
 
     /// The phones that are there now.
