@@ -17,6 +17,9 @@ pub enum StoreError {
         /// What the system says.
         why: io::Error,
     },
+    /// Somebody could replace what is in it.
+    #[error("everybody may write in {}, so nothing can be kept safely there", .0.display())]
+    ForEverybody(PathBuf),
     /// The database refuses.
     #[error("the database cannot be used: {0}")]
     Database(#[from] rusqlite::Error),

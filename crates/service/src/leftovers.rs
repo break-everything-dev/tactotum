@@ -5,7 +5,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use tactotum_protocol::Failure;
-use tactotum_store::Folders;
+use tactotum_store::{Films, Folders};
 
 use crate::real::SystemKeyring;
 use crate::store::{failure, told};
@@ -97,7 +97,7 @@ fn delete_files(places: &[(PathBuf, u64)], folders: &[PathBuf]) -> io::Result<()
     for (path, _) in places {
         // A link goes, what it leads to stays.
         let gone = if path.symlink_metadata().is_ok_and(|about| about.is_dir()) {
-            fs::remove_dir_all(path)
+            delete_runs(path)
         } else {
             fs::remove_file(path)
         };
@@ -110,6 +110,16 @@ fn delete_files(places: &[(PathBuf, u64)], folders: &[PathBuf]) -> io::Result<()
         // Somebody else's files are none of our business, and then this fails.
         let _ = fs::remove_dir(folder);
     }
+    Ok(())
+}
+
+/// The only folder that is deleted with what is in it. What is not called like a run stays, and the folder with it.
+fn delete_runs(folder: &Path) -> io::Result<()> {
+    let films = Films::new(folder.to_owned());
+    for run in films.runs() {
+        films.delete(&run).map_err(io::Error::other)?;
+    }
+    let _ = fs::remove_dir(folder);
     Ok(())
 }
 

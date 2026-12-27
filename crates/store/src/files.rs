@@ -24,6 +24,12 @@ pub fn private_folder(path: &Path) -> Result<(), StoreError> {
     make().map_err(StoreError::at(path))
 }
 
+/// Makes sure that not everybody may write in a folder.
+pub fn not_for_everybody(path: &Path) -> Result<(), StoreError> {
+    let rights = fs::metadata(path).map_err(StoreError::at(path))?.permissions();
+    if rights.mode() & 0o002 == 0 { Ok(()) } else { Err(StoreError::ForEverybody(path.to_owned())) }
+}
+
 /// Replaces a file as a whole: whoever reads it sees either the old text or the new one. A link stays a link, since
 /// some people keep such files elsewhere.
 pub fn write(path: &Path, bytes: &[u8]) -> Result<(), StoreError> {

@@ -43,11 +43,13 @@ impl Films {
         }
     }
 
-    /// Runs that have a folder, in order. After a crash there may be some that nobody knows.
+    /// Runs that have a folder, in order. After a crash there may be some that nobody knows. Whatever is not called
+    /// like a run is not ours.
     pub fn runs(&self) -> Vec<RunId> {
         let entries = fs::read_dir(&self.path).into_iter().flatten().flatten();
-        let mut names: Vec<RunId> =
-            entries.filter_map(|entry| entry.file_name().into_string().ok()).map(RunId).collect();
+        let folders = entries.filter(|entry| entry.file_type().is_ok_and(|kind| kind.is_dir()));
+        let names = folders.filter_map(|entry| entry.file_name().into_string().ok());
+        let mut names: Vec<RunId> = names.filter(|name| is_of_a_run(name)).map(RunId).collect();
         names.sort_unstable();
         names
     }
@@ -87,6 +89,13 @@ impl RunFolder {
     }
 }
 
+/// Such as `20261227-193000-000`.
+fn is_of_a_run(name: &str) -> bool {
+    let lengths =
+        name.split('-').map(|part| part.bytes().all(|letter| letter.is_ascii_digit()).then_some(part.len()));
+    lengths.eq([Some(8), Some(6), Some(3)])
+}
+
 fn size(path: &Path) -> u64 {
     let entries = fs::read_dir(path).into_iter().flatten().flatten();
     entries
@@ -115,5 +124,17 @@ mod tests {
         films.delete(&run).unwrap();
         assert_eq!(films.runs(), []);
         assert!(films.delete(&RunId("..".into())).is_err());
+    }
+
+    #[test]
+    fn what_is_not_called_like_a_run_is_not_ours() {
+        let home = tempfile::tempdir().unwrap();
+        for name in ["holiday", "20261227", "20261227-193000", "20261227-1930ab-000", "20261227-193000-000"] {
+            fs::create_dir(home.path().join(name)).unwrap();
+        }
+        fs::write(home.path().join("20261227-193000-001"), "a file").unwrap();
+        std::os::unix::fs::symlink(home.path().join("holiday"), home.path().join("20261227-193000-002"))
+            .unwrap();
+        assert_eq!(Films::new(home.path().to_owned()).runs(), [RunId("20261227-193000-000".into())]);
     }
 }

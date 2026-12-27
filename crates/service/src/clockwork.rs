@@ -59,7 +59,7 @@ fn look(desk: &Arc<Desk>) -> Result<(), Failure> {
         match event {
             Event::Soon(due) => drop(tokio::spawn(notices::soon(desk.clone(), due))),
             Event::Start { due, late } => {
-                tracing::info!(task = due.task.0, late, "a task is due");
+                tracing::debug!(task = due.task.0, late, "a task is due");
                 let task = desk.task(&due.task)?.file.task;
                 desk.begin(Wish::Due { task, due })?;
             }

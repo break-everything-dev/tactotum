@@ -218,7 +218,8 @@ impl Runner {
         match done {
             Ok(Ok(report)) => Ok(Result { outcome: report.outcome.clone(), report: Some(report) }),
             Ok(Err(stumbled)) => {
-                tracing::error!(%stumbled, "the pilot has stumbled");
+                // What it says about itself may quote a screen. The place is in the log already.
+                tracing::error!(panicked = stumbled.is_panic(), "the pilot has stumbled");
                 Err(Outcome::Failed("Tactotum has stumbled over a mistake of its own.".to_owned()))
             }
             Err(_) => {

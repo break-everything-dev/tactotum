@@ -45,10 +45,17 @@ impl Folders {
     }
 
     /// Makes those that are missing.
+    ///
+    /// One that somebody has chosen with `TACTOTUM_HOME` and that was there before keeps its rights: others may use it
+    /// too. What we put into it is private all the same.
     pub fn prepare(&self) -> Result<(), StoreError> {
-        for folder in
-            [&self.settings, &self.tasks(), &self.data, &self.notebooks(), &self.state, &self.runs()]
-        {
+        let chosen = self.data.starts_with(&self.settings) && self.settings.is_dir();
+        if chosen {
+            files::not_for_everybody(&self.settings)?;
+        } else {
+            files::private_folder(&self.settings)?;
+        }
+        for folder in [&self.tasks(), &self.data, &self.notebooks(), &self.state, &self.runs()] {
             files::private_folder(folder)?;
         }
         Ok(())
@@ -93,6 +100,29 @@ impl Folders {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_shared_folder_stays_shared_and_ours_in_it_are_private() {
+        use std::fs::{self, Permissions};
+        use std::os::unix::fs::PermissionsExt as _;
+        let home = tempfile::tempdir().unwrap();
+        let folders = Folders::in_one(home.path());
+        let rights = |path: &Path| fs::metadata(path).unwrap().permissions().mode() & 0o777;
+        fs::set_permissions(home.path(), Permissions::from_mode(0o755)).unwrap();
+        folders.prepare().unwrap();
+        folders.prepare().unwrap();
+        assert_eq!(
+            (rights(home.path()), rights(&folders.tasks()), rights(&folders.state)),
+            (0o755, 0o700, 0o700)
+        );
+        // Where everybody may write, everybody could put something in our place.
+        fs::set_permissions(home.path(), Permissions::from_mode(0o777)).unwrap();
+        assert!(matches!(folders.prepare(), Err(StoreError::ForEverybody(_))));
+        // One that is not there yet is ours.
+        let new = home.path().join("new");
+        Folders::in_one(&new).prepare().unwrap();
+        assert_eq!(rights(&new), 0o700);
+    }
 
     #[test]
     fn everything_is_where_the_system_wants_it() {
