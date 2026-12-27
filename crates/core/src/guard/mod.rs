@@ -22,7 +22,7 @@ use crate::{
     screen::{NodeId, Screen},
     settings::Settings,
     task::Allowed,
-    words::quoted,
+    words::{comparable, quoted},
 };
 use gates::Touching;
 use page::{Page, split_name};
@@ -114,6 +114,12 @@ impl Guard {
     /// Why an app is out of bounds, or `None` if it is not.
     pub fn app(&self, package: &str) -> Option<&OutOfBounds> {
         self.out_of_bounds.get(package)
+    }
+
+    /// The app that people call so, if it is out of bounds.
+    pub fn app_called(&self, label: &str) -> Option<&OutOfBounds> {
+        let wanted = comparable(label);
+        self.out_of_bounds.values().find(|app| !wanted.is_empty() && comparable(&app.label) == wanted)
     }
 
     /// All packages that are out of bounds, for the helper, which looks once more.

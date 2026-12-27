@@ -7,7 +7,7 @@ use std::{
 };
 
 use tactotum_core::{
-    guard::Guard,
+    guard::{Guard, belongs_to_all},
     phone::App,
     ports::{Model, ModelError, Phone, PhoneError, Question},
     route::Route,
@@ -44,8 +44,10 @@ pub struct Flight<'a> {
     /// What the model is told about what has happened.
     pub history: Vec<String>,
     pub circles: Circles,
-    /// What the owner has permitted in this run.
-    pub permitted: BTreeSet<String>,
+    /// What the owner has just permitted. It is good for one gesture, and used up by it.
+    pub granted: Option<String>,
+    /// What has been sent in this run, and to whom. The same is not sent twice.
+    pub sent: BTreeSet<String>,
     /// How often the model wanted to touch something that it must not.
     pub refused: u32,
     /// How often something was gone when it was to be touched.
@@ -84,7 +86,8 @@ impl<'a> Flight<'a> {
             spared: BTreeSet::new(),
             history: Vec::new(),
             circles: Circles::default(),
-            permitted: BTreeSet::new(),
+            granted: None,
+            sent: BTreeSet::new(),
             refused: 0,
             missed: 0,
             anew: BTreeSet::new(),
@@ -174,7 +177,17 @@ impl<'a> Flight<'a> {
     pub async fn label(&mut self, package: &str) -> Going<String> {
         let apps = self.apps().await?;
         let label = apps.iter().find(|app| app.package == package).map(|app| app.label.clone());
-        Ok(label.filter(|label| !label.is_empty()).unwrap_or_else(|| package.to_owned()))
+        let otherwise = || {
+            if package.contains("launcher") || package.contains(".home") {
+                "the home screen"
+            } else if belongs_to_all(package) {
+                "Android"
+            } else {
+                package
+            }
+            .to_owned()
+        };
+        Ok(label.filter(|label| !label.is_empty()).unwrap_or_else(otherwise))
     }
 
     /// Asks a model and counts what it takes.

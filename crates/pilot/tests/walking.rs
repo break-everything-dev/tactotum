@@ -112,6 +112,41 @@ async fn an_app_that_was_left_somewhere_else_is_led_back() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn at_the_front_door_nobody_goes_back() {
+    let route = reward_route().await;
+    let phone = FakePhone::default();
+    is_done(&alone(&phone, REWARD, &route).await);
+    // The same day again: there is no reward any more, and only a model can say that this is all right.
+    let model = script([json!([{ "act": "done", "say": "The reward has been collected already." }])]);
+    let report = fly(&phone, walk(REWARD, &route), &models(&model)).await;
+    is_done(&report);
+    assert_eq!(what(&report), ["Opened Gem Garden"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_draft_that_is_there_already_is_no_trouble() {
+    const HELLO: &str = "Send Robin the message “Hello” in Chatter.";
+    let phone = FakePhone::default();
+    let model = script([
+        json!([{ "act": "open", "app": "Chatter" }]),
+        json!([{ "act": "tap", "on": "Robin" }]),
+        json!([{ "act": "write", "on": "Write a message", "text": "Hello" }]),
+        json!([{ "act": "tap", "on": "\"Send\"" }]),
+        json!([{ "act": "done", "say": "Robin has the message." }]),
+    ]);
+    let mut allowed = job(HELLO);
+    allowed.allowed.send = true;
+    let route = learned(&fly(&phone, allowed.clone(), &models(&model)).await);
+    let phone = FakePhone::default();
+    // This time the owner says no, and the draft stays where it is.
+    alone(&phone, HELLO, &route).await;
+    assert_eq!(phone.facts("com.example.chatter")["Robin"], json!([]));
+    let report = fly(&phone, Job { route: Some(route), ..allowed }, &Models::default()).await;
+    is_done(&report);
+    assert_eq!(phone.facts("com.example.chatter")["Robin"], json!(["Hello"]));
+}
+
+#[tokio::test(start_paused = true)]
 async fn an_update_that_renames_and_moves_everything_is_no_trouble() {
     let route = lamp_route().await;
     let phone = FakePhone::default();
@@ -315,7 +350,7 @@ async fn detours_are_not_learned() {
     let model = script([
         json!([{ "act": "open", "app": "Lumen" }]),
         json!([{ "act": "tap", "on": "Kitchen" }]),
-        json!([{ "act": "press", "key": "back" }]),
+        json!([{ "act": "key", "name": "back" }]),
         json!([{ "act": "scroll", "way": "down" }]),
         json!([{ "act": "tap", "on": "Living room" }]),
         json!([{ "act": "tap", "on": "Ceiling lamp" }]),

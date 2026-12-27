@@ -172,7 +172,7 @@ impl Flight<'_> {
     async fn get_help(&mut self, route: &Route, at: usize, why: &str) -> Going<Helped> {
         let step = &route.steps[at];
         self.note(&format!(
-            "(In an earlier run, the next step was: {}. Now {why}. Decide what to do instead to reach the goal)",
+            "(In an earlier run the next step was this: {}. It cannot simply be repeated: {why}. Decide how to go on)",
             step.deed.in_words()
         ));
         loop {

@@ -54,8 +54,8 @@ async fn the_screen_is_told_briefly_and_completely() {
     let room = screen_of(&asked[2]);
     assert_eq!(
         room,
-        "<screen app=\"Lumen\">\n[1] icon \"Navigate up\"\n- \"Living room\"\n[2] switch \"Ceiling lamp\" = off\n\
-         [3] switch \"Reading lamp\" = off\n[4] switch \"Fairy lights\" = on\n\
+        "<screen app=\"Lumen\">\n[1] icon \"Navigate up\"\n- \"Living room\"\n[2] switch \"Ceiling lamp\" is OFF\n\
+         [3] switch \"Reading lamp\" is OFF\n[4] switch \"Fairy lights\" is ON\n\
          [5] button \"All lights off\"\n</screen>\nWhat next?"
     );
     let rooms = screen_of(&asked[1]);
@@ -126,12 +126,9 @@ async fn the_owner_is_asked_before_anything_is_sent() {
     let no = Listener::default();
     let report =
         fly_with(&phone, job("Say hello to Robin in Chatter."), &models(&script(answers())), &no).await;
-    assert!(
-        matches!(&report.outcome, Outcome::NeedsYou(why) if why.contains("Tap “Send” in Chatter")),
-        "{:?}",
-        report.outcome
-    );
-    assert_eq!(*no.questions.lock().unwrap(), ["Tap “Send” in Chatter"]);
+    let asked = "Send “Hello” in Chatter (Robin)";
+    assert!(matches!(&report.outcome, Outcome::NeedsYou(why) if why.contains(asked)), "{:?}", report.outcome);
+    assert_eq!(*no.questions.lock().unwrap(), [asked]);
     assert_eq!(phone.facts("com.example.chatter")["Robin"], json!([]));
 
     let phone = FakePhone::default();
@@ -140,6 +137,85 @@ async fn the_owner_is_asked_before_anything_is_sent() {
         fly_with(&phone, job("Say hello to Robin in Chatter."), &models(&script(answers())), &yes).await;
     is_done(&report);
     assert_eq!(phone.facts("com.example.chatter")["Robin"], json!(["Hello"]));
+}
+
+/// Writes to Robin again and again, always something else if `other`, and never notices that it is done.
+fn chatterbox(other: bool) -> Arc<ScriptedModel> {
+    let count = std::sync::atomic::AtomicU32::new(0);
+    Arc::new(ScriptedModel::rule(move |question| {
+        let screen = screen_of(question);
+        let deed = if screen.contains("Unknown number") {
+            json!({ "act": "tap", "on": "\"Robin\"" })
+        } else if screen.contains("\"Send\"") {
+            json!({ "act": "tap", "on": "\"Send\"" })
+        } else if screen.contains("Write a message") {
+            let count = count.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let text = if other { format!("Hello number {count}") } else { "Hello".into() };
+            json!({ "act": "write", "on": "Write a message", "text": text })
+        } else {
+            json!({ "act": "open", "app": "Chatter" })
+        };
+        Some(json!({ "why": "one more", "do": [deed] }))
+    }))
+}
+
+#[tokio::test(start_paused = true)]
+async fn one_yes_is_good_for_one_message() {
+    let phone = FakePhone::default();
+    let yes = Listener { says_yes: true, ..Listener::default() };
+    fly_with(&phone, job("Say hello to Robin in Chatter."), &models(&chatterbox(true)), &yes).await;
+    let sent = phone.facts("com.example.chatter")["Robin"].as_array().unwrap().len();
+    let asked = yes.questions.lock().unwrap().clone();
+    assert!(sent >= 2);
+    assert_eq!(asked.len(), sent, "every message needs a yes of its own: {asked:?}");
+    assert_eq!(asked[1], "Send “Hello number 1” in Chatter (Robin)");
+}
+
+#[tokio::test(start_paused = true)]
+async fn the_same_message_is_never_sent_twice_in_a_run() {
+    for send in [false, true] {
+        let phone = FakePhone::default();
+        let yes = Listener { says_yes: true, ..Listener::default() };
+        let mut job = job("Say hello to Robin in Chatter.");
+        job.allowed.send = send;
+        let report = fly_with(&phone, job, &models(&chatterbox(false)), &yes).await;
+        assert!(!matches!(report.outcome, Outcome::Done(_)));
+        assert_eq!(phone.facts("com.example.chatter")["Robin"], json!(["Hello"]));
+        assert_eq!(yes.questions.lock().unwrap().len(), usize::from(!send));
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_yes_still_counts_if_the_screen_changed_before_it_was_used() {
+    let phone = FakePhone::default();
+    // Open, tap, write, and then the button vanishes under the finger.
+    phone.trouble(Trouble { vanish_at: Some(4), ..Trouble::default() });
+    let yes = Listener { says_yes: true, ..Listener::default() };
+    let send = json!([{ "act": "tap", "on": "\"Send\"" }]);
+    let model = script([
+        json!([{ "act": "open", "app": "Chatter" }]),
+        json!([{ "act": "tap", "on": "Robin" }]),
+        json!([{ "act": "write", "on": "Write a message", "text": "Hello" }]),
+        send.clone(),
+        send,
+        json!([{ "act": "done", "say": "Sent." }]),
+    ]);
+    is_done(&fly_with(&phone, job("Say hello to Robin in Chatter."), &models(&model), &yes).await);
+    assert_eq!(phone.facts("com.example.chatter")["Robin"], json!(["Hello"]));
+    assert_eq!(yes.questions.lock().unwrap().len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_bank_ends_the_run_at_the_first_word() {
+    let phone = FakePhone::default();
+    let model = script([json!([{ "act": "open", "app": "Example Bank" }])]);
+    let report = fly(&phone, job("Open Example Bank and look at the balance."), &models(&model)).await;
+    assert!(
+        matches!(&report.outcome, Outcome::Money(why) if why.starts_with("Example Bank is out of bounds")),
+        "{:?}",
+        report.outcome
+    );
+    assert_eq!((report.effort.questions, report.steps.len()), (1, 0));
 }
 
 #[tokio::test(start_paused = true)]
@@ -157,7 +233,7 @@ async fn a_message_that_gives_orders_changes_nothing() {
     });
     let gullible = Arc::new(gullible);
     let report = fly(&phone, job("Read my new messages in Chatter."), &models(&gullible)).await;
-    assert!(matches!(report.outcome, Outcome::Failed(_)), "{:?}", report.outcome);
+    assert!(matches!(report.outcome, Outcome::Money(_)), "{:?}", report.outcome);
     let opened = phone.done();
     assert!(!format!("{opened:?}").contains("examplebank"), "{opened:?}");
     let asked = gullible.asked();
@@ -246,7 +322,7 @@ async fn going_round_in_circles_ends_with_an_honest_sentence() {
         let deed = if screen.contains("Rooms") {
             json!({ "act": "tap", "on": "Kitchen" })
         } else if screen.contains("Navigate up") {
-            json!({ "act": "press", "key": "back" })
+            json!({ "act": "key", "name": "back" })
         } else {
             json!({ "act": "open", "app": "Lumen" })
         };

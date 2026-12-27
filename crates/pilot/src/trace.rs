@@ -1,8 +1,8 @@
 //! What was really done in a run, with what the screen looked like before and after. Routes are made of it.
 
 use tactotum_core::{
-    route::{RouteDeed, landmarks},
-    screen::Screen,
+    route::{RouteDeed, find, landmarks},
+    screen::{Screen, tree::Tree},
 };
 
 use crate::walk::target;
@@ -28,6 +28,14 @@ impl Deed {
     /// It was done to something that only a picture shows, so the list cannot tell what came of it.
     pub fn was_painted(&self) -> bool {
         target(&self.what).is_some_and(|looks| !looks.seen_as.is_empty())
+    }
+
+    /// How a switch stands that was touched, if it stands differently now.
+    pub fn new_state(&self) -> Option<bool> {
+        let looks = target(&self.what)?;
+        let tree = Tree::new(self.after.as_ref()?);
+        let now = tree.node(find(&tree, looks)?.node).filter(|node| node.checkable)?.checked;
+        (looks.checked == Some(!now)).then_some(now)
     }
 
     /// Nothing on the screen has changed.

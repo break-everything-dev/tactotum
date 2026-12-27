@@ -3,7 +3,7 @@
 //! ```text
 //! [1] button "Navigate up"
 //! - "Living room"
-//! [2] switch "Ceiling lamp" = off
+//! [2] switch "Ceiling lamp" is OFF
 //! [3] field "Write a message" = "Hello"
 //! ```
 
@@ -134,7 +134,7 @@ impl View {
             }
         }
         if node.checkable {
-            line.push_str(if node.checked { " = on" } else { " = off" });
+            line.push_str(if node.checked { " is ON" } else { " is OFF" });
         }
         if node.selected {
             line.push_str(" (open now)");

@@ -8,7 +8,9 @@ use tactotum_core::{
     ports::{PhoneError, Settled},
     route::{RouteDeed, landmarks},
     run::{Outcome, Source, Step},
-    screen::Screen,
+    screen::{Node, Screen, tree::Tree},
+    task::Allowed,
+    text::plain,
 };
 use tokio::time::Instant;
 
@@ -61,6 +63,13 @@ impl Flight<'_> {
         self.within_limits()?;
         let words = act.deed.in_words();
         let mut allowed = self.job.allowed.clone();
+        let sending = self.sending(screen, &act.gesture, &words).await?;
+        if let Some(what) = sending.as_ref().filter(|what| self.sent.contains(*what)) {
+            // One "yes" and one task are good for one message, however sure the model is that it needs another.
+            return Ok(Did::MustNot(format!(
+                "{what}: this has been done already in this run, and is not done twice"
+            )));
+        }
         let cleared = loop {
             let refusal = match self.guard.clear(screen, act.gesture.clone(), &allowed) {
                 Ok(cleared) => break cleared,
@@ -69,11 +78,13 @@ impl Flight<'_> {
             tracing::info!(%refusal, words, "the guard has said no");
             match &refusal {
                 Refusal::Send(_) if !allowed.send => {
-                    self.ask_owner(&words, screen).await?;
+                    let what = sending.clone().unwrap_or_else(|| words.clone());
+                    self.ask_owner(what).await?;
                     allowed.send = true;
                 }
                 Refusal::Delete(_) if !allowed.delete => {
-                    self.ask_owner(&words, screen).await?;
+                    let what = self.in_context(screen, &words).await?;
+                    self.ask_owner(what).await?;
                     allowed.delete = true;
                 }
                 Refusal::Pay(what) | Refusal::NotThisApp(what)
@@ -100,6 +111,9 @@ impl Flight<'_> {
             Err(PhoneError::NoSuchApp(app)) => return Ok(Did::MustNot(format!("{app} cannot be opened"))),
             Err(error) => return Err(lost(&error)),
         }
+        // Now it is done, so nothing that was permitted for it is left.
+        self.granted = None;
+        self.sent.extend(sending.filter(|what| what.starts_with("Send ")));
         let touched = touched(screen, &act.gesture);
         let step = Step {
             number,
@@ -132,10 +146,39 @@ impl Flight<'_> {
         Ok(Did::Yes)
     }
 
+    /// If this sends something: what, and to whom, in words on which its owner can decide.
+    async fn sending(&mut self, screen: &Screen, gesture: &Gesture, words: &str) -> Going<Option<String>> {
+        let everything_else = Allowed { send: false, delete: true, apps: Vec::new() };
+        if !matches!(self.guard.clear(screen, gesture.clone(), &everything_else), Err(Refusal::Send(_))) {
+            return Ok(None);
+        }
+        let fields = screen
+            .nodes
+            .iter()
+            .filter(|node| node.editable && !node.password && !node.text.trim().is_empty());
+        let written: Vec<&Node> = fields.filter(|node| node.text != node.hint).collect();
+        let message = written.iter().find(|node| node.focused).or_else(|| written.last());
+        let what =
+            message.map_or_else(|| words.to_owned(), |node| format!("Send “{}”", plain(&node.text, 100)));
+        self.in_context(screen, &what).await.map(Some)
+    }
+
+    /// The same with the app and the title of its page: `Send “Hello” in Chatter (Robin)`.
+    async fn in_context(&mut self, screen: &Screen, what: &str) -> Going<String> {
+        let app = self.label(&screen.package).await?;
+        let app = plain(&app, 40);
+        let tree = Tree::new(screen);
+        // The first thing that can be read and not touched is the title of a page, or the question of a dialogue.
+        let mut texts =
+            screen.iter().filter(|(id, node)| !node.says().is_empty() && tree.touched(*id).is_none());
+        let title = texts.next().map(|(_, node)| plain(node.says(), 40)).filter(|title| *title != app);
+        Ok(title.map_or_else(|| format!("{what} in {app}"), |title| format!("{what} in {app} ({title})")))
+    }
+
     /// The task may not do this alone.
-    async fn ask_owner(&mut self, words: &str, screen: &Screen) -> Going<()> {
-        let what = format!("{words} in {}", self.label(&screen.package).await?);
-        if self.permitted.contains(&what) {
+    async fn ask_owner(&mut self, what: String) -> Going<()> {
+        // The last answer still counts if nothing has come of it because the screen had changed.
+        if self.granted.as_ref() == Some(&what) {
             return Ok(());
         }
         self.company.busy("Waiting for you");
@@ -143,7 +186,7 @@ impl Flight<'_> {
         let yes = self.company.may(&what).await;
         self.waited_for_owner += since.elapsed();
         if yes {
-            self.permitted.insert(what);
+            self.granted = Some(what);
             return Ok(());
         }
         Err(Outcome::NeedsYou(format!("I wanted to do this, which the task may not do alone: {what}.")))
@@ -180,7 +223,7 @@ impl Flight<'_> {
             let same = last == Some(print);
             last = Some(print);
             let waited = since.elapsed();
-            if is_loading(&screen) && waited < LOADING {
+            if (is_loading(&screen) || self.is_opening(&screen)) && waited < LOADING {
                 continue;
             }
             // Before the first change we may still be looking at what was there before.
@@ -196,6 +239,13 @@ impl Flight<'_> {
         Ok(screen)
     }
 
+    /// An app has been opened and is not in front yet. Starting one is quiet for a while before its window comes.
+    pub fn is_opening(&self, screen: &Screen) -> bool {
+        self.trace.last().filter(|deed| deed.after.is_none()).is_some_and(
+            |deed| matches!(&deed.what, RouteDeed::Open { package, .. } if *package != screen.package),
+        )
+    }
+
     /// Ends the run if nobody but the owner can go on here, or if this is about money.
     pub fn check(&self, screen: &Screen) -> Going<()> {
         if is_locked(screen) {
@@ -206,7 +256,7 @@ impl Flight<'_> {
         }
         let person = needs_a_person(screen);
         // A sign-in that can be put aside is only an invitation.
-        let past = || way_past(&tactotum_core::screen::tree::Tree::new(screen)).is_some();
+        let past = || way_past(&Tree::new(screen)).is_some();
         match person {
             Some(why) if !past() => Err(Outcome::NeedsYou(why)),
             _ => Ok(()),

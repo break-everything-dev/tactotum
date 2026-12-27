@@ -214,6 +214,10 @@ impl Flight<'_> {
         if let Some(app) = same.or_else(close) {
             return Ok(Some((app.package.clone(), app.label.clone())));
         }
+        if let Some(app) = self.guard.app_called(name) {
+            let (label, why) = (plain(&app.label, 40), &app.why);
+            return Err(Outcome::Money(format!("{label} is out of bounds: {why}. I do not open it.")));
+        }
         let mut labels: Vec<String> = apps.iter().map(|app| crate::view::data(&app.label, 40)).collect();
         labels.sort();
         labels.truncate(80);

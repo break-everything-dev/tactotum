@@ -58,7 +58,13 @@ impl Flight<'_> {
             let print = landmarks::fingerprint(&screen);
             if let Some(deed) = self.trace.last() {
                 let changed = !deed.was_in_vain();
+                let state = deed.new_state();
                 self.circles.stepped(changed);
+                if let Some(on) = state
+                    && let Some(line) = self.history.last_mut().filter(|line| !line.ends_with(" now)"))
+                {
+                    line.push_str(if on { " (it is ON now)" } else { " (it is OFF now)" });
+                }
                 if !changed
                     && let Some(line) =
                         self.history.last_mut().filter(|line| !line.contains("nothing changed"))

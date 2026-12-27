@@ -89,7 +89,7 @@ impl Flight<'_> {
             if still != Some(print) {
                 (still, still_since) = (Some(print), Instant::now());
             }
-            let loading = is_loading(&screen);
+            let loading = is_loading(&screen) || self.is_opening(&screen);
             let over = if loading {
                 waited >= PATIENCE_WHILE_LOADING
             } else if followed && self.is_strange(route, &tree) {
@@ -116,15 +116,20 @@ impl Flight<'_> {
                     continue;
                 }
                 let opened = at > 0 && matches!(route.steps[at - 1].deed, RouteDeed::Open { .. });
-                if opened && backs < 3 && self.go_back(&screen, &step.package).await? {
-                    backs += 1;
+                // At the front door there is nothing to go back to.
+                let front_door = opened && landmarks::are_here(&route.steps[at - 1].then, &tree);
+                if opened
+                    && !front_door
+                    && backs < 3
+                    && let Some(at_the_front) = self.go_back(&screen, &step.package).await?
+                {
+                    backs = if at_the_front { 3 } else { backs + 1 };
                     since = Instant::now();
                     still = None;
                     continue;
                 }
                 self.landed(&screen);
-                let what = step.deed.in_words();
-                return Ok(Reached::Lost(format!("what it takes for “{what}” is not on the screen")));
+                return Ok(Reached::Lost("what it needs is not on the screen".into()));
             }
             self.phone
                 .settle(Duration::from_millis(40), Duration::from_millis(150))
@@ -139,6 +144,12 @@ impl Flight<'_> {
         if let RouteDeed::Open { package, .. } = &last.what {
             // It may have been in front already, and then nothing changes.
             return tree.screen().package == *package;
+        }
+        if let RouteDeed::Write { text, .. } = &last.what
+            && tree.screen().nodes.iter().any(|node| node.editable && node.text.trim() == text.trim())
+        {
+            // The same words may have been there already, left over from another day.
+            return true;
         }
         if last.was_painted() {
             return waited >= Duration::from_millis(400);
@@ -214,26 +225,27 @@ impl Flight<'_> {
         Ok(done == Did::Yes)
     }
 
-    /// Android opens an app where it was left. The route begins at its front door, which is some steps back.
-    pub async fn go_back(&mut self, screen: &Screen, package: &str) -> Going<bool> {
+    /// Android opens an app where it was left. The route begins at its front door, which is some steps back. Says whether
+    /// the front door has been reached for certain, or nothing if there is no way back.
+    async fn go_back(&mut self, screen: &Screen, package: &str) -> Going<Option<bool>> {
         if screen.package != package {
-            return Ok(false);
+            return Ok(None);
         }
         self.landed(screen);
         let act =
             Act { aside: true, ..route_act(Gesture::Press(Key::Back), RouteDeed::Press(Key::Back), None) };
         if self.act(screen, act).await? != Did::Yes {
-            return Ok(false);
+            return Ok(None);
         }
         let now = self.arrive().await?;
-        if now.package != package {
-            // One step too many. Now it begins at the front door.
-            let deed = RouteDeed::Open { package: package.to_owned(), label: self.label(package).await? };
-            let act =
-                Act { aside: true, ..route_act(Gesture::Open { package: package.to_owned() }, deed, None) };
-            self.act(&now, act).await?;
+        if now.package == package {
+            return Ok(Some(false));
         }
-        Ok(true)
+        // One step too many. Now it begins at the front door.
+        let deed = RouteDeed::Open { package: package.to_owned(), label: self.label(package).await? };
+        let act = Act { aside: true, ..route_act(Gesture::Open { package: package.to_owned() }, deed, None) };
+        self.act(&now, act).await?;
+        Ok(Some(true))
     }
 }
 

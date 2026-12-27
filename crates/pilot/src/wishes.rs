@@ -96,6 +96,9 @@ fn wish(act: &str, fields: &[(&str, Value)]) -> Value {
 }
 
 /// The JSON schema of a decision.
+///
+/// The words matter to small models. Nearly all of them say "press" when they mean a button, so no other thing may be
+/// called that.
 pub fn schema(possible: Possible) -> Value {
     let number = || json!({ "type": "integer" });
     let text = || json!({ "type": "string" });
@@ -105,7 +108,7 @@ pub fn schema(possible: Possible) -> Value {
         wish("open", &[("app", text())]),
         wish("write", &[("on", number()), ("text", text()), ("enter", json!({ "type": "boolean" }))]),
         wish("scroll", &[("way", json!({ "type": "string", "enum": ["down", "up", "left", "right"] }))]),
-        wish("press", &[("key", json!({ "type": "string", "enum": keys }))]),
+        wish("key", &[("name", json!({ "type": "string", "enum": keys }))]),
         wish("hold", &[("on", number())]),
         wish("double_tap", &[("on", number())]),
         wish("wait", &[]),
@@ -162,7 +165,7 @@ fn read_wish(wish: &Value) -> Option<Wish> {
             "right" => Direction::Right,
             _ => Direction::Down,
         }),
-        "press" => Wish::Press(KEYS.iter().find(|(name, _)| wish["key"] == *name)?.1),
+        "key" => Wish::Press(KEYS.iter().find(|(name, _)| wish["name"] == *name)?.1),
         "wait" => Wish::Wait,
         "look" => Wish::Look,
         "search_journal" => Wish::Search(text("words")?),
@@ -181,7 +184,7 @@ mod tests {
     fn a_decision_is_read_in_order_and_not_too_far_ahead() {
         let answer = json!({ "why": "write, then send", "do": [
             { "act": "write", "on": 3, "text": "Hello ", "enter": true },
-            { "act": "press", "key": "back" },
+            { "act": "key", "name": "back" },
             { "act": "fly" },
             { "act": "tap", "on": 1 }, { "act": "tap", "on": 2 }, { "act": "tap", "on": 3 }, { "act": "tap", "on": 4 },
         ] });
