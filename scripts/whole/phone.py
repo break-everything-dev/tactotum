@@ -46,12 +46,12 @@ def sleep() -> None:
     until(lambda: not awake() and locked(), 20, "the phone sleeps and is locked")
 
 
-def until(true, seconds: float, what: str) -> None:
+def until(true, seconds: float, what: str, every: float = 0.3) -> None:
     end = time.monotonic() + seconds
     while not true():
         if time.monotonic() > end:
             raise AssertionError(f"after {seconds:.0f} seconds still not: {what}")
-        time.sleep(0.3)
+        time.sleep(every)
 
 
 def dark() -> bool:
@@ -89,6 +89,16 @@ def next_alarm() -> str:
     about = shell("dumpsys alarm | grep -A 3 'Next alarm clock information'")
     found = re.search(r"\d{4}-\d\d-\d\d (\d\d:\d\d)", about)
     return found[1] if found else about
+
+
+def now() -> str:
+    """The clock of the phone, as its log understands it."""
+    return shell("date +%s.%N")[:14]
+
+
+def page_came(since: str) -> bool:
+    """Whether Android has shown another page since then. It writes that down when the page has been drawn."""
+    return "Displayed " in shell(f"logcat -d -T {since} -s ActivityTaskManager:I")
 
 
 def nobody_looks() -> bool:

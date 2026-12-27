@@ -125,8 +125,8 @@ def attempt(part: str, wish: Wish, name: str, *command: str, fresh: bool = False
     return card
 
 
-Move = tuple[str, tuple]
-"""What a finger does, and where."""
+Move = tuple[str, tuple, bool]
+"""What a finger does, where, and whether another page comes after it."""
 
 
 def move(what: str, how: tuple) -> None:
@@ -148,9 +148,10 @@ def rehearse(steps: list[dict]) -> list[Move]:
     moves: list[Move] = []
 
     def do(what: str, *how) -> None:
+        since = phone.now()
         move(what, how)
-        moves.append((what, how))
-        time.sleep(1.5)
+        time.sleep(2)
+        moves.append((what, how, phone.page_came(since)))
 
     # A step says which app was in front of it, so the app that was opened is that of the next one.
     apps = [after["package"] for after in steps[1:]] + [steps[-1]["package"]]
@@ -183,7 +184,8 @@ def rehearse(steps: list[dict]) -> list[Move]:
 
 
 def by_hand(wish: Wish, card: dict) -> None:
-    """How long somebody needs who knows the way by heart and pauses for half a second before each movement."""
+    """How long somebody needs who knows the way by heart, waits until a page is there, and then takes half a second for
+    each movement."""
     try:
         # It goes when it has not been needed for a minute and a half.
         phone.until(phone.nobody_looks, 180, "Tactotum's helper has left")
@@ -192,9 +194,12 @@ def by_hand(wish: Wish, card: dict) -> None:
         for pause in (0.5, 1.0):
             prepare(wish, fresh=True)
             begun = time.monotonic()
-            for what, how in moves:
+            for what, how, page in moves:
                 time.sleep(pause)
+                since = phone.now()
                 move(what, how)
+                if page:
+                    phone.until(lambda since=since: phone.page_came(since), 10, "the next page is there", every=0.05)
             took = time.monotonic() - begun
             time.sleep(1.5)
             if wish.done(""):
@@ -484,7 +489,7 @@ def write_down(begun: float) -> None:
         lines += ["| | " + " | ".join(names) + " |", "|---|" + "---|" * len(names)]
         lines += [f"| {wish} | " + " | ".join(took.get(name, "") for name in names) + " |" for wish, took in times.items()]
         lines += ["", "✗: it was not done. *By hand*: the steps of the third run, done "
-                  "by a finger that pauses for half a second before each. *Without the model*: what is left if its answers "
+                  "by a finger that waits for each page and then half a second. *Without the model*: what is left if its answers "
                   "took no time.", ""]
     lines += ["| | | | |", "|---|---|---|---|"]
     for part, what, good, how in results:
