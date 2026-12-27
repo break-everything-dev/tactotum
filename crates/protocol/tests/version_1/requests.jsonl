@@ -1,0 +1,57 @@
+{"id":1,"request":{"hello":{"version":1}}}
+{"id":2,"request":"subscribe"}
+{"id":3,"request":"status"}
+{"id":4,"request":"phones"}
+{"id":5,"request":"nearby"}
+{"id":6,"request":"tasks"}
+{"id":7,"request":"notebooks"}
+{"id":8,"request":"settings"}
+{"id":9,"request":"examine"}
+{"id":10,"request":{"pair":{"address":"192.0.2.7:37099","code":"123456"}}}
+{"id":11,"request":{"connect":{"address":"192.0.2.7:5555"}}}
+{"id":12,"request":{"disconnect":{"phone":"made-up"}}}
+{"id":13,"request":{"presence":{"phone":"made-up"}}}
+{"id":14,"request":{"apps":{"phone":"made-up"}}}
+{"id":15,"request":{"set_code":{"phone":"made-up","code":{"pin":"1478"}}}}
+{"id":16,"request":{"try_unlock":{"phone":"made-up"}}}
+{"id":17,"request":{"forget_code":{"phone":"made-up"}}}
+{"id":18,"request":{"save_task":{"id":"","title":"Lights","instructions":"Open Lumen and switch on the ceiling lamp in the living room.","when":"every weekday at 7:30","enabled":true,"phone":"made-up","memory":"own","allowed":{"send":false,"delete":false,"apps":[]},"in_use":"wait","minutes":5,"film":true,"models":null}}}
+{"id":19,"request":{"read_schedule":{"when":"at 7"}}}
+{"id":20,"request":{"upcoming":{"days":3}}}
+{"id":21,"request":{"skip":{"task":"lights","how":{"next":2}}}}
+{"id":22,"request":{"unskip":{"task":"lights"}}}
+{"id":23,"request":{"later":{"task":"lights","minutes":15}}}
+{"id":24,"request":{"run_now":{"task":"lights"}}}
+{"id":25,"request":{"runs":{"task":"lights","limit":5,"before":null}}}
+{"id":26,"request":{"run":{"run":"20261227-134330-945"}}}
+{"id":27,"request":{"keep":{"run":"20261227-134330-945","keep":true}}}
+{"id":28,"request":{"step_picture":{"run":"20261227-134330-945","step":1}}}
+{"id":29,"request":{"do":{"task":{"id":"","title":"","instructions":"Open Chatter and send Robin a good morning.","when":"","enabled":true,"phone":"made-up","memory":"off","allowed":{"send":false,"delete":false,"apps":[]},"in_use":"wait","minutes":5,"film":true,"models":null}}}}
+{"id":31,"request":{"answer":{"run":"20261227-134336-428","yes":true}}}
+{"id":33,"request":{"stop":{"run":"20261227-134342-725"}}}
+{"id":34,"request":{"delete_run":{"run":"20261227-134342-725"}}}
+{"id":35,"request":{"forget_route":{"task":"lights"}}}
+{"id":36,"request":{"start_showing":{"phone":"made-up"}}}
+{"id":37,"request":{"wake":{"phone":"made-up"}}}
+{"id":38,"request":{"look":{"phone":"made-up","picture":null}}}
+{"id":39,"request":{"touch":{"phone":"made-up","gesture":{"open":{"package":"com.example.lumen"}},"seen":7,"look":0,"allowed":{"send":false,"delete":false,"apps":[]}}}}
+{"id":40,"request":{"stop_showing":{"phone":"made-up"}}}
+{"id":42,"request":{"cancel_showing":{"phone":"made-up"}}}
+{"id":43,"request":{"lock":{"phone":"made-up"}}}
+{"id":44,"request":{"write_notebook":{"name":"lights","text":"# Notes\n\nBy hand."}}}
+{"id":46,"request":{"versions":{"name":"lights"}}}
+{"id":47,"request":{"journal":{"name":"lights","search":"","limit":5}}}
+{"id":48,"request":{"delete_notebook":{"name":"lights"}}}
+{"id":49,"request":{"pause":{"paused":true}}}
+{"id":50,"request":{"models":{"service":"ollama"}}}
+{"id":51,"request":{"try_model":{"service":"ollama","model":"made-up:4b"}}}
+{"id":52,"request":{"set_key":{"service":"ollama","key":"an-example"}}}
+{"id":53,"request":{"forget_key":{"service":"ollama"}}}
+{"id":55,"request":{"save_settings":{"theme":"system","keep_days":3,"notice_minutes":5,"notice_on_phone":true,"late_minutes":120,"later_minutes":15,"wake_computer":false,"in_use_seconds":60,"keep_dark":false,"lock_after":true,"film_sound":false,"only_this_computer":false,"services":{"ollama":{"provider":"ollama","address":""}},"models":{},"usual_models":"","out_of_bounds":[],"harmless":[]}}}
+{"id":56,"request":{"delete_task":{"task":"lights"}}}
+{"id":57,"request":{"mirror":{"phone":"made-up","longest":800}}}
+{"id":2,"request":"quit"}
+{"id":90,"request":{"set_code":{"phone":"made-up","code":{"password":"an example"}}}}
+{"id":91,"request":{"set_code":{"phone":"made-up","code":{"pattern":"1478"}}}}
+{"id":92,"request":{"skip":{"task":"lights","how":"today"}}}
+{"id":93,"request":{"mirror":{"phone":"made-up","longest":800}}}
