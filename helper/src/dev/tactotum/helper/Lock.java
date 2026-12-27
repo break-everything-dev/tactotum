@@ -60,10 +60,12 @@ final class Lock {
         String kind;
         AccessibilityNodeInfo node;
         Rect bounds;
-        /** There is a key to confirm. */
-        boolean enter;
+        /** The key to confirm, if there is one. */
+        Point enter;
         /** Where the digits are, if there are any. */
         final Point[] keys = new Point[10];
+        /** The keyboard is not heard, so everything is done with a finger. */
+        boolean byFinger;
         /** Everything that belongs there can be seen. */
         boolean complete;
     }
@@ -88,7 +90,7 @@ final class Lock {
                 return state.isCovered() ? NOT_REACHED : OPEN;
             }
             wanted = entry.kind;
-            Log.info("the lock screen wants a " + wanted + (entry.enter ? ", with" : ", without") + " a key to confirm");
+            Log.info("the lock screen wants a " + wanted + (entry.enter != null ? ", with" : ", without") + " a key to confirm");
             if (kind == null) {
                 return NO_CODE;
             }
@@ -167,7 +169,9 @@ final class Lock {
                 entry.node = node;
                 entry.bounds = thing.bounds;
             }
-            entry.enter |= name.endsWith("key_enter") && node.isEnabled();
+            if (name.endsWith("key_enter") && node.isEnabled()) {
+                entry.enter = new Point(thing.bounds.centerX(), thing.bounds.centerY());
+            }
             String digit = name.matches(".*key[0-9]$") ? name.substring(name.length() - 1) : thing.text;
             if (digit.matches("[0-9]") && entry.keys[digit.charAt(0) - '0'] == null) {
                 entry.keys[digit.charAt(0) - '0'] = new Point(thing.bounds.centerX(), thing.bounds.centerY());
@@ -177,7 +181,7 @@ final class Lock {
         if (PASSWORD.equals(entry.kind) && digits >= 10) {
             entry.kind = PIN;
         }
-        entry.complete = !PIN.equals(entry.kind) || (digits >= 10 && entry.enter);
+        entry.complete = !PIN.equals(entry.kind) || (digits >= 10 && entry.enter != null);
         return entry.kind == null ? null : entry;
     }
 
@@ -193,7 +197,7 @@ final class Lock {
         try {
             // Some phones look at a PIN by themselves as soon as it is long enough. Then the key would press
             // something in the app behind, and typing again would be a second attempt.
-            boolean byItself = entry.kind.equals(PIN) && !entry.enter;
+            boolean byItself = entry.kind.equals(PIN) && entry.enter == null;
             if (!write(entry, characters, byItself)) {
                 Log.info("the field did not take what was typed");
                 return state.isCovered() ? NOT_REACHED : OPEN;
@@ -202,7 +206,11 @@ final class Lock {
                 return verdict(entry.node);
             }
             if (state.isCovered()) {
-                fingers.key(KeyEvent.KEYCODE_ENTER);
+                if (entry.byFinger && entry.enter != null) {
+                    fingers.tap(entry.enter);
+                } else {
+                    fingers.key(KeyEvent.KEYCODE_ENTER);
+                }
             }
             return verdict(entry.node);
         } finally {
@@ -249,7 +257,8 @@ final class Lock {
                 return true;
             }
             if (tap(entry, first) && arrives(entry, 1, patience)) {
-                Log.info("the lock screen does not hear the keyboard, so its digits are tapped");
+                Log.info("the lock screen does not hear the keyboard, so its keys are tapped");
+                entry.byFinger = true;
                 tap(entry, rest);
                 return true;
             }
