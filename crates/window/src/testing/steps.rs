@@ -1,12 +1,13 @@
 //! The steps of the invented runs.
 
 use tactotum_core::run::{Source, Step};
-use tactotum_core::screen::{Point, Rect};
+use tactotum_core::screen::{Rect, Size};
+
+use super::glass;
 
 /// One step. `took` is how long it took to decide and until the screen had settled, in milliseconds.
 pub fn step(number: u32, at_millis: u64, what: &str, why: &str, took: (u64, u64)) -> Step {
-    let places = [Point { x: 540, y: 1990 }, Point { x: 940, y: 610 }, Point { x: 300, y: 870 }];
-    let place = places[number as usize % places.len()];
+    let touched = glass::moment(number).and_then(|moment| moment.touched);
     Step {
         number,
         at_millis,
@@ -14,13 +15,9 @@ pub fn step(number: u32, at_millis: u64, what: &str, why: &str, took: (u64, u64)
         why: Some(why.to_owned()).filter(|why| !why.is_empty()),
         source: if why.is_empty() { Source::Route } else { Source::Model },
         package: "com.example.lumen".into(),
-        place: Some(place),
-        touched: Some(Rect {
-            left: place.x - 140,
-            top: place.y - 60,
-            right: place.x + 140,
-            bottom: place.y + 60,
-        }),
+        place: touched.map(Rect::centre),
+        touched,
+        screen: Size { width: 1080, height: 2400 },
         decided_millis: took.0,
         acted_millis: took.1,
         picture: true,
@@ -30,10 +27,9 @@ pub fn step(number: u32, at_millis: u64, what: &str, why: &str, took: (u64, u64)
 pub fn lights() -> Vec<Step> {
     vec![
         step(1, 300, "Opened Lumen", "", (12, 900)),
-        step(2, 1400, "Tapped “Rooms” below", "", (9, 600)),
-        step(3, 2300, "Switched on “Kitchen”", "", (8, 700)),
-        step(4, 3300, "Switched on “Hall”", "", (8, 700)),
-        step(5, 4400, "Checked that both are on", "", (6, 300)),
+        step(2, 1400, "Tapped “Kitchen”", "", (9, 600)),
+        step(3, 2600, "Switched on “Ceiling lamp”", "", (8, 700)),
+        step(4, 4400, "Saw that it is lit", "", (6, 300)),
     ]
 }
 

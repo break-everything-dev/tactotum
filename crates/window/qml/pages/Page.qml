@@ -11,6 +11,8 @@ Scroll {
     readonly property bool narrow: width < Theme.sized(720)
     readonly property real room: parts.width
     property real widest: 1000
+    // Room above everything.
+    property real lead: Theme.gap5 + Theme.gap2
 
     Accessible.role: Accessible.Pane
     Accessible.name: title
@@ -20,7 +22,7 @@ Scroll {
 
         x: page.narrow ? Theme.gap5 : Theme.gap6
         width: Math.min(Theme.sized(page.widest), page.width - x - Theme.gap5)
-        topPadding: Theme.gap5 + Theme.gap2
+        topPadding: page.lead
         bottomPadding: Theme.gap6
         spacing: Theme.gap4
 

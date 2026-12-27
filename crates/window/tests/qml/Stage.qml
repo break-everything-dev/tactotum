@@ -90,6 +90,7 @@ TestCase {
 
     // Presses something, after scrolling to it as a person would.
     function click(item: Item) {
+        settle();
         for (let around = item.parent; around; around = around.parent) {
             (around as Scroll)?.reveal(item);
         }

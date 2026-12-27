@@ -83,7 +83,7 @@ pub fn view(known: &Known, search: &str, order: Order) -> View {
     match order {
         // What is not due at all comes last.
         Order::Next => {
-            found.sort_by_key(|card| (due(card).is_none(), due(card), card.task.title.to_lowercase()))
+            found.sort_by_key(|card| (due(card).is_none(), due(card), card.task.title.to_lowercase()));
         }
         Order::Title => found.sort_by_key(|card| card.task.title.to_lowercase()),
         Order::Latest => found.sort_by_key(|card| Reverse(card.last.as_ref().map(|run| run.started))),

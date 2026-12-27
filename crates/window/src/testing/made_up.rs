@@ -198,15 +198,9 @@ impl Maker {
                     "evening-lights",
                     "Evening lights",
                     "every day at 19:00",
-                    "Turn on the lights in the kitchen and the hall in Lumen.",
+                    "Turn on the ceiling lamp in the kitchen, in Lumen.",
                 ),
-                &[
-                    "Open Lumen",
-                    "Tap “Rooms” below",
-                    "Switch on “Kitchen”",
-                    "Switch on “Hall”",
-                    "Check that both are on",
-                ],
+                &["Open Lumen", "Tap “Kitchen”", "Switch on “Ceiling lamp”", "Check that it is lit"],
                 Some(7),
             ),
             self.card(
@@ -293,7 +287,7 @@ impl Maker {
             add(10, "weather", "Weather and calendar", "07:30", 13 + day, done("Bright and cold all day."));
             let watered = done("Eleven plants watered, a pear tree planted.");
             add(20, "garden", "Water the garden in Little Grove", "08:05", 90 + day * 7, watered);
-            add(70, "evening-lights", "Evening lights", "19:00", 7, done("Kitchen and hall are on."));
+            add(70, "evening-lights", "Evening lights", "19:00", 7, done("The lamp in the kitchen is lit."));
             let lesson = if day == 2 {
                 Outcome::Stopped("Somebody touched the phone.".into())
             } else {
@@ -304,7 +298,7 @@ impl Maker {
         for card in &mut runs {
             if card.run.title == "Evening lights" {
                 card.steps = steps::lights();
-                card.run.effort = Effort { steps_known: 5, ..Effort::default() };
+                card.run.effort = Effort { steps_known: 4, ..Effort::default() };
             }
         }
         let rain = done("Dry until four, then rain. Two appointments, the first at 9:15.");

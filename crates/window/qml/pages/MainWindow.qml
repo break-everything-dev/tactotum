@@ -130,7 +130,8 @@ Window {
         readonly property var pages: ({
                 "today": today,
                 "tasks": tasks,
-                "task": task
+                "task": task,
+                "run": run
             })
 
         anchors.left: rail.right
@@ -145,8 +146,19 @@ Window {
         id: today
 
         TodayPage {
+            onRunWanted: run => window.go("run", run, "")
             onTaskWanted: task => window.go("task", task, "")
             onNewTaskWanted: words => window.go("task", "", words)
+        }
+    }
+
+    Component {
+        id: run
+
+        RunPage {
+            run: window.about
+            onClosed: window.go("today", "", "")
+            onTaskWanted: task => window.go("task", task, "")
         }
     }
 
@@ -166,6 +178,7 @@ Window {
             task: window.about
             words: window.words
             onClosed: window.turn("tasks", "", "")
+            onRunWanted: run => window.go("run", run, "")
         }
     }
 

@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
-use tactotum_core::settings::Settings;
+use tactotum_core::{run::RunId, settings::Settings};
 use tactotum_protocol::{Call, Failure, Line, News, Reply, Request, VERSION};
 
 use crate::client::{Client, Event};
@@ -199,6 +199,14 @@ impl Hub {
     /// Takes in an answer that matters to everybody.
     pub fn learn(&self, reply: Reply) {
         self.known.borrow_mut().learn(reply);
+        self.tell(&Happening::Changed);
+    }
+
+    /// A run has been thrown away.
+    pub fn forget_run(&self, id: &RunId) {
+        if let Some(runs) = &mut self.known.borrow_mut().runs {
+            runs.retain(|run| run.id != *id);
+        }
         self.tell(&Happening::Changed);
     }
 

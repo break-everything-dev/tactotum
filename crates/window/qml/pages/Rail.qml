@@ -117,7 +117,7 @@ Rectangle {
                 background: Item {
                     Rectangle {
                         x: -radius
-                        anchors.verticalCenter: parent.verticalCenter
+                        y: Theme.sized(9) + Math.round((Theme.sized(17) * 1.35 - height) / 2)
                         width: entry.open ? radius + Theme.gap5 - Theme.gap1 : entry.hovered ? radius + Theme.gap3 : 0
                         height: Theme.stroke
                         radius: height / 2

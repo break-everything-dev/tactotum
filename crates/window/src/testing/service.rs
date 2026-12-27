@@ -175,7 +175,7 @@ impl Pretend {
             }
             self.tell(News::Step { run: run.clone(), step: Box::new(step) });
         }
-        let ended = Outcome::Done("Kitchen and hall are on.".into());
+        let ended = Outcome::Done("The lamp in the kitchen is lit.".into());
         for news in self.change(|state| state.end(run, ended)) {
             self.tell(news);
         }
@@ -184,7 +184,9 @@ impl Pretend {
     /// Shows the made-up phone, a picture after the other.
     fn mirror(&self, id: u64, mut client: &UnixStream) -> io::Result<()> {
         client.write_all(&written(&Line::Reply { id, result: Ok(Reply::Done) }))?;
-        for (place, picture) in glass::pictures().iter().cycle().skip(2).enumerate() {
+        for (place, picture) in
+            glass::moments().iter().map(|moment| &moment.picture).cycle().skip(2).enumerate()
+        {
             let header = Header {
                 kind: Kind::Jpeg,
                 key: true,
@@ -207,9 +209,8 @@ impl Pretend {
 }
 
 fn picture(step: u32) -> Reply {
-    let pictures = glass::pictures();
-    let bytes = pictures.get((step as usize).saturating_sub(1).min(pictures.len().saturating_sub(1)));
-    Reply::Picture { jpeg: bytes.map(|picture| BASE64_STANDARD.encode(&picture.bytes)).unwrap_or_default() }
+    let bytes = glass::moment(step).map(|moment| BASE64_STANDARD.encode(&moment.picture.bytes));
+    Reply::Picture { jpeg: bytes.unwrap_or_default() }
 }
 
 fn written(line: &Line) -> Vec<u8> {

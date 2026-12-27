@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 /// The names after `view.`, `row.` and the like in QML.
 fn asked_for(qml: &str) -> BTreeSet<String> {
-    const CARRIERS: [&str; 4] = ["view.", "row.", "step.", "question."];
+    const CARRIERS: [&str; 5] = ["view.", "row.", "step.", "question.", "spot."];
     let mut names = BTreeSet::new();
     for carrier in CARRIERS {
         for (at, _) in qml.match_indices(carrier) {

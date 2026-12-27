@@ -45,6 +45,7 @@ Item {
         width: parent.width
         height: parent.height - foot.height
         widest: 1080
+        lead: Theme.gap3
 
         Button {
             id: back

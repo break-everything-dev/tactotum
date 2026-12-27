@@ -133,6 +133,7 @@ fn of_what_is_running_only_the_latest_steps_are_in_sight() {
         package: String::new(),
         place: None,
         touched: None,
+        screen: tactotum_core::screen::Size::default(),
         decided_millis: 0,
         acted_millis: 0,
         picture: false,
