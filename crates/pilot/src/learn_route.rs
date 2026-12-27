@@ -201,6 +201,11 @@ fn opened(step: &RouteStep) -> Option<&str> {
 /// What was said at the end, if it will be true tomorrow as well. Not if somebody wanted to know something, and not if
 /// there is a number in it.
 fn lasting(say: &str, instructions: &str) -> Option<String> {
+    (!asks_something(instructions) && !changes_daily(say)).then(|| say.to_owned())
+}
+
+/// The owner wants to know something, rather than only have something done.
+pub fn asks_something(instructions: &str) -> bool {
     const WANTS_TO_KNOW: [&str; 21] = [
         "tell me",
         "let me know",
@@ -225,8 +230,7 @@ fn lasting(say: &str, instructions: &str) -> Option<String> {
         "say ",
     ];
     let wanted = comparable(instructions);
-    let asks = WANTS_TO_KNOW.iter().any(|words| wanted.contains(words)) || instructions.contains('?');
-    (!asks && !changes_daily(say)).then(|| say.to_owned())
+    WANTS_TO_KNOW.iter().any(|words| wanted.contains(words)) || instructions.contains('?')
 }
 
 /// The steps of the model that might have to be decided anew another day, in words. Those that the instructions name,

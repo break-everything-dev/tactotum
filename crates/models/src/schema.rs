@@ -27,6 +27,10 @@ pub fn fit(value: &mut Value, schema: &Value) -> Result<(), String> {
             }
             let items = schema.get("items").unwrap_or(&Value::Null);
             let values = value.as_array_mut().ok_or("a list is missing")?;
+            let least = schema.get("minItems").and_then(Value::as_u64).unwrap_or_default();
+            if (values.len() as u64) < least {
+                return Err(format!("the list needs at least {least} of what may be in it"));
+            }
             values.iter_mut().try_for_each(|value| fit(value, items))
         }
         Some("string") => {

@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use tactotum_core::{
-    gesture::{Gesture, Target},
+    gesture::{Gesture, Key, Target},
     guard::Refusal,
     ports::{PhoneError, Settled},
     route::{RouteDeed, landmarks},
@@ -46,6 +46,22 @@ pub struct Act {
     pub known: Option<usize>,
     pub instead_of: Option<usize>,
     pub aside: bool,
+}
+
+impl Act {
+    /// One step back, because the model has gone the wrong way.
+    pub const fn back(why: String) -> Self {
+        Self {
+            gesture: Gesture::Press(Key::Back),
+            deed: RouteDeed::Press(Key::Back),
+            why: Some(why),
+            source: Source::Model,
+            decided: Duration::ZERO,
+            known: None,
+            instead_of: None,
+            aside: false,
+        }
+    }
 }
 
 /// What came of it.
@@ -232,15 +248,11 @@ impl Flight<'_> {
             let same = last == Some(print);
             last = Some(print);
             let waited = since.elapsed();
-            if (is_loading(&screen) || self.is_opening(&screen)) && waited < LOADING {
+            if is_loading(&screen) && waited < LOADING {
                 continue;
             }
-            if screen.blank {
-                if waited < STARTING {
-                    continue;
-                }
-                let app = self.label(&screen.package).await?;
-                return Err(Outcome::Failed(format!("{app} has not shown anything for half a minute.")));
+            if self.is_starting(&screen, waited).await? {
+                continue;
             }
             // Before the first change we may still be looking at what was there before.
             let followed = before != Some(print) || waited >= NO_EFFECT;
@@ -255,11 +267,34 @@ impl Flight<'_> {
         Ok(screen)
     }
 
-    /// An app has been opened and is not in front yet. Starting one is quiet for a while before its window comes.
+    /// An app has been opened, and what was in front before still is. Starting one is quiet for a while before its window
+    /// comes. If something else comes instead, such as a question about permissions, there is nothing more to wait for.
     pub fn is_opening(&self, screen: &Screen) -> bool {
-        self.trace.last().filter(|deed| deed.after.is_none()).is_some_and(
-            |deed| matches!(&deed.what, RouteDeed::Open { package, .. } if *package != screen.package),
-        )
+        self.trace.last().filter(|deed| deed.after.is_none()).is_some_and(|deed| {
+            let package = &screen.package;
+            matches!(&deed.what, RouteDeed::Open { package: wanted, .. } if wanted != package)
+                && deed.before.package == *package
+        })
+    }
+
+    /// An app is still coming up. Ends the run if nothing has come for [`STARTING`].
+    pub async fn is_starting(&mut self, screen: &Screen, waited: Duration) -> Going<bool> {
+        let is_opening = self.is_opening(screen);
+        if !screen.blank && !is_opening {
+            return Ok(false);
+        }
+        if waited < STARTING {
+            return Ok(true);
+        }
+        let opened = self.trace.last().filter(|_| is_opening).and_then(|deed| match &deed.what {
+            RouteDeed::Open { label, .. } => Some(plain(label, 40)),
+            _ => None,
+        });
+        if let Some(app) = opened {
+            return Err(Outcome::Failed(format!("{app} did not open within half a minute.")));
+        }
+        let app = self.label(&screen.package).await?;
+        Err(Outcome::Failed(format!("{app} has not shown anything for half a minute.")))
     }
 
     /// Ends the run if nobody but the owner can go on here, or if this is about money.

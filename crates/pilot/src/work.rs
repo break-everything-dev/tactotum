@@ -1,12 +1,12 @@
 //! Working out what to do, with a model: look, ask, do, look again.
 
-use std::{fmt::Write, sync::Arc};
+use std::{collections::BTreeMap, fmt::Write, sync::Arc};
 
 use tactotum_core::{
     ports::{Message, Model, Part, Question, Speaker},
-    route::{RouteDeed, landmarks},
+    route::{find, landmarks},
     run::Outcome,
-    screen::{Picture, Screen},
+    screen::{NodeId, Picture, Screen, tree::Tree},
     text::plain,
     words::quoted,
 };
@@ -15,10 +15,12 @@ use tokio::time::Instant;
 use crate::{
     carry::Decided,
     circles::Progress,
+    effect::effect,
     flight::{Flight, Going, lost},
     prompt,
-    trace::told,
+    trace::{Deed, told},
     view::View,
+    walk::target,
     wishes::{self, Possible, Wish},
 };
 
@@ -55,12 +57,17 @@ impl Flight<'_> {
         loop {
             self.within_limits()?;
             let screen = self.arrive().await?;
-            self.check(&screen)?;
+            if let Err(outcome) = self.check(&screen) {
+                if self.turn_back(&screen, &outcome).await? {
+                    continue;
+                }
+                return Err(outcome);
+            }
             let print = landmarks::fingerprint(&screen);
             if let Some(deed) = self.trace.last() {
                 self.circles.stepped(!deed.was_in_vain());
                 let words = told(&deed.what);
-                if let Some(effect) = deed.effect()
+                if let Some(effect) = effect(&self.trace)
                     && let Some(line) = self.history.last_mut().filter(|line| line.ends_with(&words))
                 {
                     let _ = write!(line, " ({effect})");
@@ -73,7 +80,7 @@ impl Flight<'_> {
                     "I went round in circles in {app} and did not get any further."
                 )));
             }
-            let view = View::of(&screen);
+            let view = View::after(&screen, &self.vain(&screen, print));
             let (model, seeing) = self.choose_model(&view, eyes, progress)?;
             let began = Instant::now();
             let (question, picture) = self.question(&screen, &view, &model, seeing).await?;
@@ -89,6 +96,19 @@ impl Flight<'_> {
             let decided = Decided { screen, view, decision, took: began.elapsed(), instead_of, picture };
             return self.carry_out(decided).await;
         }
+    }
+
+    /// What was touched on this very screen without any effect, and how often.
+    fn vain(&self, screen: &Screen, print: u64) -> BTreeMap<NodeId, u32> {
+        let tree = Tree::new(screen);
+        let in_vain = |deed: &&Deed| deed.was_in_vain() && landmarks::fingerprint(&deed.before) == print;
+        let mut vain = BTreeMap::new();
+        for looks in self.trace.iter().filter(in_vain).filter_map(|deed| target(&deed.what)) {
+            if let Some(found) = find(&tree, looks) {
+                *vain.entry(found.node).or_default() += 1;
+            }
+        }
+        vain
     }
 
     /// Who is asked, and whether with a picture.
@@ -154,34 +174,6 @@ impl Flight<'_> {
             longest_answer: LONGEST_ANSWER,
         };
         Ok((question, picture))
-    }
-
-    /// Whether to believe that the goal is reached. A model is asked to think again, once for each reason, if it has done
-    /// nothing yet, or if what it has written is still waiting to be sent.
-    pub fn accept_done(&mut self, say: &str, screen: &Screen) -> Option<Asked> {
-        const IDLE: &str = "You said that it was done, but nothing has been done yet. If the screen shows that the task is \
-                            really done, say so again. Otherwise begin";
-        const UNSENT: &str = "You said that it was done, but what you have written is still in its field, so it has not been \
-                              sent or saved. If it was to be, touch the button for that now. If not, say \"done\" again";
-        let mut doubts = [(self.steps.is_empty(), IDLE), (self.is_unsent(screen), UNSENT)].into_iter();
-        let told = |doubt: &str| self.history.iter().any(|line| line.contains(doubt));
-        if let Some((_, doubt)) = doubts.find(|(applies, doubt)| *applies && !told(doubt)) {
-            self.note(doubt);
-            return None;
-        }
-        Some(Asked::Done(sentence(say, "Done.")))
-    }
-
-    /// The last thing that was written in this run can still be read in a field.
-    fn is_unsent(&self, screen: &Screen) -> bool {
-        let written = self.trace.iter().rev().find_map(|deed| match &deed.what {
-            RouteDeed::Write { text, .. } => Some(text.trim()),
-            _ => None,
-        });
-        written.is_some_and(|written| {
-            !written.is_empty()
-                && screen.nodes.iter().any(|node| node.editable && node.text.trim() == written)
-        })
     }
 
     /// Writes a line into what the model is told about the past.

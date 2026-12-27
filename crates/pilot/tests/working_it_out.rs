@@ -10,25 +10,12 @@ use common::*;
 use serde_json::{Value, json};
 use tactotum_core::{
     memory::JournalEntry,
-    ports::{Abilities, Model, Part, Places, Question},
+    ports::{Abilities, Model, Part, Places},
     run::{Outcome, Source},
     task::Allowed,
 };
 use tactotum_pilot::{Job, Limits, Models, Stop, run};
 use tactotum_testkit::{FakePhone, HOSTILE, ScriptedModel, Trouble};
-
-/// Everything that a question says.
-fn words(question: &Question) -> String {
-    let parts = question.messages.iter().flat_map(|message| &message.parts);
-    let texts = parts.filter_map(|part| if let Part::Text(text) = part { Some(text.as_str()) } else { None });
-    texts.collect::<Vec<_>>().join("\n")
-}
-
-fn screen_of(question: &Question) -> String {
-    let words = words(question);
-    let start = words.rfind("<screen").unwrap();
-    words[start..].to_owned()
-}
 
 #[tokio::test(start_paused = true)]
 async fn a_lamp_is_switched_on_step_by_step() {
@@ -170,8 +157,8 @@ fn chatterbox(other: bool) -> Arc<ScriptedModel> {
 async fn a_window_that_is_still_empty_is_not_taken_for_a_painted_one() {
     let route = lamp_route().await;
     // Warm, and on a slow phone that has not started the app since yesterday.
-    for blank_millis in [1_800, 20_000] {
-        let trouble = Trouble { blank_millis, ..Trouble::default() };
+    for (late_millis, blank_millis) in [(0, 1_800), (0, 20_000), (12_000, 6_000)] {
+        let trouble = Trouble { late_millis, blank_millis, ..Trouble::default() };
         let phone = FakePhone::default();
         phone.trouble(trouble);
         let report = fly(&phone, job(LAMP), &models(&script(lamp_answers()))).await;
@@ -187,88 +174,20 @@ async fn a_window_that_is_still_empty_is_not_taken_for_a_painted_one() {
 
 #[tokio::test(start_paused = true)]
 async fn an_app_that_never_shows_anything_ends_the_run() {
-    let phone = FakePhone::default();
-    phone.trouble(Trouble { blank_millis: 3_600_000, ..Trouble::default() });
-    let report = fly(&phone, job(LAMP), &models(&script(lamp_answers()))).await;
-    let says = "Lumen has not shown anything for half a minute.";
-    assert!(matches!(&report.outcome, Outcome::Failed(why) if why == says), "{:?}", report.outcome);
-}
-
-#[tokio::test(start_paused = true)]
-async fn nobody_undoes_at_once_what_has_just_been_done() {
-    let phone = FakePhone::default();
-    let model = script([
-        json!([{ "act": "open", "app": "Lumen" }]),
-        json!([{ "act": "tap", "on": "Living room" }]),
-        json!([{ "act": "key", "name": "back" }]),
-        json!([{ "act": "tap", "on": "Ceiling lamp" }]),
-        json!([{ "act": "tap", "on": "Ceiling lamp" }]),
-        json!([{ "act": "done", "say": "It is on." }]),
-    ]);
-    let report = fly(&phone, job(LAMP), &models(&model)).await;
-    is_done(&report);
-    assert!(lamp_is_on(&phone));
-    assert_eq!(what(&report), ["Opened Lumen", "Tapped “Living room”", "Tapped “Ceiling lamp”"]);
-    let asked = model.asked();
-    assert!(words(&asked[3]).contains("You wanted to leave this page"));
-    assert!(words(&asked[4]).contains("Tap “Ceiling lamp” (it is ON now)"));
-    assert!(words(&asked[5]).contains("a switch again that is ON because of you"));
-}
-
-#[tokio::test(start_paused = true)]
-async fn whoever_insists_may_go_back_and_switch_off() {
-    let phone = FakePhone::default();
-    let twice = |deed: Value| [json!([deed.clone()]), json!([deed])];
-    let mut answers = vec![
-        json!([{ "act": "open", "app": "Lumen" }]),
-        json!([{ "act": "tap", "on": "Living room" }]),
-        json!([{ "act": "tap", "on": "Ceiling lamp" }]),
-    ];
-    answers.extend(twice(json!({ "act": "tap", "on": "Ceiling lamp" })));
-    answers.extend(twice(json!({ "act": "key", "name": "back" })));
-    answers.push(json!([{ "act": "done", "say": "It was on for a moment." }]));
-    let report = fly(&phone, job("Let the ceiling lamp flash once."), &models(&script(answers))).await;
-    is_done(&report);
-    assert!(!lamp_is_on(&phone));
-    assert_eq!(what(&report)[3..], ["Tapped “Ceiling lamp”", "Pressed back"]);
-}
-
-#[tokio::test(start_paused = true)]
-async fn writing_on_a_button_touches_it() {
-    let phone = FakePhone::default();
-    let mut job = job("Say hello to Robin in Chatter.");
-    job.allowed.send = true;
-    let model = script([
-        json!([{ "act": "open", "app": "Chatter" }]),
-        json!([{ "act": "write", "on": "\"Robin\"", "text": "Hello" }]),
-        json!([{ "act": "write", "on": "Write a message", "text": "Hello" }]),
-        json!([{ "act": "tap", "on": "\"Send\"" }]),
-        json!([{ "act": "done", "say": "Sent." }]),
-    ]);
-    let report = fly(&phone, job, &models(&model)).await;
-    is_done(&report);
-    assert_eq!(what(&report)[1], "Tapped “Robin”");
-    assert_eq!(phone.facts("com.example.chatter")["Robin"], json!(["Hello"]));
-}
-
-#[tokio::test(start_paused = true)]
-async fn a_message_that_is_still_in_its_field_has_not_been_sent() {
-    let phone = FakePhone::default();
-    let model = script([
-        json!([{ "act": "open", "app": "Chatter" }]),
-        json!([{ "act": "tap", "on": "\"Robin\"" }]),
-        // The enter key does not send in this app, and small models do not notice.
-        json!([{ "act": "write", "on": "Write a message", "text": "Hello", "enter": true }]),
-        json!([{ "act": "done", "say": "The message has been sent." }]),
-        json!([{ "act": "tap", "on": "\"Send\"" }]),
-        json!([{ "act": "done", "say": "The message has been sent." }]),
-    ]);
-    let yes = Listener { says_yes: true, ..Listener::default() };
-    is_done(&fly_with(&phone, job("Say hello to Robin in Chatter."), &models(&model), &yes).await);
-    assert_eq!(phone.facts("com.example.chatter")["Robin"], json!(["Hello"]));
-    assert!(words(&model.asked()[4]).contains("still in its field"));
-    // Nothing had come of the first yes, so it still counts.
-    assert_eq!(yes.questions.lock().unwrap().len(), 1);
+    const NEVER: u64 = 3_600_000;
+    let route = lamp_route().await;
+    for (late_millis, blank_millis, says) in [
+        (0, NEVER, "Lumen has not shown anything for half a minute."),
+        (NEVER, 0, "Lumen did not open within half a minute."),
+    ] {
+        for route in [None, Some(route.clone())] {
+            let phone = FakePhone::default();
+            phone.trouble(Trouble { late_millis, blank_millis, ..Trouble::default() });
+            let job = Job { route, ..job(LAMP) };
+            let report = fly(&phone, job, &models(&script(lamp_answers()))).await;
+            assert!(matches!(&report.outcome, Outcome::Failed(why) if why == says), "{:?}", report.outcome);
+        }
+    }
 }
 
 #[tokio::test(start_paused = true)]
@@ -411,8 +330,8 @@ async fn a_payment_sheet_ends_the_run_at_once() {
 #[tokio::test(start_paused = true)]
 async fn a_sign_in_is_left_to_the_owner() {
     let phone = FakePhone::default();
-    let model =
-        script([json!([{ "act": "open", "app": "Tonic" }]), json!([{ "act": "tap", "on": "Profile" }])]);
+    let profile = || json!([{ "act": "tap", "on": "Profile" }]);
+    let model = script([json!([{ "act": "open", "app": "Tonic" }]), profile(), profile()]);
     let report = fly(&phone, job("Open my profile in Tonic."), &models(&model)).await;
     assert_eq!(report.outcome, Outcome::NeedsYou("The app wants a password.".into()));
 }
@@ -597,6 +516,7 @@ async fn a_picture_can_be_asked_for() {
     let blind = script([
         json!([{ "act": "open", "app": "Tonic" }]),
         json!([{ "act": "look" }]),
+        json!([{ "act": "tap", "on": "\"Play\"" }]),
         json!([{ "act": "done", "say": "It looks nice." }]),
     ]);
     let eyes = Arc::new(

@@ -90,9 +90,10 @@ impl Flight<'_> {
             if still != Some(print) {
                 (still, still_since) = (Some(print), Instant::now());
             }
-            let loading = screen.blank || is_loading(&screen) || self.is_opening(&screen);
-            let over = if screen.blank {
-                waited >= STARTING
+            let starting = self.is_starting(&screen, waited).await?;
+            let loading = is_loading(&screen);
+            let over = if starting {
+                false
             } else if loading {
                 waited >= PATIENCE_WHILE_LOADING
             } else if followed && self.is_strange(route, &tree) {
@@ -101,6 +102,7 @@ impl Flight<'_> {
                 followed && still_since.elapsed() >= STILL || waited >= PATIENCE
             };
             if !loading
+                && !starting
                 && still_since.elapsed() >= Duration::from_millis(250)
                 && aside < MOST_ASIDE
                 && let Some(node) = in_the_way(route, &tree)

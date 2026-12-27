@@ -39,6 +39,8 @@ pub struct World {
     loads_until: Option<Instant>,
     /// The window is there, and nothing is in it yet.
     is_blank: bool,
+    /// An app that has been opened and is not there yet.
+    starts: Option<(usize, Instant)>,
     /// What can be seen, which lags behind the state of the apps.
     shown: Drawn,
     /// What the pilot saw last. Its numbers refer to that.
@@ -67,6 +69,7 @@ impl World {
             scrolled: 0,
             loads_until: None,
             is_blank: false,
+            starts: None,
             shown: Drawn::default(),
             seen: Drawn::default(),
             draws_at: None,
@@ -80,6 +83,10 @@ impl World {
 
     /// Lets time pass until now.
     pub fn catch_up(&mut self, now: Instant) {
+        if let Some((index, _)) = self.starts.take_if(|(_, at)| *at <= now) {
+            self.bring_up(index, now);
+            self.draws_at = Some(now);
+        }
         if self.loads_until.is_some_and(|until| until <= now) {
             self.loads_until = None;
             self.is_blank = false;
@@ -107,7 +114,7 @@ impl World {
         let popup = self.popup.as_ref().and_then(|(popup, since)| {
             popup.later.as_ref().map(|(after, _)| *since + Duration::from_millis(*after))
         });
-        [self.draws_at, self.loads_until, popup].into_iter().flatten().min()
+        [self.draws_at, self.loads_until, popup, self.starts.map(|(_, at)| at)].into_iter().flatten().min()
     }
 
     /// For how long nothing has moved, and when it is worth looking again.
@@ -357,6 +364,14 @@ impl World {
     }
 
     fn open(&mut self, index: usize, now: Instant) {
+        if self.trouble.late_millis > 0 {
+            self.starts = Some((index, now + Duration::from_millis(self.trouble.late_millis)));
+        } else {
+            self.bring_up(index, now);
+        }
+    }
+
+    fn bring_up(&mut self, index: usize, now: Instant) {
         self.popup = None;
         self.front = Some(index);
         let mut around = Around::default();

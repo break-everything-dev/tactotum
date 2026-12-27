@@ -3,13 +3,9 @@
 use tactotum_core::{
     route::{RouteDeed, find, landmarks},
     screen::{Screen, tree::Tree},
-    words::quoted,
 };
 
-use crate::{
-    view::{data, title},
-    walk::target,
-};
+use crate::{view::data, walk::target};
 
 /// One thing that was done.
 #[derive(Debug, Clone)]
@@ -40,34 +36,6 @@ impl Deed {
         let tree = Tree::new(self.after.as_ref()?);
         let now = tree.node(find(&tree, looks)?.node).filter(|node| node.checkable)?.checked;
         (looks.checked == Some(!now)).then_some(now)
-    }
-
-    /// What came of it, in a few words for a model: small ones do not see by themselves that they get on.
-    pub fn effect(&self) -> Option<String> {
-        let after = self.after.as_ref()?;
-        if let Some(on) = self.new_state() {
-            return Some(format!("it is {} now", if on { "ON" } else { "OFF" }));
-        }
-        if self.was_in_vain() {
-            return Some("nothing changed".into());
-        }
-        if let RouteDeed::Write { text, .. } = &self.what
-            && after.nodes.iter().any(|node| node.editable && node.text.trim() == text.trim())
-        {
-            return Some("it is in the field now".into());
-        }
-        let page = title(after).filter(|page| title(&self.before) != Some(page));
-        if let Some(page) = page {
-            return Some(format!("now on the page {}", quoted(&data(page, 40))));
-        }
-        let news = landmarks::news(Some(&self.before), &Tree::new(after));
-        let news: Vec<String> = news
-            .iter()
-            .filter(|landmark| !landmark.text.is_empty())
-            .take(2)
-            .map(|landmark| quoted(&data(&landmark.text, 40)))
-            .collect();
-        (!news.is_empty()).then(|| format!("new on the screen: {}", news.join(", ")))
     }
 
     /// Nothing on the screen has changed.

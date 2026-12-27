@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use tactotum_core::{
     guard::Guard,
     memory::JournalEntry,
-    ports::{Model, Phone},
+    ports::{Model, Part, Phone, Question},
     route::Route,
     run::{Outcome, Step},
     settings::Settings,
@@ -140,4 +140,28 @@ pub const LUMEN: &str = "com.example.lumen";
 
 pub fn lamp_is_on(phone: &FakePhone) -> bool {
     phone.facts(LUMEN)["Living room"]["Ceiling lamp"] == true
+}
+
+pub const REWARD: &str = "Collect the daily reward in Gem Garden.";
+
+pub fn reward_answers() -> Vec<Value> {
+    vec![
+        json!([{ "act": "open", "app": "Gem Garden" }]),
+        json!([{ "act": "tap", "on": "\"Daily reward\"" }]),
+        json!([{ "act": "tap", "on": "Collect" }]),
+        json!([{ "act": "done", "say": "The daily reward has been collected." }]),
+    ]
+}
+
+/// Everything that a question says.
+pub fn words(question: &Question) -> String {
+    let parts = question.messages.iter().flat_map(|message| &message.parts);
+    let texts = parts.filter_map(|part| if let Part::Text(text) = part { Some(text.as_str()) } else { None });
+    texts.collect::<Vec<_>>().join("\n")
+}
+
+pub fn screen_of(question: &Question) -> String {
+    let words = words(question);
+    let start = words.rfind("<screen").unwrap();
+    words[start..].to_owned()
 }

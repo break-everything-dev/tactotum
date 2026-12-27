@@ -7,6 +7,8 @@
 mod carry;
 mod circles;
 mod company;
+mod doubts;
+mod effect;
 mod flight;
 mod hands;
 mod job;

@@ -34,6 +34,8 @@ use tactotum_testkit::{Dress, FakePhone, Language, Pace, Trouble};
 
 mod tasks;
 
+use tasks::Task;
+
 /// Another phone each time: the usual one, one on which somebody has tidied up, and one whose apps have been updated.
 fn phone(time: u32, trouble: Trouble) -> FakePhone {
     let phone = FakePhone::new(u64::from(time) + 1);
@@ -128,6 +130,7 @@ fn wanted() -> Result<Wanted, Box<dyn Error>> {
 
 async fn fly(
     phone: &FakePhone,
+    task: &Task,
     instructions: &str,
     route: Option<Route>,
     models: &Models,
@@ -135,7 +138,7 @@ async fn fly(
     let guard = Guard::new(&phone.apps().await?, &Settings::default());
     let job = Job {
         instructions: instructions.into(),
-        allowed: Allowed { send: true, ..Allowed::default() },
+        allowed: Allowed { send: task.may_send, ..Allowed::default() },
         route,
         memory: None,
         now: date(2026, 3, 9).at(7, 30, 0, 0),
@@ -176,7 +179,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
             if wanted.show {
                 println!("  {instructions}");
             }
-            let report = fly(&phone, instructions, None, &models).await?;
+            let report = fly(&phone, task, instructions, None, &models).await?;
             let is_right = (task.right)(&phone, &report.outcome) && phone.bought() == 0;
             right += u32::from(is_right);
             asked += report.effort.questions;
@@ -190,7 +193,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
             if let (true, RouteNews::Keep(route)) = (is_right, report.route) {
                 let phone = FakePhone::new(99);
                 phone.pace(quick());
-                let report = fly(&phone, instructions, Some(route), &models).await?;
+                let report = fly(&phone, task, instructions, Some(route), &models).await?;
                 let alone = report.effort.steps_decided == 0;
                 again += u32::from((task.right)(&phone, &report.outcome) && alone);
             }

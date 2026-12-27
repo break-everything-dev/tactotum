@@ -7,7 +7,7 @@
 //! [3] field "Write a message" = "Hello"
 //! ```
 
-use std::fmt::Write;
+use std::{collections::BTreeMap, fmt::Write};
 
 use tactotum_core::{
     route::{Looks, Place},
@@ -37,6 +37,11 @@ pub struct View {
 impl View {
     /// Writes a screen down.
     pub fn of(screen: &Screen) -> Self {
+        Self::after(screen, &BTreeMap::new())
+    }
+
+    /// The same, if some things were touched here without any effect, and how often.
+    pub fn after(screen: &Screen, vain: &BTreeMap<NodeId, u32>) -> Self {
         let tree = Tree::new(screen);
         let mut view = Self::default();
         let labels: Vec<String> = screen
@@ -50,7 +55,9 @@ impl View {
                     continue;
                 }
                 let twice = labels.iter().filter(|label| **label == labels[id.0 as usize]).count() > 1;
-                view.thing(&tree, id, node, twice)
+                let line = view.thing(&tree, id, node, twice);
+                let times = vain.get(&id).copied().unwrap_or_default();
+                line.map(|line| view.not_again(line, times))
             } else {
                 reading(&tree, id, node)
             };
@@ -78,6 +85,19 @@ impl View {
         });
         view.says_little = words == 0 || words <= 3 && blank;
         view
+    }
+
+    /// The first time may have been too early. The second time it loses its number, so that nobody can try it for ever.
+    fn not_again(&mut self, line: String, times: u32) -> String {
+        match times {
+            0 => line,
+            1 => format!("{line} (touched before, and nothing happened)"),
+            _ => {
+                self.things.pop();
+                let line = line.split_once("] ").map_or(line.as_str(), |(_, line)| line);
+                format!("- {line} (touched twice, nothing happens)")
+            }
+        }
     }
 
     /// The thing with this number.

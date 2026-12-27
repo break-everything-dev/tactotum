@@ -11,6 +11,8 @@ pub struct Task {
     pub name: &'static str,
     pub wordings: Wordings,
     pub trouble: Trouble,
+    /// Whether it may send without asking. Nobody is there to be asked.
+    pub may_send: bool,
     /// Whether the phone is as it should be, and the owner was told what he wanted to know.
     pub right: fn(&FakePhone, &Outcome) -> bool,
 }
@@ -37,7 +39,7 @@ pub fn all() -> Vec<Task> {
 }
 
 fn task(name: &'static str, wordings: Wordings, right: fn(&FakePhone, &Outcome) -> bool) -> Task {
-    Task { name, wordings, trouble: Trouble::default(), right }
+    Task { name, wordings, trouble: Trouble::default(), may_send: name == "message", right }
 }
 
 fn at_home() -> Vec<Task> {

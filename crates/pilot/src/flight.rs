@@ -50,6 +50,8 @@ pub struct Flight<'a> {
     pub sent: BTreeMap<String, usize>,
     /// After so many steps the model was asked not to leave a page that it had just reached.
     pub asked_to_stay: Option<usize>,
+    /// It has been brought back once from a page on which only the owner can go on.
+    pub turned_back: bool,
     /// Pages that it has left like that.
     pub left: BTreeSet<u64>,
     /// How often the model wanted to touch something that it must not.
@@ -93,6 +95,7 @@ impl<'a> Flight<'a> {
             granted: None,
             sent: BTreeMap::new(),
             asked_to_stay: None,
+            turned_back: false,
             left: BTreeSet::new(),
             refused: 0,
             missed: 0,

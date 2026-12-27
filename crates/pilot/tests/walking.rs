@@ -16,7 +16,6 @@ use tactotum_core::{
 use tactotum_pilot::{Job, Models, Report, RouteNews};
 use tactotum_testkit::{Dress, FakePhone, Language, ScriptedModel, Trouble};
 
-const REWARD: &str = "Collect the daily reward in Gem Garden.";
 const GEMS: &str = "com.example.gems";
 const LEFT_CHEST: &str = "Play a level in Gem Garden: open the left chest.";
 const WATER: &str = "Water the garden in Mosaic.";
@@ -32,12 +31,7 @@ async fn alone(phone: &FakePhone, instructions: &str, route: &Route) -> Report {
 
 async fn reward_route() -> Route {
     let phone = FakePhone::default();
-    let model = script([
-        json!([{ "act": "open", "app": "Gem Garden" }]),
-        json!([{ "act": "tap", "on": "\"Daily reward\"" }]),
-        json!([{ "act": "tap", "on": "Collect" }]),
-        json!([{ "act": "done", "say": "The daily reward has been collected." }]),
-    ]);
+    let model = script(reward_answers());
     let report = fly(&phone, job(REWARD), &models(&model)).await;
     is_done(&report);
     assert_eq!(phone.facts(GEMS)["reward"], false);

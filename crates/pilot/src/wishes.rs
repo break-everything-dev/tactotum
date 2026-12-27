@@ -126,7 +126,7 @@ pub fn schema(possible: Possible) -> Value {
     }
     json!({
         "type": "object",
-        "properties": { "why": text(), "do": { "type": "array", "items": { "anyOf": choices } } },
+        "properties": { "why": text(), "do": { "type": "array", "minItems": 1, "items": { "anyOf": choices } } },
         "required": ["why", "do"],
         "additionalProperties": false,
     })

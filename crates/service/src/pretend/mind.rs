@@ -139,7 +139,10 @@ fn decide(words: &str) -> Value {
         Sees(text) => line_with(screen, text).map(|line| (line, deed)),
         Did(text) => done
             .lines()
-            .find(|line| line.split_once(". ").is_some_and(|(_, what)| what == *text))
+            // What came of a step stands behind it in brackets.
+            .find(|line| {
+                line.split_once(". ").is_some_and(|(_, what)| what.split(" (").next() == Some(*text))
+            })
             .map(|line| (line, deed)),
     });
     match fits {
@@ -260,5 +263,6 @@ mod tests {
         };
         assert_eq!(send("1. (The next step was: Tap “Send”. It is not there)"), "tap");
         assert_eq!(send("1. Tap “Robin”\n2. Tap “Send”"), "done");
+        assert_eq!(send("1. Tap “Robin”\n2. Tap “Send” (new on the screen: “Good morning!”)"), "done");
     }
 }
