@@ -475,7 +475,10 @@ pub struct Reading {
     pub plain: String,
     /// The next few times.
     pub next: Vec<Timestamp>,
-    /// What could not be understood.
+    /// What was assumed, or could be understood differently, in words for people.
+    #[serde(default)]
+    pub notes: Vec<String>,
+    /// What could not be understood, and what to write instead.
     pub problem: Option<String>,
 }
 
