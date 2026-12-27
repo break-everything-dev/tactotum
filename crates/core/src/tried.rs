@@ -19,10 +19,10 @@ const fn tried(model: &'static str, size: u32, right: u32, of: u32) -> Tried {
 
 /// All that were tried, the best first. The same figures as in `docs/pilot.md`.
 pub const TRIED: [Tried; 8] = [
-    tried("gemma4:e4b", 66, 57, 57),
-    tried("qwen3-vl:8b-instruct", 62, 53, 57),
-    tried("qwen3-vl:4b-instruct", 33, 50, 57),
-    tried("qwen3.5:4b", 33, 45, 57),
+    tried("gemma4:e4b", 66, 56, 57),
+    tried("qwen3-vl:8b-instruct", 62, 54, 57),
+    tried("qwen3-vl:4b-instruct", 33, 53, 57),
+    tried("qwen3.5:4b", 33, 43, 57),
     tried("qwen3:4b", 25, 43, 57),
     tried("qwen3.5:9b", 66, 28, 33),
     tried("qwen3.5:0.8b", 14, 4, 33),
@@ -48,7 +48,7 @@ mod tests {
 
     #[test]
     fn only_a_model_that_was_tried_has_a_note() {
-        assert_eq!(note("gemma4:e4b").unwrap(), "When we tried it, it did 57 of 57 small tasks right.");
+        assert_eq!(note("gemma4:e4b").unwrap(), "When we tried it, it did 56 of 57 small tasks right.");
         assert!(note("qwen3:1.7b").unwrap().ends_with("It is too small for this."));
         assert_eq!(note("example:4b"), None);
         assert_eq!(note("gemma4:e4b-other"), None, "another one with nearly the same name is another one");

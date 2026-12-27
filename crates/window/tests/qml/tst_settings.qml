@@ -33,7 +33,7 @@ Item {
             open("quiet");
             press("Which one should I take?");
             see("gemma4:e4b");
-            see("It did 57 of 57 small tasks right when we tried it.");
+            see("It did 56 of 57 small tasks right when we tried it.");
             see("ollama pull qwen3-vl:4b-instruct");
         }
 

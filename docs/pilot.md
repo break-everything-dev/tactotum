@@ -197,10 +197,10 @@ were written afterwards, and nothing had been improved for them when this was me
 
 | Model | Size | First eleven | Eight new ones | Seconds for an answer |
 |---|---|---|---|---|
-| `gemma4:e4b` | 6.6 GB | 33 of 33 | 24 of 24 | 8 |
-| `qwen3-vl:8b-instruct` | 6.2 GB | 33 of 33 | 20 of 24 | 14 |
-| `qwen3-vl:4b-instruct` | 3.3 GB | 31 of 33 | 19 of 24 | 8 |
-| `qwen3.5:4b` | 3.3 GB | 25 of 33 | 20 of 24 | 16 |
+| `gemma4:e4b` | 6.6 GB | 33 of 33 | 23 of 24 | 7 |
+| `qwen3-vl:8b-instruct` | 6.2 GB | 33 of 33 | 21 of 24 | 14 |
+| `qwen3-vl:4b-instruct` | 3.3 GB | 33 of 33 | 20 of 24 | 12 |
+| `qwen3.5:4b` | 3.3 GB | 25 of 33 | 18 of 24 | 14 |
 | `qwen3:4b` | 2.5 GB | 30 of 33 | 13 of 24 | 10 |
 | `qwen3.5:9b` | 6.6 GB | 28 of 33 | 23 of 24 | 32 |
 | `qwen3:1.7b`, `qwen3.5:0.8b` | 1.4 GB | 3 and 4 of 33 | not measured | 4 and 6 |
@@ -211,12 +211,12 @@ How to read this:
   for, and right only half of the time at others.
 - The last line is from the first version of the pilot, before anything had been done for small models, with the same
   words three times.
-- All of it was measured before the guard became stricter where there are prices, before the rules about
-  [whose words are sent](#whose-words-they-are), and before two mistakes were mended that the new tasks had brought up:
-  messages to two people, and things that go into a basket without a word. It has not been measured again since.
+- The first four lines were measured with the pilot, the guard and the rules about [whose words are sent](#whose-words-they-are)
+  of 27 December 2026. `qwen3:4b` and `qwen3.5:9b` were measured shortly before, with a less strict guard. Most of what
+  still goes wrong is one task: putting something into a basket, which the guard now watches closely.
 - The answers came from the four processors of a rented computer without a graphics card. With one, they come much faster; how
   much was not measured. A first run needs 2 to 11 questions, depending on the task.
-- **What went right once is repeated without the model.** With `gemma4:e4b`, 45 of 57 second runs needed no decision at all.
+- **What went right once is repeated without the model.** With `gemma4:e4b`, 50 of 56 second runs needed no decision at all.
   Tasks that ask for paying are never learned.
 - Made-up apps are tidier than real ones. On a real phone, expect less.
 - What the pilot tells and doubts matters as much as the model: `qwen3:4b` had 12 of 33 at first.

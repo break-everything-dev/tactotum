@@ -53,9 +53,9 @@ OpenAI, Anthropic and Google work as well, with a key of your own.
 
 | Model for Ollama | Size | Small tasks done right | Tasks that it was not tuned for |
 |---|---|---|---|
-| `gemma4:e4b` | 6.6 GB | 33 of 33 | 24 of 24 |
-| `qwen3-vl:8b-instruct` | 6.2 GB | 33 of 33 | 20 of 24 |
-| `qwen3-vl:4b-instruct` | 3.3 GB | 31 of 33 | 19 of 24 |
+| `gemma4:e4b` | 6.6 GB | 33 of 33 | 23 of 24 |
+| `qwen3-vl:8b-instruct` | 6.2 GB | 33 of 33 | 21 of 24 |
+| `qwen3-vl:4b-instruct` | 3.3 GB | 33 of 33 | 20 of 24 |
 
 On a made-up phone; [more figures](docs/pilot.md). Below 4 billion parameters they get lost.
 
