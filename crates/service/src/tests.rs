@@ -34,8 +34,7 @@ impl Clock for TestClock {
         TimeZone::get("Europe/Paris").unwrap()
     }
 
-    async fn wait_until(&self, then: Option<Timestamp>) {
-        let Some(then) = then else { return std::future::pending().await };
+    async fn wait_until(&self, then: Timestamp, _wake: bool) {
         tokio::time::sleep(Duration::try_from(then.duration_since(self.now())).unwrap_or_default()).await;
     }
 }

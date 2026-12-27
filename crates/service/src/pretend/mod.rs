@@ -116,6 +116,10 @@ impl Keyring for PretendKeyring {
         true
     }
 
+    async fn has(&self, name: &str) -> bool {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).contains_key(name)
+    }
+
     async fn get(&self, name: &str) -> Result<Option<Secret>, Failure> {
         Ok(self.0.lock().unwrap_or_else(PoisonError::into_inner).get(name).cloned())
     }

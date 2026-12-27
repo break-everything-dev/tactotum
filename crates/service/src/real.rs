@@ -1,24 +1,30 @@
 //! The real phones, models, desktop, keyring and clock.
 
+mod desktop;
+mod keyring;
 mod mind;
+#[cfg(any(test, feature = "pretend"))]
 mod nobody;
 mod phones;
 
 use std::sync::Arc;
 
+use tactotum_store::Folders;
+
 use crate::clock::SystemClock;
 use crate::world::World;
 
 /// The real world.
-pub fn world() -> World {
+pub fn world(folders: &Folders) -> World {
     World {
         phones: phones::RealPhones::find(),
         minds: Arc::new(mind::RealMinds),
         pilot: Arc::new(mind::RealPilot),
-        desktop: Arc::new(NoDesktop),
-        keyring: Arc::new(nobody::NoKeyring),
+        desktop: Arc::new(desktop::RealDesktop::default()),
+        keyring: Arc::new(keyring::SystemKeyring::new(folders.all()[0])),
         clock: Arc::new(SystemClock),
     }
 }
 
+#[cfg(any(test, feature = "pretend"))]
 pub use nobody::NoDesktop;

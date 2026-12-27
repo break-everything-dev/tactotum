@@ -15,6 +15,7 @@ use tokio::io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, Buf
 use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::{broadcast, mpsc};
+use zeroize::Zeroize as _;
 
 use crate::desk::Desk;
 use crate::store::{failure, phone_trouble};
@@ -130,13 +131,13 @@ async fn listen(
             Ok(_) if line.ends_with(b"\n") => {}
             _ => return None,
         }
-        let call: Call = match serde_json::from_slice(&line) {
-            Ok(call) => call,
-            Err(error) => {
-                refuse(&line, out, &error).await;
-                continue;
-            }
-        };
+        let read = serde_json::from_slice(&line);
+        if let Err(error) = &read {
+            refuse(&line, out, error).await;
+        }
+        // There may have been a code or a key in it.
+        line.zeroize();
+        let Ok(call): Result<Call, _> = read else { continue };
         let id = call.id;
         let answer = |result| Line::Reply { id, result };
         match call.request {

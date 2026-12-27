@@ -313,10 +313,16 @@ pub enum Request {
     TryModel(ModelChoice),
 }
 
-/// Something that must not be seen in a log.
+/// Something that must not be seen in a log. It is wiped from memory when it is dropped.
 #[derive(Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct Secret(pub String);
+
+impl Drop for Secret {
+    fn drop(&mut self) {
+        zeroize::Zeroize::zeroize(&mut self.0);
+    }
+}
 
 impl std::fmt::Debug for Secret {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

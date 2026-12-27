@@ -24,18 +24,21 @@ async-trait.workspace = true
 base64 = "0.23"
 jiff.workspace = true
 rustix = { workspace = true, features = ["fs", "process", "time"] }
+secret-service = { version = "6", default-features = false, features = ["crypto-rust", "rt-tokio"] }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tokio = { workspace = true, features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
 tracing.workspace = true
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
+zbus = { version = "6.9", default-features = false, features = ["proxy", "tokio"] }
 zeroize.workspace = true
 
 [dev-dependencies]
 tactotum-testkit.workspace = true
 tempfile.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
+zbus = { version = "6.9", default-features = false, features = ["p2p", "service"] }
 
 [lints]
 workspace = true

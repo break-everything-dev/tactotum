@@ -9,7 +9,6 @@ use tactotum_core::screen::Generation;
 use tactotum_core::task::Allowed;
 use tactotum_device::{Code, Locked};
 use tactotum_protocol::{AppCard, Failure, NearbyPhone, News, PhoneCard, Secret, UnlockCode};
-use zeroize::Zeroizing;
 
 use super::Desk;
 use crate::store::{failure, phone_trouble};
@@ -30,7 +29,7 @@ impl Desk {
     }
 
     async fn phone_card(&self, phone: Phone) -> PhoneCard {
-        let has_code = matches!(self.world.keyring.get(&code_name(&phone.id)).await, Ok(Some(_)));
+        let has_code = self.world.keyring.has(&code_name(&phone.id)).await;
         // A phone that nobody uses is not woken up just to ask what it cannot do.
         let limits = match phone.reach {
             Reach::Ready => self.world.phones.handset(&phone.id).await.map(|handset| handset.limits()),
@@ -134,17 +133,15 @@ impl Desk {
         Ok(())
     }
 
-    /// The code of a phone, for the way from the keyring to the phone.
-    pub async fn code(&self, phone: &PhoneId) -> Option<Code> {
-        let kept = self.world.keyring.get(&code_name(phone)).await.ok()??;
-        let kept = Zeroizing::new(kept.0);
-        let (kind, secret) = kept.split_once(':')?;
-        match kind {
+    /// The code of a phone, for the way from the keyring to the phone. Fails if the keyring is locked.
+    pub async fn code(&self, phone: &PhoneId) -> Result<Option<Code>, Failure> {
+        let Some(kept) = self.world.keyring.get(&code_name(phone)).await? else { return Ok(None) };
+        Ok(kept.0.split_once(':').and_then(|(kind, secret)| match kind {
             "pin" => Code::pin(secret).ok(),
             "password" => Code::password(secret).ok(),
             "pattern" => Code::pattern(secret).ok(),
             _ => None,
-        }
+        }))
     }
 
     /// Locks the phone and unlocks it again, to see whether it works.
@@ -154,7 +151,7 @@ impl Desk {
             return Err(failure("a task is using the phone", "Try again when it is done."));
         };
         let handset = self.handset(phone).await?;
-        let code = self.code(phone).await;
+        let code = self.code(phone).await?;
         handset.lock().await.map_err(phone_trouble)?;
         handset.unlock(code.as_ref()).await.map_err(|locked| still_locked(&locked))
     }

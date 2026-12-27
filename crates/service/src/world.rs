@@ -213,6 +213,8 @@ pub trait OnDesktop: Send {
 pub trait Keyring: Send + Sync {
     /// Whether there is one, and it can be used.
     async fn is_there(&self) -> bool;
+    /// Whether there is a secret of this name. Does not look at it.
+    async fn has(&self, name: &str) -> bool;
     /// The secret of this name.
     async fn get(&self, name: &str) -> Result<Option<Secret>, Failure>;
     /// Keeps a secret.
@@ -228,7 +230,11 @@ pub trait Clock: Send + Sync {
     fn now(&self) -> Timestamp;
     /// Where we are.
     fn zone(&self) -> TimeZone;
-    /// Waits until then, or until the clock was set or the laptop woke up, whichever comes first. With `None`, only
-    /// for the latter.
-    async fn wait_until(&self, then: Option<Timestamp>);
+    /// Waits until then, or until the clock was set or the laptop woke up, whichever comes first. With `wake`, a
+    /// laptop that sleeps is woken for it, if the system lets us.
+    async fn wait_until(&self, then: Timestamp, wake: bool);
+    /// Whether the system lets us wake it.
+    fn can_wake(&self) -> bool {
+        true
+    }
 }

@@ -58,7 +58,7 @@ impl Desk {
         let keyring = self.world.keyring.is_there().await;
         let mut keys = Vec::new();
         for service in settings.services.keys().filter(|_| keyring) {
-            if matches!(self.world.keyring.get(&key_name(service)).await, Ok(Some(_))) {
+            if self.world.keyring.has(&key_name(service)).await {
                 keys.push(service.clone());
             }
         }
@@ -93,8 +93,12 @@ impl Desk {
         self.world.minds.list(&known, key).await
     }
 
+    /// The key of a service. Many need none, so a keyring that is locked or missing is no trouble yet.
     async fn key(&self, service: &str) -> Option<Secret> {
-        self.world.keyring.get(&key_name(service)).await.ok().flatten()
+        self.world.keyring.get(&key_name(service)).await.unwrap_or_else(|failure| {
+            tracing::info!(service, %failure, "going on without a key");
+            None
+        })
     }
 
     /// One model.

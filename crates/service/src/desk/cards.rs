@@ -38,6 +38,12 @@ impl Desk {
                 "Choose one in the settings. A small one in Ollama is enough for a start.",
             ));
         }
+        if state.settings.wake_computer && !self.world.clock.can_wake() {
+            problems.push(failure(
+                "this computer cannot be woken for a task",
+                "Let systemd start the service (“tactotum service install”). It needs systemd 254 or newer.",
+            ));
+        }
         problems
     }
 

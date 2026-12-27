@@ -132,13 +132,19 @@ impl Runner {
     /// Wakes the phone and gets past the lock screen.
     pub async fn open(&self, phone: &PhoneId, handset: &dyn Handset) -> Checked<()> {
         self.busy("Unlocking the phone");
-        let code = self.desk.code(phone).await;
+        // A locked keyring is no reason to give up yet: the phone may be open.
+        let (code, keyring) = match self.desk.code(phone).await {
+            Ok(code) => (code, None),
+            Err(failure) => (None, Some(failure)),
+        };
         let locked = match self.unless_stopped(handset.unlock(code.as_ref())).await? {
             Ok(()) => return Ok(()),
             Err(locked) => locked,
         };
         drop(code);
-        let why = still_locked(&locked);
+        let why = keyring
+            .filter(|_| matches!(locked, Locked::NoCode { .. }))
+            .unwrap_or_else(|| still_locked(&locked));
         let needs_you = || {
             let hint = why.hint.as_deref().unwrap_or_default();
             Outcome::NeedsYou(format!("{} {hint}", why.what).trim_end().to_owned())

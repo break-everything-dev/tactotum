@@ -67,7 +67,7 @@ pub fn run(options: Options) -> Result<(), StartError> {
         .build()
         .map_err(StartError::System)?;
     let ended = runtime.block_on(async {
-        let world = if options.pretend { pretended(&folders)? } else { real::world() };
+        let world = if options.pretend { pretended(&folders)? } else { real::world(&folders) };
         live(world, &folders).await
     });
     runtime.shutdown_timeout(Duration::from_secs(2));
