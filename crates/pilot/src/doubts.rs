@@ -118,9 +118,11 @@ impl Flight<'_> {
             self.is_unsent(screen).then(|| UNSENT.to_owned()),
             self.is_for_the_till().then(|| NOT_PAID.to_owned()),
             self.unseen(say, screen).map(|words| {
-                format!(
-                    "{UNSEEN} {words}. If it is really done, say so again. Otherwise go on until you see them"
-                )
+                let where_to = self.untouched(screen).map_or_else(
+                    || "Look for them: scroll, or open the part of the app where they are".to_owned(),
+                    |label| format!("Touch {label} and look there"),
+                );
+                format!("{UNSEEN} {words}. {where_to}. Only if that makes no sense, say \"done\" again")
             }),
             self.untouched(screen).map(|label| {
                 format!("{UNTOUCHED} {label}. If the task needs it, touch it now. If not, say \"done\" again")
@@ -221,7 +223,8 @@ impl Flight<'_> {
             .iter()
             .filter(|(id, node)| node.touchable() && node.enabled && !node.editable && !touched.contains(id))
             .filter(|(_, node)| !node.selected)
-            .map(|(id, _)| tree.label(id))
+            // What a line is about comes first. "1 light on" behind it does not matter.
+            .filter_map(|(id, _)| tree.texts(id).first().map(|text| (*text).to_owned()))
             .find(|label| {
                 let mut label = all_words(label).peekable();
                 label.peek().is_some_and(|word| word.chars().count() >= 4)

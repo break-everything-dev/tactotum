@@ -96,7 +96,7 @@ async fn nobody_is_believed_about_a_lamp_that_was_on_no_screen() {
         ]);
         is_done(&fly(&phone, job(LAMP), &models(&model)).await);
         assert!(lamp_is_on(&phone));
-        let told = "have not been on any screen yet: “ceiling”, “lamp”";
+        let told = "have not been on any screen yet: “ceiling”, “lamp”. Touch “Living room” and look there";
         assert!(words(&model.asked()[2]).contains(told));
     }
 }
