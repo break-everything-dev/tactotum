@@ -1,0 +1,91 @@
+# Makes the archive that people download, and sees whether it works on other systems. For a tag such as v0.1.0 it also
+# prepares a release, which somebody has to look at and publish.
+name: Package
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [packaging/**, scripts/package.sh, scripts/try-*.sh, .github/workflows/package.yml, about.toml]
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  package:
+    # The oldest Ubuntu that there is, so that the programs run on systems with an older C library as well.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
+        with:
+          shared-key: package
+      - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06  # v4.5.0
+        with:
+          version: 6.11.3  # as in window.yml
+          archives: qtbase qtdeclarative qtsvg qtwayland icu  # The frame of a window on GNOME needs qtsvg.
+          cache: true
+      - uses: taiki-e/install-action@22bcfa50df7492e061fabef284e558f934ac863e  # v2.91.9
+        with:
+          tool: cargo-about
+      # To build, then what Qt's plug-in for X11 needs, then what try-package.sh looks with.
+      - run: >-
+          sudo apt-get update -qq && sudo apt-get install -y -qq patchelf libgl1-mesa-dev libegl1 libfontconfig1
+          libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0 libxcb-util1 libxkbcommon-x11-0
+          xvfb weston imagemagick desktop-file-utils adb >/dev/null
+      - run: scripts/package.sh
+      - run: scripts/try-package.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: package
+          path: |
+            dist/*.tar.gz
+            dist/*.sha256
+          compression-level: 0
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        if: always()
+        with:
+          name: first-start
+          path: dist/first-start.png
+          if-no-files-found: ignore
+          retention-days: 7
+
+  everywhere:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: package
+          path: dist
+      - run: scripts/try-everywhere.sh
+
+  release:
+    # Not when whole.yml has called this one.
+    if: github.ref_type == 'tag' && github.workflow == 'Package'
+    needs: [package, everywhere]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: package
+          path: dist
+      - name: Prepare a release, which nobody sees yet
+        # What the changelog says about this version is what the release says.
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          [[ -e dist/tactotum-$version-linux-x86_64.tar.gz ]] || { echo "The version in Cargo.toml is another one."; exit 1; }
+          awk -v version="$version" '/^## / { here = ($2 == version); next } here' CHANGELOG.md > notes.md
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Tactotum $version" --notes-file notes.md dist/*
+        env:
+          GH_TOKEN: ${{ github.token }}

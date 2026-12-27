@@ -1,0 +1,16 @@
+Tactotum does things on your Android phone while you are away. You say what and when in plain English.
+
+    ./install.sh
+
+puts it into ~/.local for you alone, without a password, and says what else is needed: "adb", which your
+distribution has, and a model that decides about the steps.
+
+    tactotum doctor        looks whether everything is there, and says what to do
+    tactotum uninstall     removes all of it again
+
+To have a look without installing anything: bin/tactotum-window
+
+For a newer version, run its install.sh. Your tasks stay.
+
+Licences are in lib/tactotum/licences.
+https://github.com/break-everything-dev/tactotum

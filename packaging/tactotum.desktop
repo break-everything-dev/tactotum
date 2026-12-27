@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Tactotum
+GenericName=Tasks on your phone
+Comment=Does things on your Android phone while you are away
+Exec=tactotum-window
+Icon=tactotum
+Terminal=false
+Categories=Utility;
+Keywords=Android;phone;schedule;automation;tasks;
+StartupNotify=true
+StartupWMClass=tactotum
