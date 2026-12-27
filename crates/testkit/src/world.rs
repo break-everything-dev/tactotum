@@ -189,6 +189,9 @@ impl World {
         let dress = self.dress.get(&empty.screen.package).copied().unwrap_or_default();
         self.shown = page.draw(dress, self.scrolled, generation);
         self.shown.screen.blank = self.is_blank && self.popup.is_none();
+        if self.trouble.mute_tabs {
+            self.shown.screen.nodes.iter_mut().for_each(|node| node.selected = false);
+        }
         if !self.trouble.locked {
             self.shown.screen.task = self.front.map_or(HOME, |index| self.apps[index].package()).to_owned();
         }
@@ -225,6 +228,9 @@ impl World {
         let touches = !matches!(gesture, Gesture::Open { .. } | Gesture::Press(_));
         if self.starts.is_some() && touches {
             return Err(PhoneError::Other("the phone does not let us touch the screen".into()));
+        }
+        if self.trouble.lose_at.take_if(|at| *at <= self.gestures).is_some() {
+            return Ok(());
         }
         self.gesture(gesture, now)?;
         self.changed = now;

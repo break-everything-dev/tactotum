@@ -9,6 +9,8 @@ pub struct Trouble {
     pub crash_after: Option<u32>,
     /// At this gesture, what was to be touched is gone and the screen has been built anew.
     pub vanish_at: Option<u32>,
+    /// This gesture gets lost: the app is busy and does not notice it.
+    pub lose_at: Option<u32>,
     /// At this gesture, somebody touches the glass.
     pub taken_over_at: Option<u32>,
     /// Every new page takes so many milliseconds to load.
@@ -19,6 +21,8 @@ pub struct Trouble {
     pub blank_millis: u64,
     /// In a hundred breaks of the game, so many are filled with an advertisement.
     pub adverts: u32,
+    /// Tabs do not say which of them is open. It can only be seen by its colour.
+    pub mute_tabs: bool,
     /// The key "back" does nothing, as in many games.
     pub dead_back: bool,
     /// The lock screen is in front.

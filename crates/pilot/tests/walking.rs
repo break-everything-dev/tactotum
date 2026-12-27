@@ -556,3 +556,29 @@ async fn other_instructions_need_another_route() {
     assert!(matches!(report.outcome, Outcome::Failed(_)));
     assert_eq!(what(&report), [""; 0]);
 }
+
+/// What comes next can be seen already, but how a switch stands can be seen as well.
+#[tokio::test(start_paused = true)]
+async fn a_tap_on_a_switch_that_got_lost_is_done_again() {
+    const BOTH: &str = "Switch the ceiling lamp and the reading lamp in the living room on.";
+    let answers = || {
+        script([
+            json!([{ "act": "open", "app": "Lumen" }]),
+            json!([{ "act": "tap", "on": "Living room" }]),
+            json!([{ "act": "tap", "on": "Ceiling lamp" }]),
+            json!([{ "act": "tap", "on": "Reading lamp" }]),
+            json!([{ "act": "done", "say": "Both lamps are on." }]),
+        ])
+    };
+    let first = FakePhone::default();
+    let route = learned(&fly(&first, job(BOTH), &models(&answers())).await);
+    let wanted = first.facts("com.example.lumen");
+    for lose_at in [3, 4] {
+        let phone = FakePhone::default();
+        phone.trouble(Trouble { lose_at: Some(lose_at), ..Trouble::default() });
+        let job = Job { route: Some(route.clone()), ..job(BOTH) };
+        let report = fly(&phone, job, &Models::default()).await;
+        assert_eq!(phone.facts("com.example.lumen"), wanted, "gesture {lose_at}: {:?}", what(&report));
+        is_done(&report);
+    }
+}

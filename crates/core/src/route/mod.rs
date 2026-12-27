@@ -137,6 +137,8 @@ pub struct Looks {
     /// Whether it was switched on, if it can be, before it was touched. A switch that is already where it should
     /// be is left alone.
     pub checked: Option<bool>,
+    /// It was the chosen one among several already, such as the open tab, before it was touched.
+    pub selected: bool,
     /// The names of the boxes that it lies in, the innermost first.
     pub within: Vec<String>,
     /// What can be read near it, the nearest first.

@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 
 use tactotum_core::{
     gesture::Key,
+    phone::App,
     route::{Route, RouteDeed, RouteStep, VERSION, landmarks},
     run::Outcome,
     screen::{Screen, tree::Tree},
@@ -32,6 +33,8 @@ pub struct Walked<'a> {
     pub anew: &'a BTreeSet<String>,
     /// Nobody had to help.
     pub alone: bool,
+    /// What is installed, with the names that people know.
+    pub apps: &'a [App],
 }
 
 /// What to do with the route after a run.
@@ -46,6 +49,7 @@ pub fn news(flight: &Flight<'_>, outcome: &Outcome) -> RouteNews {
                 spared: &flight.spared,
                 anew: &flight.anew,
                 alone: flight.walked_alone,
+                apps: flight.apps.as_deref().unwrap_or_default(),
             };
             let Some(mut route) = learn(&walked, say) else {
                 // The old one would do the same.
@@ -102,7 +106,7 @@ pub fn learn(walked: &Walked<'_>, say: &str) -> Option<Route> {
         }
     }
     spared(&mut steps, next_known..old_steps.len());
-    begin_with_an_app(&mut steps, &deeds);
+    begin_with_an_app(&mut steps, &deeds, walked.apps);
     if steps.is_empty() {
         return None;
     }
@@ -232,7 +236,7 @@ fn closes_something(deed: &Deed) -> bool {
 }
 
 /// A route always begins by opening its app, wherever the phone is. An icon on the home screen is not needed for that.
-fn begin_with_an_app(steps: &mut Vec<RouteStep>, deeds: &[&Deed]) {
+fn begin_with_an_app(steps: &mut Vec<RouteStep>, deeds: &[&Deed], apps: &[App]) {
     let open = |step: &RouteStep| matches!(step.deed, RouteDeed::Open { .. });
     let first_open = steps.iter().position(open);
     // What was done on the home screen before the app was opened leads nowhere.
@@ -254,7 +258,8 @@ fn begin_with_an_app(steps: &mut Vec<RouteStep>, deeds: &[&Deed]) {
     let Some(package) = app else { return };
     let from = steps.iter().position(|step| step.package == package).unwrap_or(steps.len());
     steps.drain(..from);
-    let deed = RouteDeed::Open { label: String::new(), package: package.clone() };
+    let label = apps.iter().find(|app| app.package == package).map(|app| app.label.clone());
+    let deed = RouteDeed::Open { label: label.unwrap_or_default(), package: package.clone() };
     steps.insert(0, RouteStep { deed, package, ..RouteStep::default() });
 }
 

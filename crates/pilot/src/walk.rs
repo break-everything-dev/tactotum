@@ -74,10 +74,13 @@ impl Flight<'_> {
         let step = &route.steps[at];
         let (gesture, deed, screen) = match &step.deed {
             RouteDeed::Nothing => return Ok(Taken::Next),
-            RouteDeed::Open { package, .. } => {
+            RouteDeed::Open { package, label } => {
                 let screen = self.look().await?;
                 let screen = self.without_shade(screen).await?;
-                (self.opening(package, &screen), step.deed.clone(), screen)
+                // An older route may not know what people call the app. Asking the phone takes time, so only then.
+                let label = if label.is_empty() { self.label(package).await? } else { label.clone() };
+                let deed = RouteDeed::Open { package: package.clone(), label };
+                (self.opening(package, &screen), deed, screen)
             }
             RouteDeed::Press(key) => {
                 let mut screen = self.after_the_last(route).await?;
@@ -111,7 +114,7 @@ impl Flight<'_> {
                     Reached::Here(screen, node) => {
                         // What it looks like today will be the better description tomorrow.
                         let mut now = Looks::of(&Tree::new(&screen), node).unwrap_or_else(|| looks.clone());
-                        now.checked = looks.checked;
+                        (now.checked, now.selected) = (looks.checked, looks.selected);
                         let (gesture, deed) = touch(&step.deed, Target::Node(node), now);
                         (gesture, deed, screen)
                     }
@@ -222,7 +225,7 @@ impl Flight<'_> {
     /// All steps are done. Does the screen show what it should?
     async fn arrive_at(&mut self, route: &Route, alone: bool) -> Going<Outcome> {
         let mut since = Instant::now();
-        let (mut twice, mut aside) = (false, 0);
+        let (mut twice, mut aside, mut repeated) = (false, 0, false);
         loop {
             let screen = self.look().await?;
             self.check(&screen)?;
@@ -259,6 +262,11 @@ impl Flight<'_> {
                 STILL * 2
             };
             if !there && waited >= patience {
+                // The last tap may have got lost, like any other.
+                if !std::mem::replace(&mut repeated, true) && self.repeat_the_last(route, &screen).await? {
+                    since = Instant::now();
+                    continue;
+                }
                 if self.models.decide.is_none() {
                     return Err(Outcome::Failed(
                         "I have done everything as last time, but the screen does not look as it did then."

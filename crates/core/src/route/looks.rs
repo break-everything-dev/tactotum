@@ -60,6 +60,7 @@ impl Looks {
             class: node.class.clone(),
             seen_as: String::new(),
             checked: node.checkable.then_some(node.checked),
+            selected: node.selected,
             within: within.take(WITHIN).map(|around| around.name.clone()).collect(),
             near,
             place: Place::of(node.bounds.centre(), tree.screen()),

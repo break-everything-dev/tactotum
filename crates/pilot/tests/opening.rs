@@ -261,3 +261,83 @@ async fn the_window_from_before_is_not_the_app_that_was_opened() {
         }
     }
 }
+
+const RAIN: &str = "Play the playlist Rainy day in Tonic";
+
+/// The first time, the app came up with another tab than the one that is needed.
+async fn rain_route() -> Route {
+    let phone = FakePhone::default();
+    let model = script([open("Tonic"), tap("\"Home\""), done("Home is open."), done("Home is open.")]);
+    is_done(&fly(&phone, job("Open the tab Home in Tonic"), &models(&model)).await);
+    let playing = done("Rainy day is playing.");
+    let model = script([open("Tonic"), tap("\"Library\""), tap("Rainy day"), tap("\"Play\""), playing]);
+    let report = fly(&phone, job(RAIN), &models(&model)).await;
+    is_done(&report);
+    let route = learned(&report);
+    assert_eq!(route.in_words()[1], "Tap “Library”");
+    route
+}
+
+fn is_playing(phone: &FakePhone) {
+    assert_eq!(phone.facts("com.example.tonic"), json!({ "playlist": "Rainy day", "playing": true }));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_tab_that_is_open_already_is_not_opened_again() {
+    let route = rain_route().await;
+    for unattended in [true, false] {
+        let phone = FakePhone::default();
+        let began = tokio::time::Instant::now();
+        let report = walk(&phone, RAIN, &route, unattended).await;
+        is_done(&report);
+        is_playing(&phone);
+        assert_eq!(what(&report), ["Opened Tonic", "Tapped “Rainy day”", "Tapped “Play”"]);
+        assert!(began.elapsed() < Duration::from_secs(3), "it took {:?}", began.elapsed());
+        assert_eq!(learned(&report).in_words(), route.in_words(), "tomorrow it may be needed again");
+    }
+}
+
+/// Then the tap changes nothing, but there is nothing to wait for either.
+#[tokio::test(start_paused = true)]
+async fn if_no_tab_says_that_it_is_open_the_way_goes_on_all_the_same() {
+    let route = rain_route().await;
+    let phone = FakePhone::default();
+    phone.trouble(Trouble { mute_tabs: true, ..Trouble::default() });
+    let began = tokio::time::Instant::now();
+    let report = walk(&phone, RAIN, &route, true).await;
+    is_done(&report);
+    is_playing(&phone);
+    assert_eq!(what(&report), ["Opened Tonic", "Tapped “Library”", "Tapped “Rainy day”", "Tapped “Play”"]);
+    assert!(began.elapsed() < Duration::from_secs(5), "it took {:?}", began.elapsed());
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_open_tab_that_shows_another_page_leads_back_to_its_first() {
+    let route = rain_route().await;
+    let phone = FakePhone::default();
+    let model = script([open("Tonic"), tap("Rainy day"), done("It is open."), done("It is open.")]);
+    is_done(&fly(&phone, job("Open the playlist Rainy day in Tonic"), &models(&model)).await);
+    let report = walk(&phone, RAIN, &route, false).await;
+    is_done(&report);
+    is_playing(&phone);
+    assert!(what(&report).contains(&"Tapped “Library”".to_owned()), "{:?}", what(&report));
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_app_goes_by_its_name_even_if_its_icon_was_touched() {
+    let phone = FakePhone::default();
+    let model =
+        script([tap("Settings"), tap("Display"), tap("Dark theme"), done("The dark theme is on now.")]);
+    let report = fly(&phone, job(DARK), &models(&model)).await;
+    is_done(&report);
+    let route = learned(&report);
+    assert_eq!(route.in_words()[0], "Open Settings");
+    // One from the time before this was so.
+    let mut old = route.clone();
+    old.steps[0].deed =
+        tactotum_core::route::RouteDeed::Open { package: SETTINGS.into(), label: String::new() };
+    let report = walk(&FakePhone::default(), DARK, &old, true).await;
+    is_done(&report);
+    assert_eq!(what(&report)[0], "Opened Settings");
+    assert_eq!(learned(&report).in_words(), route.in_words());
+}

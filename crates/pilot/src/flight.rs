@@ -32,7 +32,7 @@ pub struct Flight<'a> {
     /// For so long the run has waited for its owner. That does not count.
     pub waited_for_owner: Duration,
     /// Filled in when somebody asks for it.
-    apps: Option<Arc<[App]>>,
+    pub apps: Option<Arc<[App]>>,
     pub steps: Vec<Step>,
     /// A step that has been done, and whose end is not in sight yet.
     pub open_step: Option<(Step, Instant)>,

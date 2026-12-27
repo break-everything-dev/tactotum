@@ -26,6 +26,8 @@ pub struct Tonic {
     chosen: Option<usize>,
     playing: bool,
     open: bool,
+    /// The first tab is open. The app comes back with it, even if it is opened afresh.
+    home: bool,
     profile: bool,
 }
 
@@ -59,6 +61,10 @@ impl App for Tonic {
             page.text("song", "Song 1 of the list");
             page.button("play", if self.playing { "Pause" } else { "Play" });
             page.buttons(&[("previous", "Previous"), ("next", "Next")]);
+        } else if self.home {
+            page.bar("Home", false).action("search", "Search");
+            page.heading("Good evening");
+            page.text("empty", "What you have heard lately will be here.");
         } else {
             page.bar("Library", false).action("search", "Search");
             page.heading("Playlists");
@@ -66,7 +72,8 @@ impl App for Tonic {
                 page.row(&format!("playlist:{name}"), name, songs);
             }
         }
-        page.tab("home", "Home", false).tab("library", "Library", true).tab("profile", "Profile", false);
+        page.tab("home", "Home", self.home);
+        page.tab("library", "Library", !self.home).tab("profile", "Profile", false);
         page
     }
 
@@ -74,8 +81,12 @@ impl App for Tonic {
         match touch {
             Touch::Tap("play") => self.playing = !self.playing,
             Touch::Tap("profile") => self.profile = true,
-            Touch::Tap("back" | "library") => {
+            Touch::Tap("back") => {
                 self.back();
+            }
+            Touch::Tap(tab @ ("home" | "library")) => {
+                self.open = false;
+                self.home = tab == "home";
             }
             Touch::Tap(key) => {
                 if let Some(name) = key.strip_prefix("playlist:") {

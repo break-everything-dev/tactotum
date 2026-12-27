@@ -84,6 +84,9 @@ impl Flight<'_> {
                         if looks.checked.is_some() && now.is_some() && now != looks.checked && !toggles {
                             return Ok(Reached::Already);
                         }
+                        if is_open_already(route, at, looks, &tree, found.node) {
+                            return Ok(Reached::Already);
+                        }
                         return Ok(Reached::Here(screen.clone(), found.node));
                     }
                     seen = place;
@@ -208,8 +211,13 @@ impl Flight<'_> {
         let then = last.known.and_then(|known| route.steps.get(known)).map(|step| step.then.as_slice());
         match then {
             Some(then) if !then.is_empty() => {
+                let is_there = landmarks::are_here(then, tree);
+                // What it leads to may have been there before, and then there is nothing to wait for. How a switch
+                // stands can be seen, so there it would be a tap that got lost.
+                let is_switch = target(&last.what).is_none_or(|looks| looks.checked.is_some());
+                let was_there = !changed && is_there && !is_switch && waited >= STILL * 2;
                 // It may not look the way that it did, but it does not look as it did before either.
-                changed && (landmarks::are_here(then, tree) || waited >= Duration::from_millis(500))
+                changed && (is_there || waited >= Duration::from_millis(500)) || was_there
             }
             _ => changed || waited >= STILL,
         }
@@ -302,6 +310,23 @@ impl Flight<'_> {
         let done = self.act(screen, route_act(Gesture::Tap(Target::Node(found.node)), deed, known)).await?;
         Ok(done == Did::Yes)
     }
+}
+
+/// The step opens a tab, and it is open today: apps come back with the one that was open last. If the page behind it is
+/// another one than it was, the tab may still lead back to its first page, so it is touched then.
+fn is_open_already(route: &Route, at: usize, looks: &Looks, tree: &Tree<'_>, node: NodeId) -> bool {
+    let step = &route.steps[at];
+    let is_open = tree.node(node).is_some_and(|node| node.selected && !node.checkable);
+    if !is_open || looks.selected || !matches!(step.deed, RouteDeed::Tap(_)) {
+        return false;
+    }
+    let next = route.steps.get(at + 1).and_then(|next| target(&next.deed));
+    // A title may say the same as the line that led there, but it cannot be touched.
+    let next_is_here = || {
+        next.and_then(|looks| find(tree, looks))
+            .is_some_and(|found| tree.node(found.node).is_some_and(|node| node.touchable() || node.editable))
+    };
+    landmarks::are_here(&step.then, tree) || next_is_here()
 }
 
 /// What is known from earlier runs to come now and then, or what looks as if it could be closed.

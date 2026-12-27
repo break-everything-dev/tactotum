@@ -85,6 +85,7 @@ What may be different on another day:
 
 | What | What happens |
 |---|---|
+| The right tab is open already | it is left alone, if what comes next is there. If the app does not say which tab is open, it is touched, and after 2.4 seconds without a change the way goes on |
 | The app opens where it was left | it goes back to the front door of the app, and no further. If that does not lead there, the app is opened afresh |
 | The switch is on already, the page is open already | the step is left out |
 | A question about rating, an advertisement, a notice | it is closed. Only what says no is touched, never what agrees to something |

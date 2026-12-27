@@ -81,6 +81,7 @@ pub async fn learn(shown: &Demonstration, apps: &[App], models: &Models) -> Less
         spared: &nothing.0,
         anew: &nothing.1,
         alone: false,
+        apps,
     };
     // A way with a gap in it, or one that sends what stands there by chance, is none.
     let has_gap = kept.iter().any(|deed| deed.was_painted());
