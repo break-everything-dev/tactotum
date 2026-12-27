@@ -82,6 +82,7 @@ final class Lock {
                 return state.isCovered() ? NOT_REACHED : OPEN;
             }
             wanted = entry.kind;
+            Log.info("the lock screen wants a " + wanted + (entry.enter ? ", with" : ", without") + " a key to confirm");
             if (kind == null) {
                 return NO_CODE;
             }
@@ -157,6 +158,8 @@ final class Lock {
             if (!fingers.type(characters) && !fill(entry.node, characters)) {
                 return NOT_REACHED;
             }
+            // Not how many: that would tell something about the code.
+            Log.info("everything typed has arrived: " + (length(entry.node) == characters.length));
             // Some phones look at a PIN by themselves as soon as it is long enough. Then the key would press
             // something in the app behind.
             boolean byItself = entry.kind.equals(PIN) && !entry.enter;
@@ -187,6 +190,7 @@ final class Lock {
         if (!state.isCovered()) {
             return OPEN;
         }
+        Log.info("it stays locked, and the field is empty: " + (field == null || length(field) == 0));
         // The code still stands there, so nobody has looked at it.
         return emptySince[0] == 0 ? NOT_REACHED : WRONG_CODE;
     }

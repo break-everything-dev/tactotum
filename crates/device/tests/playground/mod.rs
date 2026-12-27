@@ -31,6 +31,12 @@ pub struct Playground {
 impl Playground {
     /// Opens our app at one of its screens. `ANDROID_SERIAL` says on which phone, if there are several.
     pub async fn at(screen: &str) -> Self {
+        // What the helper says about itself is worth having when something goes wrong. Only the first test sets it up.
+        let _ = tracing_subscriber::fmt()
+            .with_max_level(tracing::Level::DEBUG)
+            .with_ansi(false)
+            .with_test_writer()
+            .try_init();
         let phones = Phones::open().await.unwrap();
         let wanted = std::env::var("ANDROID_SERIAL").ok();
         let is_it =

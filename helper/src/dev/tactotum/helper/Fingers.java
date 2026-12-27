@@ -143,6 +143,8 @@ final class Fingers {
         touch(MotionEvent.ACTION_MOVE, down, SystemClock.uptimeMillis(), last.x, last.y, WAIT_FOR_RESULT);
         if (rests) {
             SystemClock.sleep(STILL_MILLIS);
+            // Older versions only notice the pause when the finger tells of itself once more.
+            touch(MotionEvent.ACTION_MOVE, down, SystemClock.uptimeMillis(), last.x, last.y, WAIT_FOR_RESULT);
         }
         touch(MotionEvent.ACTION_UP, down, SystemClock.uptimeMillis(), last.x, last.y, WAIT_FOR_FINISH);
         return true;

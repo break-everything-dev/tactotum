@@ -10,6 +10,7 @@ import android.content.Intent;
 import android.graphics.drawable.Icon;
 import android.os.Bundle;
 import android.os.IBinder;
+import android.os.SystemClock;
 import android.service.notification.StatusBarNotification;
 
 /**
@@ -23,6 +24,7 @@ final class Notices {
     private static final String CHANNEL = "tactotum";
     private static final String TAG = "tactotum";
     private static final int ID = 1;
+    private static final long PATIENCE_MILLIS = 3000;
 
     /** Somebody has tapped a button. */
     interface Listener {
@@ -93,13 +95,20 @@ final class Notices {
         manager.deleteNotificationChannel(CHANNEL);
     }
 
-    /** The notice is there. An owner may have switched off all notices of the shell. */
+    /**
+     * Whether the notice is there. Android puts it up a moment after it has said yes, or never, if the owner has
+     * switched off all notices of the shell.
+     */
     boolean isShown() {
-        for (StatusBarNotification notice : manager.getActiveNotifications()) {
-            if (TAG.equals(notice.getTag())) {
-                return true;
+        long end = SystemClock.uptimeMillis() + PATIENCE_MILLIS;
+        do {
+            for (StatusBarNotification notice : manager.getActiveNotifications()) {
+                if (TAG.equals(notice.getTag())) {
+                    return true;
+                }
             }
-        }
+            SystemClock.sleep(20);
+        } while (SystemClock.uptimeMillis() < end);
         return false;
     }
 }
