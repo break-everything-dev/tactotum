@@ -140,6 +140,7 @@ impl<'a> Flight<'a> {
             outcome => outcome,
         };
         let outcome = self.tidy_up(outcome).await;
+        let outcome = self.with_what_has_gone(outcome);
         self.close_step();
         self.keep_the_end(&outcome).await;
         self.remember(&outcome).await;

@@ -98,6 +98,23 @@ async fn whoever_listens_gets_the_message_out() {
     assert_eq!(phone.facts(CHATTER)["Robin"], json!(["See you at six"]));
 }
 
+/// Otherwise its owner starts it again, and Robin gets the message twice.
+#[tokio::test(start_paused = true)]
+async fn whoever_loses_the_way_after_sending_says_that_it_was_sent() {
+    let mut answers = new_conversation();
+    answers.extend([write("Write a message", "See you at six"), tap("\"Send\"")]);
+    answers.push(json!([{ "act": "give_up", "say": "I do not know how to go on." }]));
+    let phone = messenger();
+    let report = say(&phone, SIX, answers).await;
+    assert_eq!(phone.facts(CHATTER)["Robin"], json!(["See you at six"]), "{:?}", what(&report));
+    let Outcome::Failed(why) = &report.outcome else { panic!("{:?}", report.outcome) };
+    assert_eq!(
+        why,
+        "I do not know how to go on. Sent before that: “See you at six” in Chatter (New conversation). Look there \
+         before you start the task again."
+    );
+}
+
 #[tokio::test(start_paused = true)]
 async fn a_route_that_sends_nothing_does_not_say_that_it_has() {
     // It was learned on a day when nobody noticed.

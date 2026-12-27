@@ -67,7 +67,8 @@ pub async fn run(
         // Nobody touches the phone any more, not even to tidy up.
         Outcome::Stopped(_) => {
             let left = tokio::time::timeout(SAYING, flight.where_ours_is_left()).await;
-            left.ok().flatten().map_or(outcome.clone(), |left| drafts::with(outcome, &left))
+            let outcome = left.ok().flatten().map_or(outcome.clone(), |left| drafts::with(outcome, &left));
+            flight.with_what_has_gone(outcome)
         }
         outcome => outcome,
     };

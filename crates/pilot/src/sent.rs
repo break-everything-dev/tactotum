@@ -12,7 +12,7 @@ use tactotum_core::{
 
 use crate::{
     asking::{quoted_texts, wants_it_unsent},
-    drafts::Whose,
+    drafts::{Whose, with},
     flight::Flight,
     trace::Deed,
 };
@@ -52,6 +52,26 @@ impl Flight<'_> {
         };
         !self.sent.is_empty()
             || !self.trace.iter().any(writes) && self.trace.iter().any(|deed| deed.sends && !only_opens(deed))
+    }
+
+    /// For a run that has not got to its end: what has gone out all the same. Whoever is not told starts the task again, and
+    /// somebody gets the message twice.
+    pub fn with_what_has_gone(&self, outcome: Outcome) -> Outcome {
+        if matches!(outcome, Outcome::Done(_) | Outcome::Skipped(_)) {
+            return outcome;
+        }
+        let has_gone = |at: &usize| self.trace.get(*at).is_some_and(|deed| deed.sends);
+        let gone: Vec<&str> = self
+            .sent
+            .iter()
+            .filter(|(_, at)| has_gone(at))
+            .map(|(what, _)| what.strip_prefix("Send ").unwrap_or(what))
+            .collect();
+        if gone.is_empty() {
+            return outcome;
+        }
+        let gone = gone.join(" and ");
+        with(outcome, &format!("Sent before that: {gone}. Look there before you start the task again."))
     }
 
     /// Whoever wants something to be sent must never hear that it is done if nothing has gone out, whatever a model says
