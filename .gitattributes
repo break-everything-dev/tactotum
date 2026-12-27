@@ -4,3 +4,4 @@
 *.ttf binary
 *.jar binary
 *.mp4 binary
+crates/device/assets/scrcpy/scrcpy-server binary

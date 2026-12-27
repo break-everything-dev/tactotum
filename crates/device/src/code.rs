@@ -2,6 +2,7 @@
 
 use std::fmt;
 
+use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
 /// What unlocks a phone. Wipes itself when it is dropped and does not show what it holds.
@@ -12,7 +13,8 @@ pub struct Code {
 }
 
 /// Which kind of code it is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Kind {
     /// Digits.
     Pin,

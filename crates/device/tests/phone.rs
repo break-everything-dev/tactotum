@@ -1,0 +1,222 @@
+//! Does real things on a real Android, with our own app. `scripts/check-phone.sh` prepares everything and runs this.
+//! One test at a time: there is only one screen.
+#![allow(missing_docs, clippy::unwrap_used, clippy::expect_used, clippy::print_stdout, dead_code)]
+
+mod playground;
+
+use std::time::{Duration, Instant};
+
+use playground::{APP, Playground, find, target};
+use tactotum_core::{
+    gesture::{Direction, Gesture, Key, Target},
+    ports::{Phone as _, PhoneError, Settled},
+    screen::Point,
+};
+use tactotum_device::Work;
+
+const QUIET: Duration = Duration::from_millis(300);
+const LONG: Duration = Duration::from_secs(20);
+
+fn write(target: Option<Target>, text: &str, replace: bool) -> Gesture {
+    Gesture::Write { target, text: text.into(), replace }
+}
+
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn a_finger_lands_on_the_thing_and_not_on_what_lies_in_its_middle() {
+    let phone = Playground::at("list").await;
+    let screen = phone.look().await;
+    // The box in the middle of the row is a thing of its own.
+    let row = find(&screen, "Row 3").1.parent.unwrap();
+    phone.act(&screen, Gesture::Tap(Target::Node(row))).await.unwrap();
+    let screen = phone.says("Tapped Row 3").await;
+    phone.tap(&screen, "Mark Row 2").await.unwrap();
+    let screen = phone.says("Marked Row 2").await;
+    assert!(find(&screen, "Mark Row 2").1.checked);
+    phone.act(&screen, Gesture::Hold(target(&screen, "Row 4"))).await.unwrap();
+    phone.says("Held Row 4").await;
+}
+
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn a_list_moves_and_what_has_moved_away_is_not_touched() {
+    let phone = Playground::at("list").await;
+    let first = phone.look().await;
+    let down = Gesture::Scroll { target: None, direction: Direction::Down };
+    phone.act(&first, down).await.unwrap();
+    let moved =
+        phone.until("a later row", |screen| screen.nodes.iter().all(|node| node.text != "Row 1")).await;
+    assert_eq!(moved.generation, first.generation, "the windows are the same");
+    let error = phone.tap(&first, "Row 1").await.unwrap_err();
+    assert_eq!(error, PhoneError::Gone);
+
+    // What is still there is found in its new place.
+    let still = moved
+        .nodes
+        .iter()
+        .find(|node| node.text.starts_with("Row") && first.nodes.iter().any(|old| old.text == node.text));
+    if let Some(still) = still {
+        phone.tap(&first, &still.text).await.unwrap();
+        phone.says(&format!("Tapped {}", still.text)).await;
+    }
+    let moved = phone.look().await;
+    // The title is called "list" as well. It cannot be moved, but it is clear what is meant.
+    phone
+        .act(&moved, Gesture::Scroll { target: Some(target(&moved, "list")), direction: Direction::Up })
+        .await
+        .unwrap();
+    phone.until("the first row", |screen| screen.nodes.iter().any(|node| node.text == "Row 1")).await;
+}
+
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn a_dialogue_that_comes_by_itself_is_not_tapped_by_accident() {
+    let phone = Playground::at("popup").await;
+    let screen = phone.look().await;
+    phone.tap(&screen, "In two seconds").await.unwrap();
+    let before = phone.look().await;
+    let place = find(&before, "Harmless 2").1.bounds.centre();
+    let after =
+        phone.until("the dialogue", |screen| screen.nodes.iter().any(|node| node.text == "Surprise")).await;
+    assert!(after.generation > before.generation);
+    for late in [Target::Point(place), target(&before, "Harmless 2")] {
+        assert_eq!(phone.act(&before, Gesture::Tap(late)).await, Err(PhoneError::ScreenChanged));
+    }
+    assert_eq!(phone.act(&before, Gesture::Press(Key::Back)).await, Err(PhoneError::ScreenChanged));
+    phone.tap(&after, "button1").await.unwrap();
+    phone.says("Agreed").await;
+}
+
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn texts_in_any_script_arrive_and_the_clipboard_is_given_back() {
+    let phone = Playground::at("form").await;
+    let screen = phone.look().await;
+    let text = "Grüße, 你好, שלום 🎈";
+    phone.act(&screen, write(Some(target(&screen, "note")), text, true)).await.unwrap();
+    let screen = phone.until("the note", |screen| screen.nodes.iter().any(|node| node.text == text)).await;
+    phone.act(&screen, write(Some(target(&screen, "note")), " and more", false)).await.unwrap();
+    let whole = format!("{text} and more");
+    let screen = phone.until("more", |screen| screen.nodes.iter().any(|node| node.text == whole)).await;
+
+    // This one only takes what is pasted or typed.
+    phone.act(&screen, write(Some(target(&screen, "stubborn")), "né à 10 h", true)).await.unwrap();
+    let screen =
+        phone.until("the paste", |screen| screen.nodes.iter().any(|node| node.text == "né à 10 h")).await;
+
+    phone.act(&screen, write(Some(target(&screen, "search")), "teapots", true)).await.unwrap();
+    let screen =
+        phone.until("the word", |screen| screen.nodes.iter().any(|node| node.text == "teapots")).await;
+    phone.act(&screen, Gesture::Press(Key::Enter)).await.unwrap();
+    phone.says("Searched for teapots").await;
+}
+
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn a_password_is_never_told_even_when_the_app_shows_it() {
+    let phone = Playground::at("form").await;
+    let screen = phone.look().await;
+    assert!(find(&screen, "secret").1.password);
+    phone.act(&screen, write(Some(target(&screen, "secret")), "opensesame", true)).await.unwrap();
+    let screen = phone.look().await;
+    phone.tap(&screen, "Show password").await.unwrap();
+    phone.session.settle(QUIET, LONG).await.unwrap();
+    let screen = phone.look().await;
+    let secret = find(&screen, "secret").1;
+    assert!(secret.password && secret.text.is_empty(), "{secret:?}");
+    assert!(!format!("{screen:?}").contains("opensesame"));
+    phone.tap(&screen, "Check secret").await.unwrap();
+    phone.says("The secret has 10 characters").await;
+}
+
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn a_web_page_is_read_and_touched_like_everything_else() {
+    let phone = Playground::at("web").await;
+    let ready =
+        |screen: &tactotum_core::screen::Screen| screen.nodes.iter().any(|node| node.text == "Press here");
+    let screen = phone.until("the page", ready).await;
+    phone.tap(&screen, "Press here").await.unwrap();
+    let done = |screen: &tactotum_core::screen::Screen| {
+        screen.nodes.iter().any(|node| node.text == "Tapped in the page")
+    };
+    phone.until("the answer of the page", done).await;
+}
+
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn what_draws_itself_is_seen_in_a_picture_and_touched_by_place() {
+    let phone = Playground::at("canvas").await;
+    let screen = phone.look().await;
+    let picture = phone.session.picture(760).await.unwrap();
+    assert_eq!(picture.size.height.max(picture.size.width), 760);
+    assert_eq!(picture.screen, screen.size);
+    assert!(picture.bytes.starts_with(&[0xff, 0xd8]), "a JPEG");
+    let place = Point { x: screen.size.width / 2, y: screen.size.height / 3 };
+    phone.act(&screen, Gesture::Tap(Target::Point(place))).await.unwrap();
+    phone.says(&format!("Touched at {},{}", place.x, place.y)).await;
+}
+
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn something_that_never_stands_still_does_not_hold_us_up() {
+    let phone = Playground::at("moving").await;
+    let screen = phone.look().await;
+    phone.tap(&screen, "Steady").await.unwrap();
+    let begun = Instant::now();
+    let settled = phone.session.settle(QUIET, LONG).await.unwrap();
+    println!("settled on a ticking screen: {settled:?} after {:?}", begun.elapsed());
+    assert_eq!(settled, Settled::Quiet, "a clock is recognised as such");
+    phone.says("Tapped while it moved").await;
+}
+
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn an_app_is_opened_where_it_was_left() {
+    let phone = Playground::at("list").await;
+    let screen = phone.look().await;
+    phone.tap(&screen, "Mark Row 1").await.unwrap();
+    let screen = phone.says("Marked Row 1").await;
+    phone.act(&screen, Gesture::Press(Key::Home)).await.unwrap();
+    let screen = phone.until("the home screen", |screen| screen.package != APP).await;
+    phone.act(&screen, Gesture::Open { package: APP.into() }).await.unwrap();
+    phone.session.settle(QUIET, LONG).await.unwrap();
+    let screen = phone.look().await;
+    assert_eq!(screen.package, APP, "settling waits until the app is there");
+    phone.says("Marked Row 1").await;
+    let missing = Gesture::Open { package: "com.example.missing".into() };
+    let error = phone.act(&screen, missing).await.unwrap_err();
+    assert_eq!(error, PhoneError::NoSuchApp("com.example.missing".into()));
+}
+
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn an_app_that_is_out_of_bounds_is_neither_opened_nor_touched() {
+    let phone = Playground::at("shop").await;
+    let screen = phone.look().await;
+    let work = Work { out_of_bounds: vec![APP.into()], ..Work::default() };
+    let work = phone.session.begin(work).await.unwrap();
+    let refused = Err(PhoneError::OutOfBounds(APP.into()));
+    // The guard of this test has let it through. The helper looks once more.
+    assert_eq!(phone.tap(&screen, "pay").await, refused);
+    assert_eq!(phone.act(&screen, Gesture::Open { package: APP.into() }).await, refused);
+    assert_eq!(phone.act(&screen, Gesture::Press(Key::Back)).await, refused);
+    let screen = phone.look().await;
+    assert_eq!(find(&screen, "status").1.text, "Nothing yet");
+    phone.act(&screen, Gesture::Press(Key::Home)).await.unwrap();
+    phone.until("the way out", |screen| screen.package != APP).await;
+    work.end().await;
+}
+
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn apps_tell_their_names_and_what_they_have_to_do_with_money() {
+    let phone = Playground::at("").await;
+    let apps = phone.session.apps().await.unwrap();
+    let ours = apps.iter().find(|app| app.package == APP).unwrap();
+    assert_eq!(ours.label, "Playground");
+    assert!(ours.money.opens_payment_links && !ours.money.pays_by_nfc);
+    let others = apps.iter().filter(|app| app.package != APP);
+    assert!(others.clone().count() > 2);
+    assert!(others.clone().all(|app| !app.label.is_empty()));
+}

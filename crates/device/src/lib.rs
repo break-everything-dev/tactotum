@@ -9,7 +9,7 @@
 //!
 //! let phones = Phones::open().await?;
 //! let id = phones.list()[0].id.clone();
-//! let session = phones.session(&id).await?;
+//! let session = phones.session(&id)?;
 //! session.unlock(Some(&Code::pin("1234")?)).await?;
 //! let work = session.begin(Work::default()).await?; // From here on, a finger on the glass stops it.
 //! let film = session.film("evening-lights.mp4".as_ref(), false).await?;
@@ -21,13 +21,13 @@
 //! # }
 //! ```
 
-#![allow(clippy::unused_async, clippy::unused_async_trait_impl, clippy::unused_self, dead_code)] // The signatures come first; what they do follows.
-
 mod code;
 mod filming;
+mod helper;
 mod image;
 mod notice;
 mod phones;
+mod scrcpy;
 mod session;
 mod showing;
 mod trouble;
@@ -36,7 +36,7 @@ mod work;
 
 pub use code::{BadCode, Code, Kind as CodeKind};
 pub use filming::{Filmed, Filming};
-pub use image::{Frame, FrameKind, Sound, Viewer};
+pub use image::{Frame, FrameKind, Viewer};
 pub use notice::{Answer, Notice, Posted};
 pub use phones::{Nearby, Phones};
 pub use session::{News, Session};

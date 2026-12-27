@@ -1,0 +1,59 @@
+# Does real things on real versions of Android. Kept apart from ci.yml, so that it only runs when it can tell something
+# new, and so that a push that follows does not cut it off.
+name: Phone
+on:
+  push:
+    branches: [main]
+    paths:
+      - helper/**
+      - crates/adb/**
+      - crates/film/**
+      - crates/device/**
+      - scripts/check-phone.sh
+      - scripts/emulator.sh
+      - .github/workflows/phone.yml
+  workflow_dispatch:
+concurrency:
+  group: phone
+  cancel-in-progress: false
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  helper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - run: "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
+      # Another version of the compiler may give another file.
+      - run: JAVA_HOME=$JAVA_HOME_21_X64 PATH=$JAVA_HOME_21_X64/bin:$PATH scripts/check.sh helper
+      - run: scripts/fetch-scrcpy.sh --check
+
+  phone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [29, 34, 36]  # Android 10, 14 and 16
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
+        with:
+          shared-key: phone
+          save-if: ${{ matrix.api == 34 }}
+      - name: Let the emulator use the processor
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - run: "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "build-tools;36.0.0"
+      - run: cargo test -p tactotum-device --locked --no-run
+      - run: scripts/emulator.sh ${{ matrix.api }}
+      - run: PATH=$ANDROID_HOME/platform-tools:$PATH scripts/check-phone.sh
+        timeout-minutes: 15
+      - if: failure()
+        run: $ANDROID_HOME/platform-tools/adb logcat -d | grep -E "tactotum|AndroidRuntime|ANR|FATAL" | tail -200

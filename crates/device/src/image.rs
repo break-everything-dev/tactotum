@@ -1,8 +1,22 @@
 //! The moving image of the screen, for the film and for anybody who watches.
 
-use std::sync::Arc;
+mod live;
 
+use std::sync::{
+    Arc, Weak,
+    atomic::{AtomicUsize, Ordering},
+};
+
+use tactotum_adb::Device;
 use tactotum_core::screen::Size;
+use tokio::sync::Mutex;
+
+use crate::{
+    Session, Trouble,
+    scrcpy::{Orders, Scrcpy, Want},
+};
+use live::Live;
+pub use live::Viewer;
 
 /// How a frame is packed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -40,23 +54,87 @@ impl std::fmt::Debug for Frame {
     }
 }
 
-/// A piece of the phone's sound: AAC, by the same clock as the frames.
-#[derive(Debug, Clone)]
-pub struct Sound {
-    /// The phone's clock in microseconds.
-    pub micros: u64,
-    /// The packed sound.
-    pub bytes: Arc<[u8]>,
+/// Everything that makes pictures of one phone.
+#[derive(Debug)]
+pub(crate) struct Studio {
+    device: Device,
+    live: Mutex<Weak<Live>>,
+    dark: Mutex<Option<(Scrcpy, Orders)>>,
+    curtains: Arc<AtomicUsize>,
 }
 
-/// Somebody who watches the screen. Any number of them share one stream from the phone, which ends with the last.
+/// Nobody sees anything until this is dropped.
 #[derive(Debug)]
-pub struct Viewer {}
+pub(crate) struct Curtain {
+    curtains: Arc<AtomicUsize>,
+    live: Option<Arc<Live>>,
+}
 
-impl Viewer {
-    /// Waits for the next frame. The first one can always be shown alone. Whoever is too slow misses frames,
-    /// and goes on with one that can be shown alone. `None` when the phone is gone.
-    pub async fn next(&mut self) -> Option<Frame> {
-        None
+impl Drop for Curtain {
+    fn drop(&mut self) {
+        self.curtains.fetch_sub(1, Ordering::SeqCst);
+        if let Some(live) = &self.live {
+            live.begin_anew();
+        }
+    }
+}
+
+impl Studio {
+    pub(crate) fn new(device: Device) -> Arc<Self> {
+        Arc::new(Self { device, live: Mutex::default(), dark: Mutex::default(), curtains: Arc::default() })
+    }
+
+    /// Watches the screen, beginning with what is on it now.
+    pub(crate) async fn view(&self, session: &Arc<Session>, longest: u32) -> Result<Viewer, Trouble> {
+        self.live(session, longest).await.map(|(live, _)| live.join())
+    }
+
+    /// Watches the screen from now on. What was on it a moment ago is not shown any more.
+    pub(crate) async fn view_from_now(
+        &self,
+        session: &Arc<Session>,
+        longest: u32,
+    ) -> Result<Viewer, Trouble> {
+        let (live, is_new) = self.live(session, longest).await?;
+        Ok(if is_new { live.join() } else { live.join_from_now() })
+    }
+
+    /// The stream that everybody shares, and whether it has only just begun.
+    async fn live(&self, session: &Arc<Session>, longest: u32) -> Result<(Arc<Live>, bool), Trouble> {
+        let mut place = self.live.lock().await;
+        if let Some(live) = place.upgrade().filter(|live| live.is_running()) {
+            return Ok((live, false));
+        }
+        let live = Live::start(&self.device, session, longest, Arc::clone(&self.curtains)).await?;
+        *place = Arc::downgrade(&live);
+        Ok((live, true))
+    }
+
+    /// Hides the screen from everybody who watches or films.
+    pub(crate) async fn curtain(&self) -> Curtain {
+        self.curtains.fetch_add(1, Ordering::SeqCst);
+        Curtain { curtains: Arc::clone(&self.curtains), live: self.live.lock().await.upgrade() }
+    }
+
+    /// Turns the phone's own panel off or on. It also comes on again when the connection is lost.
+    pub(crate) async fn dark(&self, dark: bool) -> Result<(), Trouble> {
+        let mut place = self.dark.lock().await;
+        if !dark {
+            if let Some((_, mut orders)) = place.take() {
+                orders.light(true).await.map_err(|error| Trouble::Other(error.to_string()))?;
+            }
+            return Ok(());
+        }
+        if place.is_none() {
+            let trouble =
+                |why: String| Trouble::Other(format!("the phone's panel cannot be kept dark: {why}"));
+            let mut scrcpy = Scrcpy::start(&self.device, Want::Orders)
+                .await
+                .map_err(|error| trouble(error.to_string()))?;
+            let mut orders = scrcpy.orders().ok_or_else(|| trouble("no connection".into()))?;
+            orders.light(false).await.map_err(|error| trouble(error.to_string()))?;
+            *place = Some((scrcpy, orders));
+        }
+        Ok(())
     }
 }

@@ -1,0 +1,142 @@
+//! What the tests on a real Android have in common. They use our own app, see `helper/testapp`.
+
+use std::{sync::Arc, time::Duration};
+
+use tactotum_adb::{Device, Server};
+use tactotum_core::{
+    gesture::{Gesture, Target},
+    guard::Guard,
+    ports::{Phone as _, PhoneError},
+    screen::{Node, NodeId, Point, Screen},
+    settings::Settings,
+    task::Allowed,
+};
+use tactotum_device::{Phones, Session};
+
+pub const APP: &str = "dev.tactotum.testapp";
+
+/// An emulator without help from the processor is twenty times slower than a phone.
+const PATIENCE: Duration = Duration::from_secs(40);
+
+pub struct Playground {
+    /// Keeps the list up to date for as long as it is there.
+    _phones: Phones,
+    pub session: Arc<Session>,
+    pub adb: Device,
+}
+
+impl Playground {
+    /// Opens our app at one of its screens. `ANDROID_SERIAL` says on which phone, if there are several.
+    pub async fn at(screen: &str) -> Self {
+        let phones = Phones::open().await.unwrap();
+        let wanted = std::env::var("ANDROID_SERIAL").ok();
+        let ready = phones
+            .list()
+            .into_iter()
+            .find(|phone| wanted.as_ref().is_none_or(|wanted| *wanted == phone.id.0));
+        let id = ready.expect("no phone to test with").id;
+        let adb = Server::open().await.unwrap().device(&id.0);
+        let session = phones.session(&id).unwrap();
+        let playground = Self { _phones: phones, session, adb };
+        if !screen.is_empty() {
+            playground.open(screen).await;
+        }
+        playground
+    }
+
+    pub async fn shell(&self, command: &str) -> String {
+        self.adb.shell(command).await.unwrap().text()
+    }
+
+    pub async fn open(&self, screen: &str) {
+        self.shell("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard").await;
+        // 0x1000_8000: a new task, and nothing left of the one before.
+        self.shell(&format!("am start -W -f 0x10008000 -n {APP}/.MainActivity --es screen {screen}")).await;
+        self.until(&format!("the screen {screen}"), |screen| {
+            screen.package == APP && screen.nodes.iter().any(|node| node.text == "Nothing yet")
+        })
+        .await;
+    }
+
+    pub async fn look(&self) -> Screen {
+        self.session.look().await.unwrap()
+    }
+
+    /// Looks until something can be seen.
+    pub async fn until(&self, what: &str, seen: impl Fn(&Screen) -> bool) -> Screen {
+        let end = tokio::time::Instant::now() + PATIENCE;
+        loop {
+            let screen = self.look().await;
+            if seen(&screen) {
+                return screen;
+            }
+            assert!(tokio::time::Instant::now() < end, "{what} did not come: {}", show(&screen));
+            self.session.settle(Duration::from_millis(200), Duration::from_secs(2)).await.unwrap();
+        }
+    }
+
+    /// Waits until our app says something in its first line.
+    pub async fn says(&self, words: &str) -> Screen {
+        self.until(words, |screen| {
+            screen.nodes.iter().any(|node| node.name.ends_with(":id/status") && node.text == words)
+        })
+        .await
+    }
+
+    pub async fn act(&self, screen: &Screen, gesture: Gesture) -> Result<(), PhoneError> {
+        let guard = Guard::new(&[], &Settings::default());
+        let allowed = Allowed { send: true, delete: true, apps: Vec::new() };
+        self.session.act(&guard.clear(screen, gesture, &allowed).unwrap()).await
+    }
+
+    pub async fn tap(&self, screen: &Screen, text: &str) -> Result<(), PhoneError> {
+        self.act(screen, Gesture::Tap(target(screen, text))).await
+    }
+
+    /// Puts a finger on the glass, or takes it away. Only an emulator can do this.
+    pub fn finger(&self, at: Point, down: bool) {
+        let (x, y) = (at.x.to_string(), at.y.to_string());
+        let status = std::process::Command::new("adb")
+            .args([
+                "-s",
+                self.adb.serial(),
+                "emu",
+                "event",
+                "mouse",
+                &x,
+                &y,
+                "0",
+                if down { "1" } else { "0" },
+            ])
+            .stdout(std::process::Stdio::null())
+            .status();
+        assert!(status.unwrap().success());
+    }
+
+    pub async fn finger_tap(&self, at: Point) {
+        self.finger(at, true);
+        tokio::time::sleep(Duration::from_millis(60)).await; // As a person does it.
+        self.finger(at, false);
+    }
+}
+
+/// A screen in a few lines, for messages.
+fn show(screen: &Screen) -> String {
+    let words =
+        |node: &Node| [&node.name, &node.text, &node.description, &node.hint].map(String::as_str).join(" ");
+    let things: Vec<String> = screen.nodes.iter().map(|node| words(node).trim().to_owned()).collect();
+    format!("{} {:?} {:?}: {}", screen.package, screen.generation, screen.windows, things.join(" · "))
+}
+
+/// The thing with this text, description, hint or last part of its name.
+pub fn find<'a>(screen: &'a Screen, text: &str) -> (NodeId, &'a Node) {
+    let name = format!(":id/{text}");
+    let is_it = |node: &Node| {
+        node.text == text || node.description == text || node.hint == text || node.name.ends_with(&name)
+    };
+    screen.iter().find(|(_, node)| is_it(node)).unwrap_or_else(|| panic!("no “{text}” in {}", show(screen)))
+}
+
+pub fn target(screen: &Screen, text: &str) -> Target {
+    Target::Node(find(screen, text).0)
+}
