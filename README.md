@@ -24,8 +24,9 @@ Everything can be done in the window and on the command line.
   heart and does them without asking anybody, in about the time that the app itself needs. It remembers *the button “Play”*
   and never a place on the screen, so it finds its way after an update; if something is really different, the model takes
   over there and the way is learnt anew.
-  On an Android 14 in an emulator, setting the screen timeout, switching to the dark theme and saving a new contact took 6 to 12
-  seconds each once they were known, connecting and unlocking included.
+  On an Android 14 in an emulator, once the way was known, a finger that never hesitates for more than half a second was
+  hardly quicker: 6.1 seconds against 8.8 for setting the screen timeout, 4.6 against 6.3 for the dark theme, and 13.6 against 11.8
+  for a new contact, connecting and unlocking included.
 - **It reads the screen instead of looking at it.** Android can tell what is on the screen as a list. That takes about
   10 milliseconds, and a small model on your own computer is enough to understand it. Pictures are only used where the
   list says too little, such as in games and maps.
