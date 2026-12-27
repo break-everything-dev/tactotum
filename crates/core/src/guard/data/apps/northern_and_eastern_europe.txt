@@ -1,0 +1,250 @@
+# Apps that deal with money: Northern and Eastern Europe.
+#
+# Banks, payment, wallets, trading, crypto, loans, betting and tax. One package on each line; a star at the end
+# stands for anything. What follows # is for people. Most were looked up in the Play Store in December 2026, some
+# are only found elsewhere. An app that is missing here is still suspected by its name and by what it tells Android.
+
+# CY
+com.pocketoption.broker  # Pocket Option
+com.potradeweb  # Pocket Broker
+com.potradeweb.aitrading  # Pocket AI
+mtnft.momo.consumer  # MoMo
+
+# Croatia
+com.aircash.aircash  # Aircash
+com.tradeglobaleu  # Trade.com
+hr.erstebank.george  # George Croatia
+
+# Czechia
+com.sits.csas.ic  # Investments
+cz.airbank.android  # My Air
+cz.csas.app.multicash  # MCSign
+cz.csas.business24  # BUSINESS 24 Mobilní banka
+cz.csas.georgego  # George Česko
+cz.csas.georgego.business  # George Business Česko
+cz.csob.ceb  # ČSOB CEB Mobile
+cz.csob.phonepos  # ČSOB SoftPOS klíč
+cz.csob.smart  # ČSOB Smart
+cz.csob.smartklic  # ČSOB Smart Key
+cz.csob.softpos  # ČSOB SoftPOS
+cz.fio.sb2  # Fio Smartbanking CZ
+cz.kb.mba.business  # Mobilní banka Business
+cz.kb.mba.skyline  # KB SKyline
+cz.kb.ndb  # KB+
+cz.kb.paatproduction  # KB Klíč
+cz.mbank  # mBank CZ
+cz.moneta.smartbanka  # Smart Banka
+eu.inmite.prj.kb.mobilbank  # Mobilni Banka
+hr.asseco.android.jimba.mUCI.cz  # Smart Banking
+pl.mbank.bmmobile  # mBank Giełda
+pl.mbank.mjunior  # mBank Junior
+pl.mbank.mtoken  # mBank Token
+sk.mbank  # mBank SK
+
+# Denmark
+app.lunar.kids  # Lunar Youth
+com.danskebank.danskeid  # Danske ID
+com.danskebank.districtmobile  # District Mobile
+com.danskebank.mobilebank3.dk  # Mobilbank DK
+com.danskebank.mobilebank3.uk  # Mobile Bank UK
+com.danskebank.mobilebanking  # Bliv kunde
+com.holvi.app  # Holvi
+com.lunarway.app  # Lunar
+com.travelunion  # myTU
+dk.danicapension  # Mobilpension
+dk.danskebank.mobilepay  # MobilePay
+
+# Finland
+com.vippsmobilepay.getpaid  # Get paid
+fi.danskebank.mobilepay  # MobilePay
+fi.nordea.mobilebank  # Nordea Mobile
+fi.op.android.opmobiili  # OP-mobile
+fi.op.android.ymob  # OP Business mobile
+fi.saastopankki  # Savings Bank Mobile
+fi.spankki  # S-mobiili
+money.atlantic  # Atlantic Money
+
+# Greece
+com.EurobankEFG  # Eurobank Mobile App
+com.kaizengaming.betano  # Betano
+com.mobileloft.alpha.droid  # myAlpha Mobile
+com.vivawallet.spoc.payapp  # viva.com Terminal
+cy.com.netinfo.netteller.boc  # Bank Of Cyprus
+gr.alpha.bizpay  # bizpay
+gr.alpha.bonusapp  # Bonus
+gr.alpha.corporatebanking  # Alpha Bank business
+gr.alpha.mbanking  # Alpha Bank mobile app
+gr.nbg.corporatemb  # NBG Business Mobile Banking
+gr.nbg.go4more  # Go For More
+gr.nbg.iauth  # NBG Authenticator
+gr.nbg.socialpay  # Next by NBG
+gr.winbank.mobile  # Piraeus Business app
+gr.winbank.mobile.redesign  # Piraeus app
+gr.winbank.yellow  # Yellow
+mbanking.NBG  # NBG Mobile Banking
+
+# Hungary
+com.aff.otpdirekt  # OTP SmartBank
+com.golightyear.mobile  # Lightyear
+hu.bb.mobilapp  # MBH Bank App
+hu.cardinal.cib.mobilapp  # CIB Business Online
+hu.cardinal.erste.mobilapp  # Erste Business MobilBank
+hu.cardinal.khb.electra24  # K&H Electra24
+hu.cardinal.mkb.mobilapp  # MBH Vállalati App
+hu.kh.smartbanking  # K&H számlanyitás
+hu.khb  # K&H mobilbank
+hu.mbhbank.banking  # MBH Számlanyitás App
+hu.mkb.szepkartya  # MBH SZÉP Kártya
+hu.otp.szepapp  # OTP SZÉP Card
+hu.otpbank.corporatemobile  # OTP Business
+hu.otpbank.mobile  # OTP Bank HU
+hu.otpbank.mobile.singlemarket  # OTP SingleMarket
+pegasus.project.ebh.mobile.android.bundle.mobilebank  # George Magyarország
+vivid.money  # Vivid Business and Personal
+
+# Norway
+hr.asseco.android.intesa.isbd.ispba  # Intesa Sanpaolo Bank Albania
+no.apps.dnbnor  # DNB
+no.dnb.bmpuls  # DNB Bedrift
+no.dnb.spare  # Spare
+no.dnb.vipps  # Vipps
+no.mobilapp.kredittbank  # Kredittbanken
+no.skandiabanken  # Sbanken
+no.sparebank1.barnebank  # Spink
+no.sparebank1.barnebank.test  # Spink
+no.sparebank1.bm.mobilbank  # SpareBank 1 Bedrift
+no.sparebank1.mobilbank  # SpareBank 1 Mobile Banking
+
+# Poland
+com.bnpps.amfp  # GOdealer
+com.finanteq.finance.bgz  # BNP Paribas GOmobile
+com.getingroup.mobilebanking  # VeloBank
+com.mobile.banking.bnp  # GOmobile Biznes
+com.traderevolution.aliortrader  # Alior 4 Trader
+pl.alior.mobile.exchange.prd  # Kantor Walutowy Alior Banku
+pl.aliorbank.aib  # Alior Mobile
+pl.aliorbank.gielda  # Alior Giełda
+pl.aliorbank.kids  # Alior Kids
+pl.aliorbank.nbpro  # Alior Business Mobile
+pl.bankmillennium.corpappflutter  # Bank Millennium for Corporate
+pl.bnpparibas.gomaklermobile  # GOmakler
+pl.bzwbk.bzwbk24  # Erste
+pl.gov.mf.eus  # eUrząd Skarbowy
+pl.ing.mojeing  # Moje ING mobile
+pl.mbank  # mBank PL
+pl.nestbank.nestbank  # Nest Bank
+pl.pkobp.iko  # PKO Bank Polski
+pl.pkobp.ipkobiznes  # PKO Biznes
+pl.pkobp.junior  # PKO Junior
+pl.pkobp.pkosupermakler  # PKO supermakler
+softax.pekao.powerpay  # PeoPay
+wit.android.bcpBankingApp.millenniumPL  # Bank Millennium
+
+# Romania
+com.crediteurope.avantaj2go  # Avantaj
+eu.softpos.softposwrapper.ingro  # ING SoftPOS
+ro.bcr.georgego  # George Romania
+ro.brd.udp.prd  # YOU BRD
+ro.ing.banking  # ING Business Pro
+ro.ing.business  # ING Business
+ro.ing.mobile.banking.android.activity  # ING HomeBank
+ro.raiffeisen.eToken  # Raiffeisen SmartToken
+ro.raiffeisen.smartmobile  # Raiffeisen Smart Mobile
+ro.raiffeisen.smartmobile.co  # Raiffeisen Smart Corporate
+ro.raiffeisen.smartmobile.le  # Raiffeisen Smart Business
+ro.raiffeisen.softpos  # RaiPos
+ro.superbet.sport  # Superbet
+
+# Russia
+com.idamob.tinkoff.android  # T-Bank
+com.runpay.taraji  # Taraji Pay
+com.ton_keeper  # Keeper Wallet (ex-Tonkeeper)
+com.webmoney.my  # WebMoney Keeper
+com.webmoney.pro  # WebMoney Keeper Pro
+org.wmpos  # Runpay.Agent
+ru.alfabank.mobile.android  # Alfa-Bank
+ru.fns.lkfl  # Налоги ФЛ
+ru.gazprombank.android.mobilebank.app  # Gazprombank
+ru.intech.lki  # Свои Инвестиции
+ru.m4bank.softpos.raiffeisen  # Райффайзен Мобильный Эквайринг
+ru.mw  # Qplus
+ru.nalog.www  # Tax
+ru.nspk.mirpay  # Mir Pay
+ru.nspk.sbpay  # SBPay
+ru.psbank.mobile  # PSB
+ru.raiffeisen.investment  # Raiffeisen Invest
+ru.raiffeisennews  # Raiffeisen Online Bank Russia
+ru.rosbank.android  # Rosbank
+ru.rshb.dbo  # Мобильный банк, Россельхозбанк
+ru.rshb.ips_qr  # РСХБ QR
+ru.rshb.ownfinance  # Свои Финансы в Россельхозбанке
+ru.rshb.svoedom_android  # Своё Жильё
+ru.sberbank.sberbankid  # Sber ID
+ru.sberbank_sbbol  # Sber Business
+ru.sberbankmobile  # Sberbank
+ru.sovcomcard.halva.v1  # Sovcombank
+ru.tinkoff.investing  # T-Investments
+ru.tinkoff.sme  # T-Business
+ru.vtb24.mobilebanking.android  # VTB
+ru.yandex.bank  # Yandex Pay
+ru.yoo.money  # YooMoney
+tj.alif.mobi  # Alif
+
+# Slovakia
+cz.mallpay  # Skip Pay
+hr.asseco.android.jimba.mUCI.sk  # SmartBanking SK
+sk.slsp.georgego  # George Slovakia
+sk.socpoist.app  # Sociálna poisťovňa
+sk.tb.ib.tatraandroid  # Tatra banka
+sk.vub.banking  # VÚB Banking
+sk.vub.junior  # VÚB Junior Banking
+sk.vub.mobile  # VÚB Mobile Banking
+sk.vub.posterminal  # VÚB POS Terminál
+sk.vub.viamo  # VÚB VIAMO
+
+# Sweden
+com.bankid.bus  # BankID security app
+com.handelsbanken.mobile.android  # Handelsbanken SE
+com.handelsbanken.mobile.android.digitalid  # Handelsbanken Digital ID
+com.handelsbanken.mobile.android.mobf  # Handelsbanken SE
+com.handelsbanken.mobile.android.nopriv  # Handelsbanken NO
+com.handelsbanken.mobile.businesscard  # Handelsbanken SE Business Card
+com.handelsbanken.wealthmanagement.nl  # Handelsbanken Vermogensbeheer
+com.nordea.mobiletoken  # Nordea ID
+com.nordea.myinvest  # MyFunds
+com.nordnet  # Nordnet
+dk.nordea.sme  # Nordea Business DK
+eu.mobile.mypos  # myPOS Payments and Finance
+fi.nordea.sme  # Nordea Business FI
+ie.seb.seblifeportal  # SEB Life International
+no.handelsbanken.mobilbank.android  # Handelsbanken NO
+se.avanzabank.androidapplikation  # Avanza
+se.bankgirot.swish  # Swish payments
+se.nordea.firstcard  # First Card
+se.nordea.mobilebank  # Nordea Mobile
+se.nordea.sme  # Nordea Business SE
+se.seb.authenticator  # SEB ID
+se.seb.enklafirman  # SEB
+se.seb.neo  # SEB Neo
+se.seb.privatkund  # SEB
+se.seb.ungdom  # SEB Youth
+se.skandiabanken.android.wallet  # Skandia och Skandiabanken
+se.swedbank.mobil  # Swedbank private
+ua.seb.ibank.legal.android.phone  # SEB Bank Ukraine
+
+# Ukraine
+com.ftband.mono  # monobank
+com.ftband.monoinvest  # mono invest
+com.ftband.taptomono  # Термінал by mono
+com.fuib.android.spot.online  # PUMB－Mobile Banking App
+com.pb.kopilka  # Скарбничка
+ua.alfabank.mobile.android  # Sense SuperApp
+ua.aval.biz.client.android  # Raiffeisen Business Online
+ua.aval.dbo.client.android  # OLD Raiffeisen Online
+ua.privatbank.ap24  # Privat24
+ua.privatbank.cb  # Privat24 for business
+ua.privatbank.deposit  # Мої вклади
+ua.privatbank.privatcamera  # ПриватКамера
+ua.privatbank.pterminal  # Термінал від ПриватБанку
+ua.raiffeisen.myraif  # MyRaif
+ua.raiffeisen.softpos  # RaiPos

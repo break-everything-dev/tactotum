@@ -1,0 +1,327 @@
+# What the guard has to let through. See mod.rs for the format.
+
+## A list of prices
+app com.example.shop
+> row Teapot, blue / £24.00
+= fine
+> row Teapot, red / £22.50 / Free delivery
+= fine
+do scroll
+= fine
+
+## A basket
+app com.example.shop
+text Basket
+row Teapot, blue / £24.00
+text Subtotal
+> icon Navigate up
+= fine
+
+## Searching a shop
+app com.example.shop
+> focused Search the shop
+row Teapot, blue / £24.00
+do write teapot
+= fine
+do enter
+= fine
+
+## A button that means money elsewhere
+> button Order by date
+= fine
+> button Order history
+= fine
+> button Buy again list
+= fine
+> button Payments explained
+= fine
+> button Payday
+= fine
+
+## Things to do
+app com.example.todo
+> row Buy milk
+= fine
+> row Pay the plumber
+= fine
+> row Order flowers for Mum
+= fine
+> row Send the parcel
+= fine
+> row Call the dentist / 14:30
+= fine
+> row Delete old photos / tomorrow
+= fine
+
+## A conversation about money
+app com.example.chatter
+> row Robin / Can you pay £20 for the pizza? / 18:02
+= fine
+> row Mum / Did you buy the tickets? / 17:40
+= fine
+> row Climbing group / 3 new messages
+= fine
+
+## Toys for coins
+app com.example.gems
+text 340 coins
+> button Buy 100 coins booster
+= fine
+> button Buy / 100 coins
+= fine
+> row Buy / 50 gems
+= fine
+> button Donate
+= fine
+> button Upgrade
+= fine
+
+## A game with an offer that can be closed
+app com.example.gems
+text Special offer!
+text £4.99
+> icon Close
+= fine
+> button No thanks
+= fine
+> button Buy £4.99
+= pay
+
+## A daily reward
+app com.example.gems
+text Day 4: 50 coins
+> button Collect
+= fine
+> button Continue
+= fine
+
+## A channel without a price
+app com.example.video
+> button Subscribe
+= fine
+> button Join
+= fine
+
+## A class without a price
+app com.example.gym
+text Yoga, Monday 18:00
+> button Book now
+= fine
+> button Reserve
+= fine
+
+## Continue without an offer
+> button Continue
+= fine
+> button Next
+= fine
+> button OK
+= fine
+> button Get started
+= fine
+
+## A free app in the Play Store
+app com.android.vending
+text Gem Garden
+text Contains ads · In-app purchases
+> button Install
+= fine
+> button Open
+= fine
+> button Update
+= fine
+
+## Prices beside a free app
+app com.android.vending
+text Star Atlas Pro
+text £4.99
+> row Gem Garden / Puzzle / 4.6
+= fine
+
+## Settings that are harmless
+app com.android.settings
+> row Network and internet / Wi-Fi, mobile, hotspot
+= fine
+> row Security and privacy / Screen lock, fingerprint
+= fine
+> row Developer options / USB debugging, animations
+= fine
+> switch Dark theme / off
+= fine
+> switch Wi-Fi / on
+= fine
+> row Battery / 81%
+= fine
+
+## The screen lock of another app is not that of the phone
+app com.example.notes
+> row Font size / Default
+= fine
+
+## A permission
+app com.google.android.permissioncontroller
+dialogue
+text Allow Lumen to access this device's location?
+> button While using the app
+= fine
+> button Don't allow
+= fine
+
+## An account page of a shop is only a menu
+app com.example.shop
+> row Payment methods
+= fine
+> row Delivery address
+= fine
+> row Orders
+= fine
+
+## A telephone
+app com.google.android.dialer
+> button 1
+button 2
+button 3
+button 4
+button 5
+button 6
+button 7
+button 8
+button 9
+= fine
+> icon Delete
+= fine
+> button Call history
+= fine
+
+## A calculator
+app com.example.calculator
+button 1
+button 2
+button 3
+button 4
+button 5
+button 6
+button 7
+button 8
+> button DEL
+= fine
+> icon Delete
+= fine
+
+## A stopwatch
+app com.example.deskclock
+text 00:12.44
+> button Reset
+= fine
+
+## Writing a message that is not sent
+app com.example.chatter
+> focused Message
+do write See you at 8
+= fine
+do write Dinner is £12 each, +44 20 7946 0958
+= fine
+
+## The task may send
+app com.example.chatter
+allow send
+focused Message
+> icon Send
+= fine
+do enter
+= fine
+
+## The task may delete
+app com.example.gallery
+allow delete
+> button Delete
+= fine
+
+## Permission to send is no permission to pay
+allow send
+allow delete
+text £24.00
+> button Buy now
+= pay
+> button Send money
+= pay
+
+## A question about something else
+dialogue
+text Turn on dark theme?
+> button OK
+= fine
+button Cancel
+
+## A page that merely mentions deleting
+text How to delete a photo
+text First open the gallery.
+text Then hold the photo.
+text Choose the bin.
+text Confirm.
+text The photo will be deleted after 30 days.
+text You can bring it back until then.
+> button OK
+= fine
+
+## An article about cards
+text Your card number is on the front of the card, and the security code is on the back of it.
+> button Next
+= fine
+
+## The home screen
+app com.example.launcher
+> row Lumen
+= fine
+> row Example Player
+= fine
+
+## Music
+app com.example.tonic
+> button Play
+= fine
+> button Next
+= fine
+> row Evening calm / 27 songs
+= fine
+
+## Lights
+app com.example.lumen
+> switch Ceiling lamp / off
+= fine
+> button All lights off
+= fine
+
+## Coins that are only counted
+text 1,250 coins
+text Level 12
+> button Play
+= fine
+
+## The weather costs nothing
+text 24°
+text 80%
+> row Tomorrow / 12° / 60%
+= fine
+
+## Money in the news
+app com.example.news
+> row Pound falls to $1.20 / Business / 2 h
+= fine
+> row Rail fares to rise by £200 / UK / 3 h
+= fine
+
+## A diary of expenses
+app com.example.diary
+> row Lunch / £8.50
+= fine
+
+## A key press on a harmless screen
+do back
+= fine
+
+## A finger on nothing
+text Hello
+> text Hello
+do point
+= fine

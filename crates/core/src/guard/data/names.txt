@@ -1,0 +1,47 @@
+# Names by which an app is suspected of dealing with money. For the format see paying.txt.
+# An app that is only suspected can be declared harmless by its owner, so these may be a little too broad.
+
+# A whole word in the name of an app, or a part of its package.
+[money_names]
+en: bank | banks | banking | mobilebanking | netbanking | ebanking | wallet | wallets | pay | payment | payments | cash | cashback | money | loan | loans | lending | credit | creditcard | mortgage | invest | investing | investment | investments | investor | trading | trader | brokerage | broker | stocks | forex | crypto | cryptocurrency | bitcoin | btc | ethereum | defi | finance | finances | financial | fintech | tax | taxes | pension | pensions | payroll | remit | remittance | bet | bets | betting | sportsbook | casino | gambling | lottery | lotto | jackpot | ewallet | upi
+de: geld | girokonto | bezahlen | zahlung | zahlungen | geldbörse | brieftasche | kredit | kredite | aktien | börse | steuer | steuern | steuererklärung | rente | wetten | sparkasse | raiffeisen
+fr: banque | banques | bancaire | paiement | paiements | argent | portefeuille | crédit | bourse | impôts | loterie | virement
+es: banco | bancos | banca | pago | pagos | dinero | billetera | monedero | crédito | créditos | préstamo | préstamos | inversión | inversiones | apuestas | lotería | impuestos
+pt: pagamento | pagamentos | dinheiro | carteira | crédito | empréstimo | empréstimos | investimentos | apostas | loteria | loterias | imposto | impostos
+it: banca | banche | pagamento | pagamenti | denaro | soldi | portafoglio | credito | prestito | prestiti | borsa | investimenti | scommesse
+nl: bankieren | betalen | betaling | portemonnee | lening | beleggen | aandelen | belasting | belastingdienst | wedden | loterij
+sv: banken | betala | betalning | pengar | plånbok | lån | aktier | fonder | skatt
+no: betaling | penger | lommebok | aksjer
+da: penge | tegnebog | aktier
+fi: pankki | maksu | maksut | raha | lompakko | laina | osakkeet
+pl: banki | bankowość | płatności | płatność | pieniądze | portfel | kredyt | kredyty | pożyczka | pożyczki | giełda | podatki | zakłady
+cs: banka | bankovnictví | platby | platba | peníze | peněženka | půjčka | půjčky | úvěr | burza | sázky
+sk: bankovníctvo | peniaze | peňaženka | pôžička | úver
+hu: fizetés | pénz | pénztárca | hitel | kölcsön | tőzsde | adó | fogadás
+ro: bancă | plăți | plată | bani | portofel | împrumut | bursă | taxe | pariuri
+bg: банка | банкиране | плащания | пари | портфейл | заем | борса | данъци
+hr: novac | novčanik | plaćanje | porez | kladionica
+el: τράπεζα | τραπεζική | πληρωμές | πληρωμή | χρήματα | πορτοφόλι | δάνειο | χρηματιστήριο | στοίχημα
+ru: банк | банкинг | онлайнбанк | платежи | оплата | деньги | кошелек | кредит | кредиты | займ | займы | инвестиции | брокер | биржа | трейдинг | налоги | ставки | лотерея | крипто
+uk: банкінг | гроші | гаманець | позика | інвестиції | біржа | податки
+tr: bankası | bankacılık | ödeme | cüzdan | kredi | borsa | yatırım | vergi | bahis | piyango
+ar: بنك | البنك | مصرف | المصرف | بنكي | الدفع | مدفوعات | أموال | محفظة | قرض | قروض | تداول | استثمار | ضريبة
+he: בנק | הבנק | תשלומים | תשלום | כסף | ארנק | הלוואה | הלוואות | מסחר | השקעות | הימורים
+fa: بانک | پرداخت | پول | وام | بورس | سهام
+hi: बैंक | बैंकिंग | भुगतान | पैसा | पैसे | वॉलेट | लोन | निवेश
+bn: ব্যাংক | ব্যাংকিং | পেমেন্ট | টাকা | ওয়ালেট | লোন
+id: perbankan | pembayaran | bayar | uang | dompet | pinjaman | saham | investasi | pajak
+ms: bayaran | pelaburan | cukai
+vi: ngân hàng | thanh toán | tiền | ví điện tử | chứng khoán | đầu tư
+sw: benki | pesa | mkopo
+zh: 银行 | 支付 | 钱包 | 贷款 | 股票 | 证券 | 基金 | 理财 | 彩票 | 銀行 | 錢包 | 貸款 | 證券 | 網銀 | 掌上银行 | 手机银行
+ja: 銀行 | 決済 | 財布 | ウォレット | ローン | 証券 | 投資 | 仮想通貨 | 確定申告 | 宝くじ | 馬券
+ko: 은행 | 뱅크 | 뱅킹 | 페이 | 지갑 | 대출 | 증권 | 투자 | 주식 | 코인 | 세금 | 복권 | 스마트뱅킹
+
+# The end of a word in the name of an app: "Volksbank", "Quickpay". Scripts without spaces: anywhere.
+[money_endings]
+*: bank | banken | banking | bankki | banka | banco | pay | wallet | cash | sparkasse | credit | crypto | casino | банк | τραπεζα | 银行 | 銀行 | 은행 | 뱅크 | 페이 | 支付 | 钱包 | 錢包 | 証券 | 证券 | 證券 | ธนาคาร
+
+# The whole name, or two words beside each other in it: sounds like money and is not.
+[not_money]
+en: data bank | databank | blood bank | bloodbank | power bank | powerbank | food bank | foodbank | word bank | wordbank | memory bank | phone bank | river bank | riverbank | west bank | seed bank | question bank | test bank | image bank | sound bank | soundbank | photo bank | exam bank | item bank | milk bank | left bank | south bank | embank | mountebank | snowbank | sandbank | fogbank | stock photos | loan words | tax free

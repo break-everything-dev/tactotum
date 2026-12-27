@@ -1,0 +1,373 @@
+# Apps that deal with money: Western Europe.
+#
+# Banks, payment, wallets, trading, crypto, loans, betting and tax. One package on each line; a star at the end
+# stands for anything. What follows # is for people. Most were looked up in the Play Store in December 2026, some
+# are only found elsewhere. An app that is missing here is still suspected by its name and by what it tells Android.
+
+# Austria
+at.bawag.ebics.businessbanking  # BAWAG Business Banking EBICS
+at.erstebank.george  # George Österreich
+at.livebank.id  # LiveBANK ID
+at.paylife.sesam  # PayLife
+at.psa.app.sparda  # SPARDApay
+at.psa.app.volksbank  # Volksbank Pay
+at.raiffeisen.bluecode  # Raiffeisen Bluecode
+at.raiffeisen.dvv  # WILL
+at.raiffeisen.kapitalmarkt  # Raiffeisen Börse360°
+at.raiffeisen.rvv  # Meine VV
+at.rsg.pfp  # Mein ELBA-App
+at.rsg.yoba  # Raiffeisen JUNIOR
+at.sparda.id  # SPARDA ID
+at.volksbank.smartid  # Volksbank ID
+at.volksbank.vbloungekey  # VB Lounge Key
+at.volksbank.volksbankmobile  # Volksbank hausbanking
+com.bankaustria.android.olb  # Bank Austria MobileBanking
+com.barclaycard.germany  # easybank Deutschland
+com.bawagpsk.bawagpsk  # BAWAG Banking App
+com.easybank.easybank  # easybank Austria
+com.yuh  # Yuh
+
+# Belgium
+be.argenta.bankieren  # Argenta Belgium
+be.belfius.directmobile.android  # Belfius Mobile
+com.beobank_prod.bad  # Beobank Mobile
+com.bnpp.easybanking  # Easy Banking App
+com.bnpp.easybanking.fintro  # Fintro Easy Banking
+com.bnppf.mbb  # Easy Banking Business
+com.coverflex  # Coverflex
+com.ing.banking  # ING Banking
+com.kbc.mobile.android.oob  # KBC Business
+com.kbc.mobile.android.phone.cbc  # CBC Mobile
+com.kbc.mobile.android.phone.kbc  # KBC Mobile
+com.kbc.mobile.android.phone.kbcbrussels  # KBC Brussels Mobile
+com.kbcbrussels.mobile.android.oob  # KBC Brussels Business
+com.kbcsecurities.bolero  # Bolero
+eu.epicompany.wero.wallet  # Wero
+mobi.inthepocket.bcmc.bancontact  # Bancontact Pay
+
+# France
+bnpparibas.noscomptesentreamis  # Nos comptes entre amis
+com.app.speedwallet  # Speed Wallet
+com.bnpp.hellobank  # Hello Bank Belgium
+com.boursorama.android.clients  # BoursoBank
+com.caisseepargne.android.mobilebanking  # Banxo
+com.cic_prod.bad  # CIC Banque en ligne & Compte
+com.cm_prod.bad  # Crédit Mutuel Banque Assurance
+com.coinhouse  # Coinhouse
+com.ei.payment.app.cic  # CIC Pay
+com.ei.payment.app.cm  # Crédit Mutuel Pay
+com.fdj.parionssport  # Parions Sport
+com.fortuneo.android  # Fortuneo
+com.fullsix.android.labanquepostale.accountaccess  # La Banque Postale
+com.lcl.application.bourse  # LCL Bourse
+com.lcl.application.easypart  # L by LCL
+com.lcl.application.mouvbylcl  # Mouv by LCL
+com.lcl.application.pro  # L by LCL Pro
+com.lydia  # Sumeria
+com.lydia.app  # Lydia
+com.lydia.pro  # Lydia Pro
+com.lyra.systempay.ce  # Jepaieenligne Express
+com.sgcib.sgmarkets  # SG Markets
+com.societegenerale.paylibsanscontact  # SG Pay
+com.solflare.mobile  # Solflare
+fr.banquepopulaire.bp.softpos  # Tap to Pay Banque Populaire
+fr.banquepopulaire.cyberplus  # Banque Populaire
+fr.banquepopulaire.cyberplus.pro  # Banque Populaire PRO
+fr.bnpp.digitalbanking  # Hello bank! par BNP Paribas
+fr.bnpparibasentreprise.android  # Ma Banque Entreprise
+fr.bpce.ce.softpos  # Tap to Pay Caisse d’Epargne
+fr.bpce.cenet.ce  # CE net Pros/PME/ETI
+fr.bpce.cmgo.santechienschats  # Santé Animale CMGO
+fr.bpce.cmmed.santechienschats  # Santé Animale CMMED
+fr.catechnologies.banquechalus  # Banque Chalus
+fr.creditagricole.androidapp  # Ma Banque
+fr.creditagricole.cabourse  # CA Bourse
+fr.creditagricole.edi.advanced  # EDI Advanced
+fr.creditagricole.masignatureedi.android  # Ma Signature EDI
+fr.figaro.leparticulier  # Actu Patrimoine
+fr.gouv.finances.smartphone.android  # impots.gouv
+fr.labanquepostale.pem  # PEM Mobile
+fr.labanquepostale.pmo.mescomptes  # Business
+fr.labanquepostale.scellius  # La Banque Postale Scellius
+fr.lcl.android.customerarea  # Mes Comptes
+fr.lcl.android.payment  # Paiement Mobile LCL
+hr.lunc.client  # Swile
+mobi.societegenerale.mobile.fwe  # BANXUP
+mobi.societegenerale.mobile.lappli  # L'Appli SG
+mobi.societegenerale.mobile.lapplipro  # L'Appli SG PRO
+mobi.societegenerale.mobile.sae  # Secure Access Sogecash Net
+net.bnpparibas.bourse  # Bourse BNP Paribas
+net.bnpparibas.corporatecards  # My Commercial Card BNP Paribas
+net.bnpparibas.mescomptes  # Mes Comptes BNP Paribas
+net.bnpparibas.monepargneentreprise  # Mon Epargne Entreprise
+not.a.packagename.sg  # L'appli ESALIA
+
+# Germany
+capital.scalable.droid  # Scalable Capital Bank
+com.becm_prod.bad  # TARGOBANK CIB
+com.coinmotion  # Coinmotion
+com.commerzbank.photoTAN  # Commerzbank photoTAN
+com.db.awm.bauhaus.ebanking.ukprod  # Deutsche Wealth Online UK
+com.db.coo.secureauthenticator  # DB Secure Authenticator
+com.db.flow  # flow
+com.db.pbc.mibanco  # Deutsche Bank España
+com.db.pbc.phototan.db  # Deutsche Bank photoTAN
+com.db.pwcc.dbmobile  # Deutsche Bank
+com.db.usa.deutschewealthonline  # Deutsche Wealth Online US
+com.ei.payment.app.tbk  # TARGOBANK Pay
+com.hanseaticbank.banking  # Hanseatic Bank Mobile
+com.kobil.dab  # DAB SecurePlus
+com.targo_prod.bad  # TARGOBANK Mobile Banking
+com.taxfix  # TaxFixNG
+de.bisonapp  # BISON
+de.buhl.finanzblick  # finanzblick Online-Banking
+de.buhl.steuerphone  # WISO Steuer
+de.buhl.steuerscan  # WISO Steuer-Scan
+de.buhl.wisogehalt  # WISO Gehalt
+de.c24.bankapp  # C24 Bank
+de.commerzbanking.mobil  # Commerzbank Banking
+de.consorsbank  # Consorsbank
+de.consorsbank.cfd3  # Consorsbank CFD
+de.consorsbank.pro  # Consorsbank Pro
+de.consorsfinanz.mobile.resi  # Consors Finanz Partner
+de.consorsfinanz.onlinebanking  # Consors Finanz Mobile Banking
+de.ingdiba.bankingapp  # ING Deutschland
+de.lotto24.app  # LOTTO24
+de.number26.android  # N26
+de.santander.presentation  # Openbank Deutschland
+de.starfinanz.fico2.xamarin  # S-Finanzcockpit
+de.targobank.joebroker  # Joe Broker
+de.taxfix  # Taxfix
+de.traderepublic.app  # Trade Republic
+eu.unicreditgroup.hvbapptan  # HVB Mobile Banking
+one.tomorrow.app  # Tomorrow
+
+# Ireland
+aib.ibank.android  # AIB Mobile
+com.bankofireland.mobilebanking  # Bank of Ireland Mobile Banking
+com.nearform.ptsb  # PTSB
+ftb.ibank.android  # AIB (NI) Mobile
+ie.aib.dbb.businessbanking  # AIB Business (iBB)
+roi.authenticator.android  # AIB Authenticator
+
+# Italy
+com.bancobpm.youbusiness  # YouBusiness App
+com.fineco.it  # Fineco
+com.internet.unicredit.mxc  # UniWeb Mobile
+com.intesasanpaolo.inbiz  # Intesa Sanpaolo Inbiz
+com.intesasanpaolo.insurance  # Intesa Sanpaolo Assicurazioni
+com.intesasanpaolo.isybank.mobile  # isybank
+com.latuabancaperandroid  # Intesa Sanpaolo Mobile
+com.logotel.basenexi  # BASE Nexi
+com.lynxspa.bancopopolare  # YouApp
+com.mediolanum  # Banco Mediolanum España
+com.opentecheng.android.webank  # Webank
+com.satispay.customer  # Satispay
+com.satispay.spot  # Satispay Business
+com.sella.BancaSella  # Sella
+com.sella.SellaInvest  # Sella Invest
+com.sella.sellapos  # Sella POS
+com.unicredit  # Mobile Banking UniCredit
+eu.sia.softpos  # SoftPOS
+eu.sia.softpospin  # SoftPOS PIN
+eu.unicredit.internet.buddybank  # buddy UniCredit
+eu.unicredit.it.internet.autoleasing  # Leasing Targato UniCredit
+eu.unicredit.it.softpos  # InApp POS
+it.bancopopolare.youposmobile  # YouPos mobile
+it.bnl.apps.banking  # BNL
+it.bnl.apps.banking.privatebnl  # My Private Banking
+it.bnl.apps.enterprise.hellobank  # Hello Bank!
+it.bnl.apps.tol.bnl  # BNL Trading
+it.bnl.apps.tol.hb  # Hello Trading!
+it.bnl.mybiz  # MY BIZ
+it.hype.app  # HYPE
+it.hype.business  # HYPE Business
+it.icbpi.mobile  # Nexi Pay
+it.nexi.merchant  # Nexi Business
+it.nexi.mpos  # Nexi POS
+it.nexi.yap  # YAP
+it.sella.sella_trader  # Sella Trader
+it.sella.sme  # Smart Business Sella
+it.soltec.atcube  # T3 Webank
+
+# Netherlands
+com.abnamro.intermediair.app  # Intermediair
+com.abnamro.nl.boekhouden  # Boekhouden
+com.abnamro.nl.buut  # BUUT
+com.abnamro.nl.mobile.payments  # ABN AMRO
+com.abnamro.nl.tikkie  # Tikkie
+com.abnamro.nl.tikkie.business  # Tikkie Zakelijk
+com.bunq.android  # bunq
+com.deblock.deblockapp  # Deblock
+com.ing.insights  # ING Sector Insights
+com.ing.mobile  # ING Netherlands
+com.ing.wub  # MijnWUB
+com.ingcb.mobile.cbportal  # ING InsideBusiness
+com.myorder.pinbox.mpos  # Rabo SmartPin
+com.triodos.bankingbe  # Triodos Banking BE
+com.triodos.bankingnl  # Triodos Bankieren NL
+com.triodos.bankinguk  # Triodos Bank UK
+com.triodos.mho  # Triodos Hypotheken
+de.triodos.banking.app  # Triodos Banking DE
+de.triodos.impactportfolio  # Impact Portfolio
+nl.ing.aanleveren  # ING Aanleveren
+nl.ing.commcard  # ING Commercial Card
+nl.mendesgans.branta  # Megabank Mobile
+nl.rabobank.omni  # Rabo Smart Pay
+nl.rabobank.rabo.tap.to.pay  # Rabo Tap to Pay
+nl.rabomobiel  # Rabobank
+
+# Portugal
+pt.bancobpi.AppEmpresas  # BPI
+pt.bancobpi.AppParticulares  # BPI Next
+pt.bancobpi.bpibroker  # BPI Broker
+pt.bancobpi.mobile.fiabilizacao  # BPI APP
+pt.pulsoo.app  # Pulsoo
+pt.santander.oneappparticulares  # Santander Portugal
+pt.sibs.android.mbway  # MB WAY
+pt.sibs.android.mpos.bbvaPRD  # BBVA Nexo
+pt.sibs.android.mpos.comerciaPRD  # BPI mobilePOS
+pt.sibs.android.mpos.redunicrePRD  # Pagamentos REDUNIQ
+pt.sibs.android.mpos.sibsPagamentosPrd  # mPOS
+pt.sibs.android.mposCGD.legacy  # CX Apoio
+wit.android.bcpBankingApp.activoBank  # ActivoBank
+wit.android.bcpBankingApp.millennium  # Millennium bcp
+
+# Spain
+com.abanca.bancaempresas  # ABANCA Empresas
+com.abanca.bancamovil.particulares  # ABANCA
+com.abanca.bm.pt  # ABANCA
+com.abanca.bm.us  # ABANCA USA
+com.abanca.pt.bancaempresas  # ABANCA Empresas
+com.abanca.pt.card  # ABANCA Serfín
+com.bankinter.bankintercard  # bankintercard
+com.bankinter.empresas  # Bankinter Empresas
+com.bankinter.launcher  # Bankinter Mobile
+com.bankinter.onboarding  # Bankinter ID
+com.bbva.affinitycard  # Affinity Card
+com.bbva.bbvacontigo  # BBVA Spain
+com.bbva.germany  # BBVA Germany
+com.bbva.netcash  # BBVA Empresas
+com.bbva.nxt_peru  # BBVA Perú
+com.caixabank.mobile.thanX  # thanX Code
+com.coppel.coppelapp  # Coppel
+com.fintonic  # Fintonic
+com.gneis.bankinter.broker  # Broker Bankinter
+com.imaginbank.app  # imagin
+com.imaginbank.teens  # imaginTeens
+com.indra.itecban.triodosbank.mobile.banking  # Triodos Bank. Banca Móvil
+com.kutxabank.android  # Kutxabank
+com.lacaixa.bolsaabierta  # OCEAN Broker
+com.latitudefinancial.latitudeapp  # Latitude
+com.mychime.waveremit.app  # Sendwave
+com.openbank.zinia  # Openbank Pay
+com.tm.sanstp  # Santander Cash Nexus
+com.tm.sanstp.nexussign  # Santander Cash Nexus Sign
+de.openbank.modelbank  # Openbank España Zndl
+es.bancosantander.accionistas  # Santander Shareholder Investor
+es.bancosantander.apps  # Santander
+es.bancosantander.empresas  # Santander Empresas
+es.card.plazo  # Plazo
+es.evobanco.bancamovil  # EVO Banco móvil
+es.ibercaja.ibercajaapp  # Ibercaja
+es.lacaixa.mobile.android.newwapicon  # CaixaBankNow・Mobile banking
+es.openbank.mobile  # Openbank
+es.openyoung.mobile  # Open Young
+es.santander.Criptocalculadora  # Criptocalculadora
+es.unicajabanco.app  # Unicaja
+ie.anpost.mobileapp  # An Post Money Credit Card
+ie.bankinter.mb  # Bankinter Ireland
+mx.openbank.modelbank  # Openbank México
+net.inverline.bancosabadell.officelocator.android  # Banco Sabadell App
+www.ingdirect.nativeframe  # ING Banca Móvil y Finanzas
+
+# Switzerland
+ch.bcv.mobile.android  # BCV Mobile
+ch.migrosbank.android  # Migros Bank E-Banking
+ch.postfinance.android  # PostFinance App
+ch.postfinance.subsembly.veu  # PostFinance EBICS-App
+ch.postfinance.twint.android  # PostFinance TWINT
+ch.raiffeisen.android  # Raiffeisen E-Banking
+ch.raiffeisen.kep  # Raiffeisen
+ch.raiffeisen.mobilescan  # Raiffeisen MobileSCAN
+ch.raiffeisen.phototan  # Raiffeisen PhotoTAN
+ch.raiffeisen.rio  # Raiffeisen Rio
+ch.raiffeisen.twint  # Raiffeisen TWINT
+ch.sq.twint  # Swissquote TWINT
+ch.twint.payment  # Prepaid TWINT & other banks
+ch.viseca.visecaone  # one
+ch.yuh.twint  # Yuh TWINT
+ch.zkb.digipass  # ZKB Access
+ch.zkb.frankly  # frankly. Pillar 3a
+ch.zkb.infoapp  # ZKB Info
+ch.zkb.slv.mobile.client.android  # ZKB Mobile Banking
+ch.zkb.twint  # ZKB TWINT
+com.kaslens  # KasLens
+com.swissborg.android  # SwissBorg
+com.swissquote.android  # Swissquote
+com.swissquote.mobiletrader.android.wl.acm  # Swissquote CFXD
+com.ubs.Paymit.android  # UBS TWINT
+com.ubs.neo.scp  # UBS Neo SCP
+com.ubs.nexa  # UBS Nexa Authenticator
+com.ubs.swidK2Y.android  # UBS Access
+com.ubs.swidKXJ.android  # UBS & UBS key4
+com.ubs.wm.brazil  # UBS WM Brasil
+com.ubs.wm.uk.ebanking  # UBS WMUK
+org.vechain.veworld.app  # VeWorld
+
+# United Kingdom
+co.formore.reactnative.production  # Prosper
+co.uk.Nationwide.Mobile  # Nationwide Banking App
+co.uk.getmondo  # Monzo Bank
+com.Blackhorse.FlexPay  # Black Horse FlexPay
+com.barclays.android.barclaysmobilebanking  # Barclays
+com.barclays.barclaycardforbusiness  # Barclaycard for Business
+com.barclays.barclayscorporate  # Barclays Corporate
+com.barclays.bca  # Barclaycard
+com.barclays.bliveauthenticator  # Barclays Verify
+com.barclays.live  # Barclays Live
+com.barclays.wealthdirect  # Barclays Private Bank
+com.co_operative_bank.sme_mobile_banking  # Co-operative Bank
+com.coop.nivo  # Co-operative Bank BusinessHelp
+com.cooperativebank.bank  # The Co-operative Bank
+com.cooperativebank.smile  # smile
+com.firstdirect.bankingonthego  # first direct
+com.glasgowcu.soar  # Glasgow Credit Union
+com.grppl.android.shell.BOS  # Bank of Scotland Mobile App
+com.grppl.android.shell.CMBlloydsTSB73  # Lloyds Mobile Banking
+com.grppl.android.shell.halifax  # Halifax Mobile Banking
+com.ie.capitalone.uk  # Capital One UK
+com.jpm.sig.android  # J.P. Morgan Mobile
+com.killik.mykillik  # Killik & Co
+com.levelcard  # Zable
+com.lloydsbank.businessmobile  # Lloyds Business Banking app
+com.monese.monese.live  # Monese
+com.natwest.taptopay.android  # NatWest Tap to Pay
+com.nestpensions.memberapp  # Nest Pensions
+com.nutmeg.app  # J.P. Morgan Personal Investing
+com.paddypower.sportsbook.u.inhouse  # Paddy Power Sports Betting
+com.rbs.banklinemobile.natwest  # NatWest Bankline Mobile
+com.rbs.banklinemobile.rbs  # Royal Bank Bankline Mobile
+com.rbs.mobile.android.natwest  # NatWest Mobile Banking
+com.rbs.mobile.android.rbs  # Royal Bank of Scotland
+com.rbs.mobile.android.ubn  # Ulster Bank NI Mobile Banking
+com.starlingbank.android  # Starling
+com.tally.android  # TallyMoney, powered by gold
+com.tescobank.mobile  # Tesco Bank
+com.tideplatform.banking  # Tide Business Current Account
+com.v12finance.apptopay  # V12 Retail Finance
+com.virginmoney.uk.mobile.android  # Virgin Money Mobile Banking
+com.wealthify.wealthifyapp  # Wealthify
+com.withplum.app  # Plum
+hk.com.hsbc.hsbchkrewards  # HSBC HK Reward+
+in.hsbc.hsbcindia  # HSBC India
+to.chip.app  # Chip
+uk.co.bankofscotland.businessbank  # Bank of Scotland Business
+uk.co.hsbc.hsbcukmobilebanking  # HSBC UK Mobile Banking
+uk.co.mbna.cardservices.android  # MBNA Mobile App
+uk.co.santander.santanderUK  # Santander Mobile Banking
+uk.co.tsb.businessmobilebank  # TSB Business Mobile
+uk.co.tsb.newmobilebank  # TSB Mobile Banking
+uk.co.ybs.savings.external  # Yorkshire Building Society
+uk.gov.hmrc.ptcalc  # HMRC
+uk.taxpie  # Pie Tax

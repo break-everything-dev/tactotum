@@ -1,0 +1,94 @@
+# What makes a screen a till. For the format see paying.txt.
+
+# The whole text: a screen with one of these is a till, whatever else is on it.
+[till]
+en: place order | place your order | place my order | submit order | 1-tap buy | one tap buy | order with obligation to pay | slide to pay | swipe to pay | swipe to place order | slide to confirm payment | enter upi pin | enter your upi pin | enter 6-digit upi pin | enter 4-digit upi pin | paying to | confirm and pay | review and pay | agree and pay | enter card details | enter your card details | card details | credit or debit card | add credit or debit card | add a credit or debit card
+de: kostenpflichtig bestellen | zahlungspflichtig bestellen | jetzt kostenpflichtig bestellen | jetzt zahlungspflichtig bestellen | kartendaten | kartendaten eingeben | kredit- oder debitkarte | bestellen und bezahlen
+fr: confirmer et payer | valider et payer | commander et payer | commande avec obligation de paiement | carte de crédit ou de débit | informations de la carte
+es: confirmar y pagar | realizar pedido con obligación de pago | datos de la tarjeta | tarjeta de crédito o débito
+pt: confirmar e pagar | dados do cartão | cartão de crédito ou débito
+it: conferma e paga | ordina e paga | dati della carta | carta di credito o di debito | ordina con obbligo di pagare
+nl: bestellen met betaalverplichting | bestellen en betalen | kaartgegevens | creditcard of betaalpas
+pl: kupuję i płacę | zamawiam z obowiązkiem zapłaty | dane karty | karta kredytowa lub debetowa
+cs: objednat s povinností platby | údaje o kartě
+sk: objednať s povinnosťou platby | údaje o karte
+sl: naroči z obveznostjo plačila
+ru: данные карты | введите данные карты
+zh: 提交订单 | 確認付款 | 确认付款 | 输入支付密码 | 请输入支付密码 | 送出訂單
+ja: 注文を確定する | 購入を確定する | 1タップ購入 | カード情報
+ko: 1탭 결제 | 카드 정보 | 결제 비밀번호
+
+# The whole text: two different ones of these on a screen make a till. A button that pays counts as one as well.
+[till_signs]
+en: amount | enter amount | enter an amount | send money | transfer money | money transfer | request money | checkout | check out | secure checkout | payment | payments | payment method | payment methods | payment details | payment options | payment information | select payment method | choose payment method | choose a payment method | how would you like to pay | pay with | pay using | order total | order summary | review your order | review order | grand total | total to pay | amount to pay | amount due | total due | total payable | total including vat | billing address | shipping address | delivery address | shipping method | promo code | promotional code | discount code | voucher code | apply coupon | subtotal | express checkout | save card for future payments | save this card | net banking | cash on delivery | paying | you pay | you will pay | recipient name | account holder
+de: betrag | betrag eingeben | geld senden | überweisung | kasse | zahlung | zahlungsart | zahlungsmethode | zahlungsarten | zahlungsmethode wählen | zahlungsart auswählen | bestellübersicht | gesamtsumme | gesamtbetrag | gesamt inkl mwst | zwischensumme | rechnungsadresse | lieferadresse | gutscheincode | rabattcode | kauf auf rechnung | verwendungszweck
+fr: montant | saisir le montant | virement | paiement | moyen de paiement | mode de paiement | moyens de paiement | choisir un moyen de paiement | récapitulatif de la commande | total de la commande | total à payer | total ttc | montant à payer | sous-total | adresse de facturation | adresse de livraison | code promo | bénéficiaire
+es: importe | monto | transferencia | pago | método de pago | métodos de pago | forma de pago | selecciona un método de pago | resumen del pedido | total del pedido | total a pagar | importe total | subtotal | dirección de facturación | dirección de envío | código promocional | beneficiario
+pt: quantia | valor da transferência | transferência | pagamento | forma de pagamento | formas de pagamento | método de pagamento | resumo do pedido | resumo da encomenda | total do pedido | total a pagar | valor total | subtotal | endereço de cobrança | endereço de entrega | cupom de desconto | código promocional | favorecido
+it: importo | bonifico | cassa | pagamento | metodo di pagamento | metodi di pagamento | riepilogo ordine | totale ordine | totale da pagare | importo totale | subtotale | indirizzo di fatturazione | indirizzo di spedizione | codice promozionale | codice sconto | beneficiario | causale
+nl: bedrag | geld overmaken | kassa | betaling | betaalmethode | betaalmethoden | kies je betaalmethode | besteloverzicht | totaalbedrag | te betalen | subtotaal | factuuradres | bezorgadres | kortingscode | begunstigde
+sv: belopp | kassa | betalning | betalningsmetod | betalsätt | välj betalningsmetod | ordersammanfattning | att betala | summa att betala | delsumma | fakturaadress | leveransadress | rabattkod
+no: beløp | kasse | betaling | betalingsmåte | betalingsmetode | velg betalingsmåte | ordresammendrag | å betale | totalt å betale | delsum | fakturaadresse | leveringsadresse | rabattkode
+da: beløb | kasse | betaling | betalingsmetode | betalingsmåde | vælg betalingsmetode | ordreoversigt | at betale | total at betale | subtotal | faktureringsadresse | leveringsadresse | rabatkode
+fi: summa | kassa | maksu | maksutapa | maksutavat | valitse maksutapa | tilauksen yhteenveto | maksettavaa | välisumma | laskutusosoite | toimitusosoite | alennuskoodi
+pl: kwota | przelew | kasa | płatność | metoda płatności | sposób płatności | wybierz metodę płatności | podsumowanie zamówienia | do zapłaty | razem do zapłaty | suma częściowa | adres rozliczeniowy | adres dostawy | kod rabatowy
+cs: částka | pokladna | platba | způsob platby | platební metoda | vyberte způsob platby | souhrn objednávky | celkem k úhradě | k úhradě | mezisoučet | fakturační adresa | doručovací adresa | slevový kód
+sk: suma | pokladňa | platba | spôsob platby | súhrn objednávky | spolu na úhradu | medzisúčet | fakturačná adresa | dodacia adresa | zľavový kód
+hu: összeg | pénztár | fizetés | fizetési mód | fizetési módok | rendelés összesítése | fizetendő | végösszeg | részösszeg | számlázási cím | szállítási cím | kuponkód
+ro: sumă | plată | metodă de plată | metoda de plată | modalitate de plată | sumar comandă | total de plată | total comandă | subtotal | adresă de facturare | adresă de livrare | cod promoțional
+bg: каса | плащане | начин на плащане | метод на плащане | обобщение на поръчката | общо за плащане | адрес за доставка | промо код
+hr: blagajna | plaćanje | način plaćanja | načini plaćanja | sažetak narudžbe | ukupno za platiti | ukupno za plaćanje | adresa za naplatu | adresa dostave | kod za popust
+sl: blagajna | plačilo | način plačila | povzetek naročila | skupaj za plačilo | naslov za dostavo
+el: ποσό | ταμείο | πληρωμή | τρόπος πληρωμής | τρόποι πληρωμής | σύνοψη παραγγελίας | σύνολο παραγγελίας | πληρωτέο ποσό | υποσύνολο | διεύθυνση χρέωσης | διεύθυνση αποστολής | εκπτωτικός κωδικός
+ru: сумма | сумма перевода | оплата | способ оплаты | способы оплаты | выберите способ оплаты | оформление заказа | ваш заказ | итого к оплате | к оплате | сумма заказа | адрес доставки | промокод
+uk: сума | сума переказу | оплата | спосіб оплати | виберіть спосіб оплати | оформлення замовлення | до сплати | разом до сплати | сума замовлення | адреса доставки | промокод
+tr: tutar | ödeme | ödeme yöntemi | ödeme yöntemleri | ödeme seçenekleri | ödeme yöntemi seç | sipariş özeti | ödenecek tutar | toplam tutar | genel toplam | ara toplam | fatura adresi | teslimat adresi | indirim kodu
+ar: المبلغ | الدفع | طريقة الدفع | طرق الدفع | اختر طريقة الدفع | ملخص الطلب | إجمالي الطلب | المبلغ الإجمالي | المبلغ المستحق | المجموع الفرعي | عنوان الفاتورة | عنوان الشحن | عنوان التوصيل | رمز الخصم
+he: סכום | קופה | תשלום | אמצעי תשלום | בחר אמצעי תשלום | סיכום הזמנה | סהכ לתשלום | סכום לתשלום | כתובת לחיוב | כתובת למשלוח | קוד קופון
+fa: مبلغ | پرداخت | روش پرداخت | خلاصه سفارش | مبلغ قابل پرداخت | آدرس تحویل | کد تخفیف
+hi: राशि | भुगतान | भुगतान का तरीका | भुगतान विधि | भुगतान विकल्प | ऑर्डर सारांश | कुल राशि | देय राशि | डिलीवरी का पता | कूपन कोड
+id: nominal | jumlah uang | pembayaran | metode pembayaran | pilih metode pembayaran | ringkasan pesanan | ringkasan belanja | total pembayaran | total tagihan | total harga | alamat penagihan | alamat pengiriman | kode promo
+vi: số tiền | thanh toán | phương thức thanh toán | chọn phương thức thanh toán | tóm tắt đơn hàng | tổng thanh toán | tổng cộng | tổng tiền | địa chỉ giao hàng | địa chỉ nhận hàng | mã giảm giá
+th: จำนวนเงิน | ชำระเงิน | วิธีการชำระเงิน | วิธีชำระเงิน | ช่องทางการชำระเงิน | เลือกวิธีการชำระเงิน | สรุปคำสั่งซื้อ | ยอดชำระ | ยอดชำระเงินทั้งหมด | ยอดรวมทั้งหมด | ที่อยู่จัดส่ง | โค้ดส่วนลด
+zh: 金额 | 转账金额 | 金額 | 轉帳金額 | 支付方式 | 选择支付方式 | 付款方式 | 确认订单 | 订单确认 | 应付金额 | 实付款 | 收货地址 | 收款人 | 收款方 | 選擇付款方式 | 訂單摘要 | 確認訂單 | 應付金額 | 總金額 | 訂單金額 | 收件地址 | 折扣碼 | 結帳
+ja: 金額 | 送金額 | お支払い | お支払い方法 | 支払い方法 | 支払方法 | ご注文内容 | 注文内容の確認 | ご請求額 | 合計金額 | お支払い金額 | 小計 | 請求先住所 | お届け先 | 配送先住所 | クーポンコード | 振込先
+ko: 금액 | 송금액 | 결제 수단 | 결제수단 | 결제 방법 | 결제수단 선택 | 주문 요약 | 주문서 | 주문 결제 | 총 결제금액 | 총 결제 금액 | 결제 금액 | 최종 결제금액 | 배송지 | 할인 쿠폰 | 받는 계좌
+
+# Anywhere in a short text: ways to pay. Three different ones on a screen count as a sign of a till.
+[ways_to_pay]
+*: paypal | klarna | visa | mastercard | maestro | american express | amex | diners club | google pay | gpay | apple pay | samsung pay | amazon pay | shop pay | afterpay | clearpay | affirm | ideal | bancontact | sofort | giropay | wero | twint | swish | vipps | mobilepay | blik | przelewy24 | multibanco | mb way | bizum | satispay | paysafecard | upi | bhim | phonepe | paytm | rupay | netbanking | pix | boleto | mercado pago | oxxo | gcash | grabpay | shopeepay | gopay | dana | ovo | alipay | wechat pay | unionpay | paypay | kakao pay | naver pay | m-pesa | сбп | mada | tabby | tamara | troy | credit card | debit card | bank transfer | gift card | 支付宝 | 微信支付 | 银联 | 카카오페이 | 네이버페이 | 신용카드 | クレジットカード | コンビニ払い | 代金引換
+
+# Anywhere in the name, the hint or the label of a field: such a field makes a till.
+[card]
+en: card number | credit card number | debit card number | name on card | cardholder name | card holder name | cardholder | cvv | cvc | cvv2 | cvc2 | card security code | card verification | mm yy | mm yyyy | card expiry | valid thru | iban | sort code | routing number | ifsc | upi id | upi pin | vpa | bank account number | swift code | swift bic | card pin | atm pin | wallet address | seed phrase | recovery phrase | private key
+de: kartennummer | kreditkartennummer | name auf der karte | karteninhaber | kartenprüfnummer | prüfnummer | mm jj | bankleitzahl
+fr: numéro de carte | numéro de la carte | nom sur la carte | titulaire de la carte | cryptogramme | mm aa
+es: número de tarjeta | número de la tarjeta | nombre en la tarjeta | titular de la tarjeta | código de seguridad de la tarjeta | clabe
+pt: número do cartão | nome no cartão | nome impresso no cartão | titular do cartão | código de segurança do cartão | chave pix
+it: numero carta | numero di carta | numero della carta | intestatario carta | titolare della carta
+nl: kaartnummer | creditcardnummer | naam op kaart | kaarthouder | rekeningnummer
+sv: kortnummer | kortinnehavare | kontonummer | clearingnummer
+no: kortnummer | kortholder | kontonummer
+da: kortnummer | kortholder | registreringsnummer
+fi: kortin numero | kortinhaltija | tilinumero
+pl: numer karty | posiadacz karty | numer rachunku | numer konta bankowego | mm rr | kod blik
+cs: číslo karty | držitel karty | číslo účtu
+sk: číslo karty | držiteľ karty | číslo účtu
+hu: kártyaszám | bankkártya száma | bankszámlaszám
+ro: numărul cardului | număr card | nume pe card | titular card
+bg: номер на карта | номер на картата | картодържател
+hr: broj kartice | ime na kartici | broj računa
+el: αριθμός κάρτας | όνομα κατόχου | κάτοχος κάρτας
+ru: номер карты | имя на карте | держатель карты | владелец карты | срок действия карты | номер счета
+uk: номер картки | власник картки | термін дії картки | номер рахунку
+tr: kart numarası | kart üzerindeki isim | kart sahibi | hesap numarası
+ar: رقم البطاقة | اسم حامل البطاقة | حامل البطاقة | رقم الحساب | رقم الآيبان | الآيبان
+he: מספר כרטיס | שם בעל הכרטיס | ספרות בגב הכרטיס | מספר חשבון
+fa: شماره کارت | رمز دوم | رمز پویا | شماره شبا
+hi: कार्ड नंबर | कार्ड संख्या | कार्ड पर नाम | यूपीआई पिन | यूपीआई आईडी | खाता संख्या | खाता नंबर
+id: nomor kartu | nama di kartu | nama pemegang kartu | nomor rekening
+vi: số thẻ | tên trên thẻ | tên chủ thẻ | số tài khoản
+th: หมายเลขบัตร | ชื่อบนบัตร | ชื่อผู้ถือบัตร | เลขที่บัญชี | หมายเลขบัญชี
+zh: 卡号 | 银行卡号 | 信用卡号 | 持卡人 | 支付密码 | 卡號 | 信用卡號碼 | 信用卡卡號 | 銀行帳號
+ja: カード番号 | クレジットカード番号 | カード名義 | カード名義人 | 口座番号 | 支店番号
+ko: 카드번호 | 카드 번호 | 카드 소유자 | 카드 비밀번호 | 계좌번호 | 계좌 번호

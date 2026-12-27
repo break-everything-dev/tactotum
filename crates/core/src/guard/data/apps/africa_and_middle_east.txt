@@ -1,0 +1,295 @@
+# Apps that deal with money: Africa and the Middle East.
+#
+# Banks, payment, wallets, trading, crypto, loans, betting and tax. One package on each line; a star at the end
+# stands for anything. What follows # is for people. Most were looked up in the Play Store in December 2026, some
+# are only found elsewhere. An app that is missing here is still suspected by its name and by what it tells Android.
+
+# Algeria
+com.redotpay  # RedotPay
+ru.bpc.mobilebank.bpc  # BaridiMob
+
+# Egypt
+com.Fawry.Invoicing  # Fawry Business
+com.egyptianbanks.instapay  # InstaPay Egypt
+com.etisalat.flous  # etisalat money
+com.fawry.lending  # Tamweelk Fawry
+com.fawry.myfawry  # myfawry
+com.fawry.softpos  # Fawry Business Tap N Pay
+
+# Ethiopia
+apollo.boa.com  # Apollo Merchant
+cn.tydic.ethiopay  # telebirr
+com.agentapp.agent_app  # CBEBirr Agent App
+com.bankofabyssinia.abyssiniaremit  # Abyssinia Remit
+com.boa.Ameen  # AbyssiniAmeen
+com.boa.apollo  # Apollo
+com.boa.boaMobileBanking  # BoA Mobile
+com.cbe.superapp  # CBE Superapp
+com.combanketh.ethiodirect  # EthioDirect
+com.combanketh.mobilebanking  # Commercial Bank of Ethiopia
+com.dashen.dashensuperapp  # Dashen Bank
+com.eaglelionsystems.connectethiopia  # CBE Connect
+com.ladda.ladda  # Ladda
+prod.cbe.birr  # CBEBirr Plus
+
+# Ghana
+com.zeepay  # Zeepay
+
+# Iran
+com.ada.mbank.mehr  # Mehr
+com.samanpr.blu  # Blu
+ir.asanpardakht.android  # AP
+
+# Israel
+com.bnhp.businessapp  # בנק הפועלים
+com.bnhp.passapp  # בנק הפועלים
+com.bnhp.payments.paymentsapp  # bit ביט
+com.business.digitalfrontapp  # Leumi Business
+com.fibi.nativeapp  # הבנק הבינלאומי
+com.hapoalim.loyalty  # Poalim Wonder אפליקציית ההטבות
+com.idb.android.apps.authenticator  # דיסקוד (בנק דיסקונט)
+com.ideomobile.DiscountBusiness  # Israel Discount Bank Business+
+com.ideomobile.MercantileBusiness  # Mercantile Bank Business+
+com.ideomobile.discount  # Discount Bank
+com.ideomobile.hapoalim  # בנק הפועלים
+com.ideomobile.hmarket  # בנק הפועלים
+com.ideomobile.leumicard  # max
+com.ideomobile.mercantile  # Mercantile Discount Bank
+com.kode.tbi.release  # tbi bank
+com.leumi.iLeumiTrade.UI  # לאומי טרייד Leumi Trade
+com.leumi.leumiwallet  # Leumi
+com.masad.nativeapp  # בנק מסד
+com.mdb.android.apps.authenticator  # Mercantile Bank Marcode
+com.mfoundry.mb.android.mb_beb101266  # BHI Connect Mobile
+com.onoapps.cal4u  # Cal- Benefits, Payment,Service
+com.otsar.nativeapp  # אוצר החייל
+com.pagi.nativeapp  # פאגי
+com.payboxapp  # פייבוקס ארנק דיגיטלי
+com.pepper.ldb  # Pepper
+com.ubank.nativeapp  # יובנק הבינלאומי
+
+# Kenya
+app.secanda.www  # SECANDA
+com.branch_international.branch.branch_demo_android  # Branch
+com.capsens.blast  # Akka
+com.finimize.oban  # Finimize
+com.inventureaccess.safarirahisi  # Tala
+com.loopdfs.consumer  # LOOP
+com.lulu.luluone  # LuLu Money
+com.ramp.android.app  # Ramp
+
+# Kuwait
+app.tabby.client  # Tabby
+com.kfh.ecorp  # KFH Corporate
+com.kfh.kfhonline  # KFH Online
+com.kfh.tam  # Tam
+
+# Morocco
+com.adria.adria_softpass  # BP PASS
+com.swipefront  # Swipe By Banque Populaire
+ma.gbp.bpay  # BPAY
+ma.gbp.bpaypro  # BPAY PRO
+ma.gbp.ecorporate  # BP e-Corporate
+ma.gbp.pocketbank  # Pocket Bank
+ma.inwi.money  # inwi money
+ma.inwi.money.merchant  # Tajer inwi money
+
+# Nigeria
+accessmob.accessbank.com.closa  # Access Closa
+com.accessbank.accessbankapp  # Access Bank v1
+com.accessbank.nextgen  # Access More
+com.accessbanknamibia.etoken  # AccessBank Namibia eToken
+com.accessbankplc.accessbusiness  # Access SME
+com.accessbankplc.quickbucks  # QuickBucks
+com.app.ecobank  # Ecobank Mobile App
+com.carbon.business  # Carbon
+com.chippercash  # Chipper Cash
+com.cousant.naijainvest  # i-invest
+com.covr.wema  # BankPass
+com.cowrywise.android  # Cowrywise
+com.ecobank.app.corporate.prod  # Ecobank Omni Lite
+com.ecobank.authenticatorprod  # Ecobank Authenticator
+com.ecobank.mobileapp5  # Ecobank Mobile Nigeria
+com.ecobank.onlineapp.prod  # Ecobank Online
+com.ecobank.xpresspoint  # Ecobank XpressPoint
+com.ecobankbusiness  # Ecobank Business
+com.firstbank.firstmobile  # FirstMobile
+com.fmb.sales  # FairForce
+com.gtbank.app737prod  # 737 App
+com.gtbank.gapslitev1  # GAPS-Lite
+com.gtbank.gtetokenplus  # GT e-Token Plus
+com.gtbank.gtworldv1  # GTWorld
+com.gtbank.newgapslitev1  # GAPS-Lite Mobile
+com.hash.mytoken  # MyToken-Crypto OnChain Tracker
+com.kudabank.app  # Kuda
+com.lenddo.mobile.paylater  # Carbon
+com.moniepoint.business  # Moniepoint Business Banking
+com.moniepoint.mobile  # MonieWorld
+com.moniepoint.personal  # Moniepoint Personal Banking
+com.optimusng.mobile  # PlutusNeo by Afrinvest
+com.payforceapp  # FairMoney Business
+com.piggybankng.piggy  # PiggyVest
+com.transsnet.palmpartner  # PalmPay Business
+com.transsnet.palmpay  # PalmPay
+com.tykr  # Tykr
+com.uba.ubamoniagent  # UBA MONI Agent
+com.uba.uemoa_client  # UBA RedPay App
+com.uba.vericash  # UBA Mobile Banking
+com.ubanquity.redd.uba  # UBA Mobile App
+com.ubapaychap.user  # UBA PayChap
+com.wema.mobilepass  # WEMA Bank MobilePASS+
+com.wemabank.alat.office.alat_office  # Alat Office
+com.wemabank.alat.prod  # ALAT
+com.wemabank.alatxploredroid  # Alat Xplore
+com.zbghana.etoken.app  # eToken Zenithbank Ghana
+com.zenithBank.eazymoney  # Zenith Bank Mobile App
+com.zenithbank.eazybyzenith  # eaZy by Zenith Digital Wallet
+com.zenithbank.mmGambiaV2  # Zenith Gambia
+com.zenithbank.zenithagent  # ZMoney Agent
+com.zenithbank.zenithtoken  # ZenithBankToken
+com.zenithbank.zpospro  # ZPOSPro
+io.fairmoney.app.forge  # FairSales
+ng.com.fairmoney.fairmoney  # FairMoney
+team.opay.pay  # OPay
+team.opay.pay.merchant.service  # OPay Business
+wemabank.com.afb.prod  # ALAT for Business
+
+# Qatar
+com.kamelpay  # NaqaD by Kamelpay
+qa.ooredoo.omm  # Ooredoo Money
+
+# Saudi Arabia
+com.alahli.mobile.ecorp  # SNB eCorp
+com.alahli.quickpay  # SNB QuickPay
+com.alahli.sme  # SNB SME
+com.alrajhi.aman  # Aman Al Rajhi
+com.alrajhibank.sa.alrajhibank.investorapp  # AlRajhi Bank Investor Relation
+com.alrajhiretailapp  # alrajhi bank
+com.arb.kw.retail  # Alrajhi Bank KWT
+com.groww.trade915  # 915
+com.indone.online  # FD Markets
+com.neraapp.ksa  # nera
+com.nextbillion.groww  # Groww Stocks, Mutual Fund, IPO
+com.sabb.mobilebanking  # SAB Mobile
+com.snb.alahlimobile  # SNB Mobile
+com.snb.neo  # NEO
+com.snbc.wmx  # SNBula
+istinara.bravocash  # Bravo Sudan Electronic Wallet
+it.elfisystems.gbs.ncbc.phone  # SNB Capital
+sa.alrajhibank.smeapp  # Alrajhi bank business
+sa.com.stcbank  # STC Bank
+
+# Senegal
+com.orange.orangemoney  # Orange Money Maroc
+
+# South Africa
+bank.discovery.banking.production.release  # Discovery Bank
+capitec.acuity.mobile.prod  # Capitec Bank
+com.directaxis.pulse  # DirectAxis Pulse
+com.fidocredit  # Fido
+com.linkconsulting.bankonbox.sga_qa  # StandardGApp
+com.sbg.mobile.phone  # Standard Bank / Stanbic Bank
+com.sbsa.mobile.sme  # Online Banking for Business
+com.standardbank.ao  # SB24
+com.standardbank.retail.legacybol.store  # Business Online SA
+gh.com.firstnationalbank.business  # FNB Ghana Business
+gh.com.firstnationalbank.retail  # FNB Ghana Personal
+za.co.applord.instantmoney  # Instant Money
+za.co.discovery.consumer  # Discovery
+za.co.fnb.connect.itt  # FNB Banking App
+za.co.fnb.connect.rmbpb  # RMB Private Bank App
+za.co.fnb.connect.wes  # WesBank
+za.co.globalwallet.globalwallet  # Shyft
+za.co.nedbank  # Nedbank Money
+za.co.nedbank.nbh  # Nedbank Business Hub
+za.co.nedbank.roa  # Nedbank Money (Africa)
+za.co.nedsecure.nedbankSMAS  # Nedbank AppSuite
+
+# Türkiye
+biz.mobinex.android.apps.cep_sifrematik  # Garanti BBVA Cep Şifrematik
+com.akbank.android.apps.akbank_direkt  # Akbank Mobile
+com.akbank.android.apps.axess  # Juzdan
+com.akbank.android.apps.cebepos  # Akbank Cebe POS
+com.albafx  # albaFX
+com.albaraka.alneo.pos  # IV Alneo POS
+com.albaraka.iraq  # Albaraka Mobile Iraq
+com.albarakaapp  # Albaraka Mobile Banking
+com.anadolubank.android  # Anadolubank Mobil
+com.bankkart.mobil  # Bankkart Mobil
+com.bilyoner.app  # Bilyoner
+com.btcturk.pro  # BtcTurk
+com.denizbank.mobildeniz  # MobilDeniz
+com.dijitalkopru.qnb  # QNB Dijital Köprü
+com.fibabanka.Fibabanka.mobile  # Fibabanka
+com.fibabanka.mobile  # FibabankaBiz
+com.finansbank.mobile.cepsube  # QNB Mobil
+com.garanti.bonusapp  # BonusFlaş
+com.garanti.cepsubesi  # Garanti BBVA Mobile
+com.gt.payment.ceppospin  # Garanti BBVA CepPOS Pin
+com.gt.payment.mpos  # Garanti BBVA CepPOS
+com.halkbank.childbanking  # Halkbank ÇB
+com.halkbank.parafmobil  # Paraf Mobil
+com.ingbanktr.ingmobil  # ING Mobil
+com.ininal.wallet  # ininal
+com.isbank.isyerim  # Maximum İşyerim
+com.kuveytturk.cebimpos  # Kuveyt Türk CebimPOS
+com.kuveytturk.mobil  # Kuveyt Türk Mobile
+com.kuveytturk.mobileinvestment  # Kuveyt Türk Yatırım Mobile
+com.magiclick.odeabank  # Odea Mobile Banking
+com.mobillium.papara  # Papara
+com.paribu.app  # Paribu
+com.pozitron.iscep  # İşCep
+com.provisionpay.softpos.alneo  # Alneo NFC
+com.qnb.fb  # Fenerpara
+com.qnbfinansbank.app  # QNB CepPOS
+com.qnbfinansbank.gsbanking  # GSPara
+com.softtech.parakod  # Maximum Mobil
+com.teb  # CEPTETEB
+com.tmobtech.halkbank  # Halkbank Mobil
+com.turkcell.paycell  # Paycell
+com.vakifbank.dijitalkumbara  # Vibox
+com.vakifbank.fide  # VakıfBank FidemMobil
+com.vakifbank.mobile  # VakıfBank Mobil Bankacılık
+com.vakifbank.vgo  # Vinov
+com.vakifkatilim.mobil  # Vakıf Katılım Mobile
+com.ykb.android  # Yapı Kredi Mobile
+com.ziraat.ceppos  # Bankkart Cep POS
+com.ziraat.opi  # Ziraat Bankası OPİ
+com.ziraat.ziraatmobil  # Ziraat Mobile
+com.ziraatbank.uyeisyerim  # Bankkart Üye İşyerim
+com.ziraatbank.zdonusum  # Z-Dönüşüm
+com.ziraatkatilim.mobilebanking  # Ziraat Katılım
+gb.isbank.mobile  # İşbank London
+net.erkin.halkbank_kampuste  # Halkbank Kampüste
+tr.com.hsbc.hsbcturkey  # HSBC Turkey
+tr.com.sekerbilisim.mbank  # Şeker Mobil
+
+# United Arab Emirates
+ae.ahb.digital  # Al Hilal Bank
+ae.emiratesnbd.businessonlinex  # ENBD Business
+com.adib.genzmobile  # ADIB Amwali
+com.adib.mobile  # ADIB Mobile Banking
+com.bankfab.business  # FAB Business
+com.bankfab.nhl  # FAB NHL
+com.bankfab.pbg.ae.dubaifirst  # Dubai First
+com.cbd.ibusinessNextGen  # CBD iBusiness NextGen
+com.cbd.mobile  # CBD
+com.cbd.mobility.cbdfs  # CBD FS
+com.cbd.smb  # UP by CBD
+com.dib.app  # DIB alt mobile banking app
+com.eInvest.ADIBSec  # ADIB Securities UAE
+com.emiratesnbd.android  # ENBD X
+com.emiratesnbd.einvest  # Emirates NBD Securities
+com.enbd.cbxbusinessonline  # businessONLINE X
+com.fab.consumerbanking  # FAB First
+com.fab.corporate.ebanking  # FABeAccess
+com.fab.personalbanking  # FAB Mobile
+com.gtn.adib  # ADIBS Global
+com.huru  # Huru
+com.intellectdesign.cbx  # ADIB Direct
+com.payit.wallet  # Payit- Send, Spend & Borrow
+com.pvveb.billout  # BillOut
+com.urpay.consumer  # urpay
+enbd.mobilebanking.egyptmobile  # Emirates NBD Egypt
+me.livlite.android  # Liv Lite
+me.livx.android  # Liv X

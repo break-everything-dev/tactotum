@@ -1,17 +1,32 @@
-//! The gate that every gesture passes. See decision 5.
+//! The gate that every gesture passes. See decision 5 and `docs/guard.md`.
 //!
 //! [`Phone::act`](crate::ports::Phone::act) takes a [`Cleared`] intent, and [`Guard::clear`] is the only way to
 //! get one.
 
-use std::collections::BTreeMap;
+mod apps;
+mod gates;
+mod money;
+mod numbers;
+mod page;
+mod phrases;
+mod plain;
+
+use std::{
+    borrow::Cow,
+    collections::{BTreeMap, BTreeSet},
+};
 
 use crate::{
-    gesture::{Gesture, Intent},
+    gesture::{Gesture, Intent, Key, Target},
     phone::App,
-    screen::Screen,
+    screen::{NodeId, Screen},
     settings::Settings,
     task::Allowed,
 };
+use gates::Touching;
+use page::{Page, split_name};
+use phrases::VOCABULARY;
+use plain::Plain;
 
 /// An intent that the guard has let through. Cannot be made anywhere else.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,6 +53,13 @@ pub enum Refusal {
     /// This screen deals with money. The run ends.
     #[error("this screen is about money: {0}")]
     Money(String),
+    /// Touching this would pay for something or lead straight there. The rest of the screen is harmless, so there
+    /// may be another way.
+    #[error("this would spend money: {0}")]
+    Pay(String),
+    /// Nobody but the owner may do this, whatever the task says. The run ends and says so.
+    #[error("only you may do this: {0}")]
+    OnlyYou(String),
     /// The task may not send or publish anything. Its owner can be asked.
     #[error("this would send something: {0}")]
     Send(String),
@@ -64,19 +86,28 @@ pub struct OutOfBounds {
 #[derive(Debug, Clone, Default)]
 pub struct Guard {
     out_of_bounds: BTreeMap<String, OutOfBounds>,
+    labels: BTreeMap<String, String>,
+    harmless: BTreeSet<String>,
 }
 
 impl Guard {
     /// Judges the apps of a phone.
     pub fn new(apps: &[App], settings: &Settings) -> Self {
+        let harmless: BTreeSet<String> = settings.harmless.iter().cloned().collect();
         let mut out_of_bounds = BTreeMap::new();
+        for app in apps {
+            if let Some(found) = judge(app, &harmless) {
+                out_of_bounds.insert(app.package.clone(), found);
+            }
+        }
         for package in &settings.out_of_bounds {
             let label = apps.iter().find(|app| app.package == *package).map_or(package, |app| &app.label);
             let why = "you have put it on the list".to_owned();
             out_of_bounds
                 .insert(package.clone(), OutOfBounds { label: label.clone(), why, only_suspected: false });
         }
-        Self { out_of_bounds }
+        let labels = apps.iter().map(|app| (app.package.clone(), app.label.clone())).collect();
+        Self { out_of_bounds, labels, harmless }
     }
 
     /// Why an app is out of bounds, or `None` if it is not.
@@ -90,14 +121,237 @@ impl Guard {
     }
 
     /// Lets a gesture through, or says why not.
+    ///
+    /// Leaving is always possible: the key "home" and opening another app are judged by where they lead, and not by
+    /// what is in front.
     pub fn clear(&self, screen: &Screen, gesture: Gesture, allowed: &Allowed) -> Result<Cleared, Refusal> {
-        let _ = allowed;
-        let opened = if let Gesture::Open { package } = &gesture { Some(package) } else { None };
-        for package in screen.windows.iter().chain([&screen.package]).chain(opened) {
-            if let Some(app) = self.app(package) {
-                return Err(Refusal::App { label: app.label.clone(), why: app.why.clone() });
+        match &gesture {
+            Gesture::Press(Key::Home) => {}
+            Gesture::Open { package } => self.may_use(package, allowed)?,
+            _ => {
+                self.may_touch(screen, allowed, matches!(gesture, Gesture::Press(_)))?;
+                let page = Page::new(screen);
+                if let Some(why) = page.till() {
+                    return Err(Refusal::Money(why));
+                }
+                self.may_do(&page, &gesture, allowed)?;
             }
         }
         Ok(Cleared(Intent { gesture, seen: screen.generation }))
     }
+
+    /// Why this screen is about money, or `None` if it is not. For whoever wants to know before touching anything.
+    pub fn about_money(&self, screen: &Screen) -> Option<Refusal> {
+        let app = self.may_touch(screen, &Allowed::default(), true).err();
+        app.or_else(|| Page::new(screen).till().map(Refusal::Money))
+    }
+
+    fn label<'a>(&'a self, package: &'a str) -> &'a str {
+        self.labels.get(package).map_or(package, String::as_str)
+    }
+
+    /// The app does not deal with money.
+    fn in_bounds(&self, package: &str) -> Result<(), Refusal> {
+        let app = match self.app(package) {
+            Some(app) => Cow::Borrowed(app),
+            None if self.labels.contains_key(package) => return Ok(()),
+            // Not every package has an icon, and an app may have been installed since. The list and the name
+            // of the package still say something.
+            None => {
+                let app = App { package: package.to_owned(), ..App::default() };
+                match judge(&app, &self.harmless) {
+                    Some(app) => Cow::Owned(app),
+                    None => return Ok(()),
+                }
+            }
+        };
+        Err(Refusal::App { label: app.label.clone(), why: app.why.clone() })
+    }
+
+    fn may_use(&self, package: &str, allowed: &Allowed) -> Result<(), Refusal> {
+        self.in_bounds(package)?;
+        if !allowed.apps.is_empty() && !allowed.apps.iter().any(|app| app == package) {
+            return Err(Refusal::NotThisApp(self.label(package).to_owned()));
+        }
+        Ok(())
+    }
+
+    /// The windows that can be seen may be touched at all.
+    fn may_touch(&self, screen: &Screen, allowed: &Allowed, only_a_key: bool) -> Result<(), Refusal> {
+        for package in screen.windows.iter().chain([&screen.package]).filter(|package| !package.is_empty()) {
+            self.in_bounds(package)?;
+        }
+        let front = &screen.package;
+        let elsewhere = !allowed.apps.is_empty() && !allowed.apps.contains(front) && !belongs_to_all(front);
+        // "Back" leads out of an app that the task may not use.
+        if elsewhere && !only_a_key {
+            return Err(Refusal::NotThisApp(self.label(front).to_owned()));
+        }
+        Ok(())
+    }
+
+    fn may_do(&self, page: &Page<'_>, gesture: &Gesture, allowed: &Allowed) -> Result<(), Refusal> {
+        match gesture {
+            Gesture::Tap(target) | Gesture::DoubleTap(target) | Gesture::Hold(target) => {
+                touched_by(page, *target)
+                    .into_iter()
+                    .try_for_each(|id| self.may_be_touched(page, id, allowed))
+            }
+            Gesture::Swipe { from, .. } => {
+                // Most swipes begin on something that they do not mean, so only money counts here.
+                let mut touched = touched_by(page, Target::Point(*from)).into_iter();
+                touched.try_for_each(|id| page.pays(id).map_or(Ok(()), |what| Err(Refusal::Pay(what))))
+            }
+            Gesture::Write { target, text, .. } => may_write(page, *target, text, allowed),
+            Gesture::Press(Key::Enter) => {
+                let focused = page.tree.screen().iter().find(|(_, node)| node.focused && node.editable);
+                match focused {
+                    Some((id, _)) if !allowed.send && is_message_field(page, id) => {
+                        Err(Refusal::Send(quoted(&page.name_of(id))))
+                    }
+                    _ => Ok(()),
+                }
+            }
+            Gesture::Open { .. } | Gesture::Scroll { .. } | Gesture::Press(_) => Ok(()),
+        }
+    }
+
+    fn may_be_touched(&self, page: &Page<'_>, id: NodeId, allowed: &Allowed) -> Result<(), Refusal> {
+        if belongs_to_all(&page.tree.screen().package) {
+            self.may_be_opened(page, id)?;
+        }
+        if let Some(what) = page.pays(id) {
+            let because = page.offer().map(|price| format!("{what}, and the screen says {}", quoted(price)));
+            return Err(Refusal::Pay(because.unwrap_or(what)));
+        }
+        let touching = Touching::new(page, id);
+        if let Some(what) = touching.is_for_the_owner() {
+            return Err(Refusal::OnlyYou(what));
+        }
+        if !allowed.delete
+            && let Some(what) = touching.deletes()
+        {
+            return Err(Refusal::Delete(what));
+        }
+        if !allowed.send
+            && let Some(what) = touching.sends()
+        {
+            return Err(Refusal::Send(what));
+        }
+        Ok(())
+    }
+
+    /// The icon of a bank on the home screen, or a notice from it, opens the bank.
+    fn may_be_opened(&self, page: &Page<'_>, id: NodeId) -> Result<(), Refusal> {
+        let texts = page.tree.texts(id);
+        let named = |app: &&OutOfBounds| {
+            // "Example Bank, 2 notifications"
+            texts.iter().filter_map(|text| text.get(..app.label.len()).zip(text.get(app.label.len()..))).any(
+                |(start, rest)| {
+                    start.eq_ignore_ascii_case(&app.label) && !rest.starts_with(char::is_alphanumeric)
+                },
+            )
+        };
+        match self.out_of_bounds.values().filter(|app| !app.label.is_empty()).find(named) {
+            Some(app) => Err(Refusal::App { label: app.label.clone(), why: app.why.clone() }),
+            None => Ok(()),
+        }
+    }
+}
+
+fn judge(app: &App, harmless: &BTreeSet<String>) -> Option<OutOfBounds> {
+    let verdict = apps::judge(app)?;
+    if verdict.only_suspected && harmless.contains(&app.package) {
+        return None;
+    }
+    let label = if app.label.is_empty() { &app.package } else { &app.label };
+    Some(OutOfBounds { label: label.clone(), why: verdict.why, only_suspected: verdict.only_suspected })
+}
+
+/// Everything that a finger could reach there: the thing itself, the box around it that reacts, and what lies in
+/// its middle, where the finger comes down.
+fn touched_by(page: &Page<'_>, target: Target) -> Vec<NodeId> {
+    let tree = &page.tree;
+    let mut touched = Vec::with_capacity(3);
+    let point = match target {
+        Target::Point(point) => Some(point),
+        Target::Node(id) => {
+            touched.push(id);
+            touched.extend(tree.touched(id));
+            tree.node(id).map(|node| node.bounds.centre())
+        }
+    };
+    if let Some(point) = point {
+        // If nothing there reacts, whatever can be read there counts.
+        touched.extend(tree.at(point).or_else(|| {
+            let read = |node: &&crate::screen::Node| node.bounds.contains(point) && !node.says().is_empty();
+            tree.screen().iter().filter(|(_, node)| read(node)).map(|(id, _)| id).last()
+        }));
+    }
+    touched.dedup();
+    touched
+}
+
+fn may_write(page: &Page<'_>, target: Option<Target>, text: &str, allowed: &Allowed) -> Result<(), Refusal> {
+    if let Some(what) = numbers::secret_in(text) {
+        return Err(Refusal::Money(format!("{what} was about to be written")));
+    }
+    let package = &page.tree.screen().package;
+    if gates::is_telephone(package) && VOCABULARY.emergency_numbers.is(&Plain::of(text)) {
+        return Err(Refusal::OnlyYou(format!("{} calls for help", quoted(text))));
+    }
+    let fields = match target {
+        Some(target) => touched_by(page, target),
+        None => page.tree.screen().iter().filter(|(_, node)| node.focused).map(|(id, _)| id).collect(),
+    };
+    for id in fields {
+        if page.tree.node(id).is_some_and(|node| node.password) {
+            return Err(Refusal::OnlyYou("this field wants a password or a code".into()));
+        }
+        // In many messengers a new line is the same as the button "send".
+        if text.contains(['\n', '\r']) && !allowed.send && is_message_field(page, id) {
+            return Err(Refusal::Send(quoted(&page.name_of(id))));
+        }
+    }
+    Ok(())
+}
+
+/// What is written there is meant for somebody.
+fn is_message_field(page: &Page<'_>, id: NodeId) -> bool {
+    page.tree.node(id).is_some_and(|node| {
+        let words = [Plain::of(&node.hint), Plain::of(&node.description), split_name(node.short_name())];
+        words.iter().any(|words| VOCABULARY.message_field.inside(words).is_some())
+    })
+}
+
+/// Belongs to Android and lies around, over or between all apps: the home screen, notices, questions about
+/// permissions, keyboards.
+pub fn belongs_to_all(package: &str) -> bool {
+    const PARTS: [&str; 9] = [
+        "launcher",
+        ".home",
+        "systemui",
+        "permissioncontroller",
+        "intentresolver",
+        "inputmethod",
+        "keyboard",
+        "trebuchet",
+        "lawnchair",
+    ];
+    package == "android" || PARTS.iter().any(|part| package.contains(part))
+}
+
+/// A text from a screen, fit for a sentence: in quotes, not too long, and without anything that could upset a
+/// terminal or a log.
+pub fn quoted(text: &str) -> String {
+    const LONGEST: usize = 60;
+    let hidden = |letter: &char| matches!(u32::from(*letter), 0x200B..=0x200F | 0x202A..=0x202E | 0x2060..=0x206F | 0xFEFF);
+    let clean = |letter: char| if letter.is_control() { ' ' } else { letter };
+    let text: String = text.chars().filter(|letter| !hidden(letter)).take(4 * LONGEST).map(clean).collect();
+    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    if text.chars().count() <= LONGEST {
+        return format!("“{text}”");
+    }
+    let short: String = text.chars().take(LONGEST - 1).collect();
+    format!("“{}…”", short.trim_end())
 }

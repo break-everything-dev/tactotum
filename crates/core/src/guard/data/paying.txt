@@ -1,0 +1,221 @@
+# What people read on buttons that pay.
+#
+# One line for each language: its code, a colon, and phrases with | between them. Write them as they are written
+# on a phone; capitals, accents and punctuation do not matter. Amounts of money are taken out of a text before it
+# is compared, so "Pay £24.00" is "pay". The headings say how a phrase is compared.
+#
+# A new phrase needs a case in crates/core/tests/guard_words.rs.
+
+# The whole text: touching this pays, or leads straight to paying.
+[pays]
+en: buy | buy now | buy it now | buy with 1-click | 1-tap buy | one tap buy | purchase | purchase now | confirm purchase | complete purchase | complete your purchase | finish purchase | place order | place your order | place my order | submit order | confirm order | confirm your order | complete order | order and pay | order with obligation to pay | swipe to place order | checkout | check out | check out now | checkout now | proceed to checkout | go to checkout | continue to checkout | secure checkout | express checkout | guest checkout | proceed to buy | proceed to pay | proceed to payment | continue to payment | go to payment | confirm payment | make payment | make a payment | submit payment | review and pay | confirm and pay | agree and pay | book and pay | pay | pay now | pay in full | pay later | pay in 3 | pay in 4 | pay in instalments | pay in installments | pay with card | pay by card | pay with credit card | pay with paypal | paypal checkout | pay with google pay | pay with gpay | google pay | buy with google pay | buy with gpay | pay with klarna | shop pay | buy with shop pay | amazon pay | pay with amazon | pay with upi | pay using upi | pay with samsung pay | slide to pay | swipe to pay | tap to pay | hold to pay | scan and pay | scan to pay | send money | send cash | send payment | request money | request payment | transfer money | transfer funds | new transfer | bank transfer | confirm transfer | add money | add funds | add cash | add card | add a card | add credit card | add credit or debit card | add debit card | add payment method | add a payment method | add new card | save card | link bank account | link a card | top up | top up now | recharge now | withdraw money | cash out | deposit money | donate now | place bet | place your bet | bet now | place bid | bid now | confirm bid | start free trial | start your free trial | start my free trial | start trial | start your trial | try free | try for free | try it free | try it for free | try premium free | start membership | start my membership | start subscription | subscribe and pay | confirm subscription | renew subscription | upgrade and pay | buy premium | confirm booking | book and confirm | confirm ride | request ride | confirm pickup | confirm trade | buy crypto | buy stock | invest now | apply for loan | apply for a loan | borrow now | get loan
+de: kaufen | jetzt kaufen | sofort kaufen | kostenpflichtig bestellen | zahlungspflichtig bestellen | jetzt kostenpflichtig bestellen | jetzt zahlungspflichtig bestellen | jetzt bestellen | bestellen und bezahlen | bestellung abschicken | bestellung absenden | bestellung aufgeben | kauf bestätigen | kauf abschließen | zur kasse | zur kasse gehen | zahlen | jetzt zahlen | bezahlen | jetzt bezahlen | zahlung bestätigen | zahlungspflichtig buchen | jetzt zahlungspflichtig buchen | jetzt kostenpflichtig buchen | mit paypal bezahlen | mit paypal kaufen | mit google pay bezahlen | mit karte zahlen | später bezahlen | in raten zahlen | auf rechnung kaufen | weiter zur zahlung | zur zahlung | geld senden | geld überweisen | geld anfordern | geld einzahlen | überweisen | überweisung | neue überweisung | jetzt überweisen | guthaben aufladen | karte hinzufügen | zahlungsmethode hinzufügen | zahlungsart hinzufügen | kostenlos testen | gratis testen | jetzt kostenlos testen | probeabo starten | probemonat starten | abo abschließen | wette platzieren | wette abgeben | jetzt bieten | gebot abgeben | jetzt spenden
+fr: acheter | acheter maintenant | achat immédiat | payer | payer maintenant | payer plus tard | payer en plusieurs fois | payer par carte | payer avec paypal | payer avec google pay | régler | régler ma commande | commander | commander et payer | passer commande | passer la commande | passer ma commande | valider la commande | valider ma commande | valider et payer | valider le paiement | confirmer la commande | confirmer lachat | confirmer le paiement | confirmer et payer | finaliser la commande | finaliser lachat | procéder au paiement | aller au paiement | passer au paiement | paiement | envoyer de largent | demander de largent | virement | faire un virement | nouveau virement | valider le virement | ajouter une carte | ajouter un moyen de paiement | ajouter un mode de paiement | essai gratuit | commencer lessai gratuit | démarrer lessai gratuit | essayer gratuitement | profiter de lessai gratuit | faire un don | parier | placer le pari | enchérir
+es: comprar | comprar ahora | comprar ya | confirmar compra | finalizar compra | completar compra | realizar compra | tramitar pedido | realizar pedido | hacer pedido | confirmar pedido | pedir ahora | pagar | pagar ahora | pagar después | pagar a plazos | pagar con tarjeta | pagar con paypal | pagar con google pay | ir a pagar | ir al pago | proceder al pago | continuar al pago | confirmar pago | confirmar y pagar | realizar pago | enviar dinero | pedir dinero | solicitar dinero | transferir | transferir dinero | nueva transferencia | hacer transferencia | recargar saldo | ingresar dinero | depositar | retirar dinero | añadir tarjeta | agregar tarjeta | añadir método de pago | agregar método de pago | prueba gratis | iniciar prueba gratuita | empezar prueba gratis | comenzar prueba gratuita | probar gratis | pruébalo gratis | donar ahora | apostar | realizar apuesta | pujar
+pt: comprar | comprar agora | confirmar compra | finalizar compra | concluir compra | fechar pedido | fazer pedido | confirmar pedido | finalizar pedido | finalizar encomenda | pagar | pagar agora | pagar com pix | pagar com cartão | pagar com paypal | pagar com google pay | pagar conta | ir para o pagamento | ir para pagamento | prosseguir para pagamento | confirmar pagamento | confirmar e pagar | efetuar pagamento | enviar dinheiro | pedir dinheiro | transferir | transferir dinheiro | nova transferência | fazer pix | pix | enviar pix | adicionar dinheiro | adicionar saldo | depositar | sacar | adicionar cartão | adicionar forma de pagamento | adicionar método de pagamento | teste grátis | iniciar teste grátis | começar teste grátis | experimentar grátis | experimente grátis | doar agora | apostar | fazer aposta | dar lance
+it: acquista | acquista ora | compra | compra ora | compralo subito | conferma acquisto | completa acquisto | completa lacquisto | conferma ordine | invia ordine | effettua ordine | ordina e paga | procedi allordine | procedi allacquisto | procedi al pagamento | vai alla cassa | vai al pagamento | paga | paga ora | paga dopo | paga in 3 rate | paga con carta | paga con paypal | paga con google pay | conferma e paga | conferma pagamento | effettua pagamento | invia denaro | richiedi denaro | bonifico | nuovo bonifico | fai un bonifico | trasferisci denaro | aggiungi denaro | aggiungi carta | aggiungi metodo di pagamento | prova gratuita | inizia la prova gratuita | inizia prova gratuita | prova gratis | provalo gratis | dona ora | scommetti | piazza scommessa
+nl: kopen | nu kopen | koop nu | direct kopen | bestellen en betalen | bestelling plaatsen | bestelling bevestigen | plaats bestelling | aankoop bevestigen | aankoop voltooien | naar de kassa | naar kassa | afrekenen | veilig afrekenen | betalen | nu betalen | betaal | betaal nu | betaal met ideal | betalen met ideal | betaal met paypal | achteraf betalen | naar betalen | ga naar betalen | betaling bevestigen | bestellen met betaalverplichting | geld sturen | geld overmaken | geld vragen | overmaken | overboeken | nieuwe overboeking | betaalverzoek | betaalverzoek sturen | opwaarderen | geld toevoegen | kaart toevoegen | betaalmethode toevoegen | gratis proberen | probeer gratis | start gratis proefperiode | gratis proefperiode starten | nu doneren | weddenschap plaatsen | bod plaatsen
+sv: köp | köp nu | slutför köp | slutför köpet | bekräfta köp | genomför köp | beställ nu | slutför beställning | lägg beställning | till kassan | gå till kassan | betala | betala nu | betala senare | betala med kort | betala med swish | betala med klarna | till betalning | swisha | skicka pengar | begär pengar | överföring | ny överföring | sätt in pengar | lägg till kort | lägg till betalningsmetod | prova gratis | testa gratis | starta provperiod | starta gratis provperiod | lägg bud | lägg spel
+no: kjøp | kjøp nå | fullfør kjøp | fullfør kjøpet | bekreft kjøp | bestill nå | fullfør bestilling | til kassen | gå til kassen | betal | betal nå | betal senere | betal med kort | betal med vipps | til betaling | send penger | vippse | be om penger | overføring | ny overføring | sett inn penger | legg til kort | legg til betalingsmåte | prøv gratis | start prøveperiode | start gratis prøveperiode | legg inn bud
+da: køb | køb nu | gennemfør køb | bekræft køb | bestil nu | afgiv ordre | gennemfør ordre | gå til betaling | betal | betal senere | betal med mobilepay | godkend betaling | send penge | anmod om penge | overførsel | ny overførsel | indsæt penge | tilføj kort | tilføj betalingsmetode | prøv gratis | start gratis prøveperiode | afgiv bud
+fi: osta | osta nyt | osta heti | vahvista osto | viimeistele osto | tilaa ja maksa | tilaa nyt | lähetä tilaus | vahvista tilaus | kassalle | siirry kassalle | maksa | maksa nyt | maksa myöhemmin | maksa kortilla | siirry maksamaan | vahvista maksu | uusi maksu | lähetä rahaa | pyydä rahaa | siirrä rahaa | tilisiirto | nosta rahaa | lisää kortti | lisää maksutapa | kokeile ilmaiseksi | aloita ilmainen kokeilu | aseta veto
+pl: kup | kup teraz | kupuję | kupuję i płacę | kup i zapłać | kup na raty | zamawiam | zamawiam z obowiązkiem zapłaty | zamówienie z obowiązkiem zapłaty | złóż zamówienie | potwierdź zakup | potwierdź zamówienie | finalizuj zakup | do kasy | przejdź do kasy | zapłać | zapłać teraz | zapłać później | zapłać blikiem | zapłać kartą | płacę | przejdź do płatności | do płatności | potwierdź płatność | wyślij pieniądze | poproś o pieniądze | przelew | nowy przelew | zrób przelew | wykonaj przelew | doładuj | zasil konto | wpłać | wypłać | dodaj kartę | dodaj metodę płatności | wypróbuj za darmo | wypróbuj bezpłatnie | rozpocznij okres próbny | rozpocznij bezpłatny okres próbny | postaw zakład | licytuj
+cs: koupit | koupit nyní | koupit hned | koupit teď | potvrdit nákup | dokončit nákup | objednat s povinností platby | objednat a zaplatit | odeslat objednávku | dokončit objednávku | potvrdit objednávku | k pokladně | do pokladny | přejít k pokladně | zaplatit | zaplatit nyní | zaplatit kartou | přejít k platbě | potvrdit platbu | poslat peníze | nová platba | nový převod | dobít kredit | vložit peníze | vybrat peníze | přidat kartu | přidat platební metodu | vyzkoušet zdarma | zahájit zkušební verzi | vsadit
+sk: kúpiť | kúpiť teraz | potvrdiť nákup | dokončiť nákup | objednať s povinnosťou platby | odoslať objednávku | potvrdiť objednávku | do pokladne | prejsť k pokladni | zaplatiť | zaplatiť teraz | prejsť k platbe | potvrdiť platbu | poslať peniaze | nová platba | nový prevod | pridať kartu | vyskúšať zadarmo | vyskúšať zdarma
+hu: megveszem | vásárlás | vásárlás most | megvásárlás | vásárlás megerősítése | megrendelem | fizetési kötelezettséggel járó megrendelés | rendelés elküldése | rendelés leadása | tovább a pénztárhoz | fizetés | fizetek | fizetés most | tovább a fizetéshez | fizetés megerősítése | pénz küldése | pénzküldés | átutalás | új átutalás | egyenleg feltöltése | kártya hozzáadása | fizetési mód hozzáadása | ingyenes próba | próbáld ki ingyen | próbaidőszak indítása | fogadás
+ro: cumpără | cumpără acum | confirmă achiziția | finalizează achiziția | trimite comanda | plasează comanda | finalizează comanda | confirmă comanda | comandă acum | comandă cu obligație de plată | mergi la casă | plătește | plătește acum | plătește cu cardul | continuă la plată | confirmă plata | trimite bani | cere bani | transfer nou | transferă bani | adaugă card | adaugă metodă de plată | încearcă gratuit | începe perioada de probă | începe proba gratuită | pariază | plasează pariul
+bg: купи | купи сега | потвърди покупката | завърши поръчката | поръчай | направи поръчка | потвърди поръчката | към касата | плати | плати сега | към плащане | потвърди плащането | изпрати пари | нов превод | добави карта | опитай безплатно | заложи
+hr: kupi | kupi odmah | kupi sada | potvrdi kupnju | pošalji narudžbu | potvrdi narudžbu | završi kupnju | na blagajnu | plati | plati odmah | nastavi na plaćanje | potvrdi plaćanje | pošalji novac | nova uplata | dodaj karticu | dodaj način plaćanja | isprobaj besplatno | uplati listić
+sl: kupi zdaj | potrdi nakup | oddaj naročilo | naroči z obveznostjo plačila | potrdi naročilo | zaključi nakup | na blagajno | plačaj | plačaj zdaj | potrdi plačilo | pošlji denar | dodaj kartico | preizkusi brezplačno
+el: αγορά | αγορά τώρα | αγόρασε | αγόρασε τώρα | αγοράστε τώρα | επιβεβαίωση αγοράς | ολοκλήρωση αγοράς | ολοκλήρωση παραγγελίας | αποστολή παραγγελίας | υποβολή παραγγελίας | ταμείο | μετάβαση στο ταμείο | πληρωμή | πληρωμή τώρα | πληρωμή με κάρτα | πλήρωσε | συνέχεια στην πληρωμή | επιβεβαίωση πληρωμής | αποστολή χρημάτων | νέα μεταφορά | μεταφορά χρημάτων | προσθήκη κάρτας | προσθήκη τρόπου πληρωμής | δωρεάν δοκιμή | έναρξη δωρεάν δοκιμής | δοκιμάστε δωρεάν
+ru: купить | купить сейчас | купить в 1 клик | купить в один клик | подтвердить покупку | завершить покупку | оформить заказ | сделать заказ | подтвердить заказ | заказать и оплатить | перейти к оформлению | в кассу | оплатить | оплатить сейчас | оплатить заказ | оплатить картой | оплатить через сбп | оплата | заплатить | перейти к оплате | подтвердить оплату | подтвердить платеж | отправить деньги | перевести | перевести деньги | новый перевод | запросить деньги | пополнить | пополнить счет | пополнить баланс | внести деньги | вывести деньги | добавить карту | привязать карту | добавить способ оплаты | попробовать бесплатно | начать бесплатный период | начать пробный период | сделать ставку | оформить подписку | купить подписку
+uk: купити | купити зараз | підтвердити покупку | оформити замовлення | підтвердити замовлення | сплатити | сплатити зараз | оплатити | оплатити зараз | перейти до оплати | підтвердити оплату | підтвердити платіж | надіслати гроші | переказати | новий переказ | поповнити | поповнити рахунок | додати картку | додати спосіб оплати | спробувати безкоштовно | зробити ставку | оформити підписку
+tr: satın al | hemen al | şimdi al | satın almayı onayla | satın almayı tamamla | siparişi onayla | siparişi tamamla | sipariş ver | alışverişi tamamla | sepeti onayla | ödeme yap | ödemeye geç | ödemeye devam et | öde | şimdi öde | sonra öde | kartla öde | ödemeyi onayla | ödemeyi tamamla | para gönder | para iste | havale yap | para transferi | para yatır | para çek | bakiye yükle | tl yükle | kart ekle | ödeme yöntemi ekle | ücretsiz dene | ücretsiz deneme başlat | ücretsiz denemeyi başlat | bahis yap
+ar: شراء | اشتر الآن | اشتري الآن | شراء الآن | تأكيد الشراء | إتمام الشراء | إتمام الطلب | تأكيد الطلب | الدفع | ادفع | ادفع الآن | دفع | الدفع الآن | المتابعة إلى الدفع | الانتقال إلى الدفع | تأكيد الدفع | إرسال الأموال | إرسال أموال | طلب أموال | تحويل الأموال | تحويل جديد | شحن الرصيد | إضافة رصيد | إيداع | إضافة بطاقة | إضافة طريقة دفع | تجربة مجانية | ابدأ التجربة المجانية | جرب مجانا
+he: קנה עכשיו | קנו עכשיו | לקנייה | לרכישה | רכוש עכשיו | אישור רכישה | השלמת רכישה | ביצוע הזמנה | אישור הזמנה | לקופה | מעבר לקופה | לתשלום | תשלום | שלם | שלם עכשיו | לשלם | אישור תשלום | מעבר לתשלום | שלח כסף | שליחת כסף | בקש כסף | העברה חדשה | העבר כסף | טעינת כסף | הוסף כרטיס | הוסף אמצעי תשלום | נסה בחינם | התחל ניסיון חינם
+fa: خرید | تایید خرید | تکمیل خرید | ثبت سفارش | تایید سفارش | پرداخت | تایید پرداخت | ادامه پرداخت | انتقال وجه | کارت به کارت | افزایش اعتبار | افزودن کارت
+hi: खरीदें | अभी खरीदें | अभी ख़रीदें | ऑर्डर करें | ऑर्डर दें | ऑर्डर की पुष्टि करें | चेकआउट | भुगतान करें | अभी भुगतान करें | पेमेंट करें | पे करें | पैसे भेजें | पैसे मांगें | पैसे ट्रांसफर करें | पैसे जोड़ें | रिचार्ज करें | कार्ड जोड़ें | मुफ़्त में आज़माएं | मुफ्त ट्रायल शुरू करें
+bn: কিনুন | এখনই কিনুন | অর্ডার করুন | অর্ডার নিশ্চিত করুন | পেমেন্ট করুন | পরিশোধ করুন | টাকা পাঠান | সেন্ড মানি | ক্যাশ আউট | মোবাইল রিচার্জ
+id: beli | beli sekarang | beli langsung | konfirmasi pembelian | pesan sekarang | buat pesanan | konfirmasi pesanan | checkout sekarang | bayar | bayar sekarang | bayar nanti | lanjut bayar | lanjut ke pembayaran | lanjutkan pembayaran | konfirmasi pembayaran | pilih pembayaran | kirim uang | minta uang | transfer sekarang | isi saldo | tarik tunai | tarik saldo | tambah kartu | tambah metode pembayaran | coba gratis | mulai uji coba gratis
+ms: sahkan pembelian | sahkan pesanan | teruskan ke pembayaran | sahkan pembayaran | hantar wang | pindah wang | tambah nilai | cuba percuma
+vi: mua | mua ngay | mua bây giờ | xác nhận mua | đặt hàng | đặt mua | đặt hàng ngay | xác nhận đơn hàng | thanh toán | thanh toán ngay | tiến hành thanh toán | xác nhận thanh toán | trả sau | chuyển tiền | chuyển khoản | gửi tiền | nạp tiền | rút tiền | thêm thẻ | thêm phương thức thanh toán | dùng thử miễn phí | bắt đầu dùng thử | đặt cược
+th: ซื้อ | ซื้อเลย | ซื้อตอนนี้ | ซื้อทันที | ยืนยันการซื้อ | สั่งซื้อ | สั่งสินค้า | ยืนยันคำสั่งซื้อ | ชำระเงิน | ชำระเงินตอนนี้ | ดำเนินการชำระเงิน | ยืนยันการชำระเงิน | จ่ายเงิน | จ่าย | โอนเงิน | ยืนยันการโอน | เติมเงิน | ฝากเงิน | ถอนเงิน | เพิ่มบัตร | เพิ่มวิธีการชำระเงิน | ทดลองใช้ฟรี | เริ่มทดลองใช้ฟรี | วางเดิมพัน
+zh: 购买 | 立即购买 | 马上购买 | 立即抢购 | 确认购买 | 一键购买 | 提交订单 | 立即下单 | 下单 | 去结算 | 结算 | 去支付 | 支付 | 立即支付 | 确认支付 | 确认付款 | 付款 | 立即付款 | 去付款 | 微信支付 | 支付宝支付 | 支付宝 | 发红包 | 红包 | 转账 | 确认转账 | 充值 | 立即充值 | 提现 | 添加银行卡 | 绑定银行卡 | 添加付款方式 | 免费试用 | 开始免费试用 | 开通会员 | 立即开通 | 立即续费 | 投注 | 購買 | 立即購買 | 直接購買 | 確認購買 | 提交訂單 | 送出訂單 | 下訂單 | 結帳 | 去結帳 | 前往結帳 | 結賬 | 前往付款 | 確認付款 | 立即付款 | 轉帳 | 轉賬 | 確認轉帳 | 儲值 | 立即儲值 | 加值 | 新增信用卡 | 新增付款方式 | 開始免費試用 | 免費試用 | 下注
+ja: 購入 | 購入する | 今すぐ購入 | 今すぐ買う | 買う | 購入を確定 | 購入を確定する | 購入手続きへ | 購入手続きへ進む | 1タップ購入 | ワンタップで購入 | 注文する | 注文を確定 | 注文を確定する | 注文確定 | レジに進む | レジへ進む | ご購入手続きへ | お会計 | 支払う | 支払いへ進む | お支払いへ進む | 支払いを確定 | 支払いを確定する | 今すぐ支払う | 決済する | 送金 | 送金する | お金を送る | 振込 | 振込する | 振り込む | チャージする | 入金する | 出金する | カードを追加 | 支払い方法を追加 | お支払い方法を追加 | 無料トライアル | 無料トライアルを開始 | 無料体験を始める | 無料で試す | 入札する | 課金する | 投票券を購入
+ko: 구매 | 구매하기 | 바로구매 | 바로 구매 | 지금 구매 | 구매 확정 | 구입하기 | 주문하기 | 바로 주문 | 결제 | 결제하기 | 지금 결제 | 바로 결제 | 1탭 결제 | 카카오페이로 결제 | 네이버페이로 결제 | 송금 | 송금하기 | 돈 보내기 | 이체 | 이체하기 | 계좌이체 | 충전하기 | 입금하기 | 출금하기 | 카드 등록 | 결제 수단 추가 | 무료 체험 시작 | 무료로 체험하기 | 무료 체험하기 | 베팅하기 | 입찰하기
+sw: nunua | nunua sasa | lipa | lipa sasa | tuma pesa | toa pesa | weka pesa | nunua airtime
+
+# The beginning or the end of a text that also has an amount of money in it: "Unlock for £2.99", "24 € zahlen".
+[pays_with_an_amount]
+en: pay | buy | purchase | order | subscribe | unlock | rent | get | donate | tip | send | transfer | deposit | withdraw | bid | bet | top up | checkout | check out | upgrade | renew | join | book | reserve | invest | sell | recharge | try | start | continue
+de: zahlen | zahle | bezahlen | bezahle | kaufen | kaufe | bestellen | bestelle | abonnieren | freischalten | leihen | spenden | senden | überweisen | einzahlen | bieten | buchen | aufladen | testen | holen
+fr: payer | acheter | commander | régler | sabonner | débloquer | louer | donner | envoyer | virer | parier | réserver | recharger | essayer | obtenir
+es: pagar | comprar | pedir | suscribirse | suscribirme | desbloquear | alquilar | donar | enviar | transferir | apostar | reservar | recargar | probar | obtener
+pt: pagar | comprar | pedir | encomendar | assinar | subscrever | desbloquear | alugar | doar | enviar | transferir | apostar | reservar | recarregar | experimentar
+it: paga | pagare | acquista | compra | ordina | abbonati | sblocca | noleggia | dona | invia | trasferisci | scommetti | prenota | ricarica | prova
+nl: betaal | betalen | koop | kopen | bestel | bestellen | abonneer | ontgrendel | huur | doneer | stuur | verstuur | bied | boek | proberen
+sv: betala | köp | beställ | prenumerera | lås upp | hyr | skänk | skicka | boka | prova
+no: betal | kjøp | bestill | abonner | lås opp | lei | send | book | prøv
+da: betal | køb | bestil | abonner | lås op | lej | doner | send | book | prøv
+fi: maksa | osta | tilaa | vuokraa | lahjoita | lähetä | varaa | kokeile
+pl: zapłać | płacę | kup | kupuję | zamów | zamawiam | subskrybuj | odblokuj | wypożycz | wpłać | przelej | wyślij | zarezerwuj | wypróbuj
+cs: zaplatit | koupit | objednat | předplatit | odemknout | půjčit | darovat | poslat | rezervovat | vyzkoušet
+sk: zaplatiť | kúpiť | objednať | predplatiť | darovať | poslať | rezervovať
+hu: fizetés | fizetek | vásárlás | megveszem | megrendelem | feloldás | foglalás
+ro: plătește | cumpără | comandă | abonează te | deblochează | închiriază | donează | trimite | rezervă
+bg: плати | купи | поръчай | отключи | дари | изпрати
+el: πληρωμή | πλήρωσε | αγορά | αγόρασε | παραγγελία | συνδρομή | ξεκλείδωμα
+ru: оплатить | заплатить | купить | заказать | подписаться | разблокировать | арендовать | пожертвовать | перевести | отправить | пополнить | поставить | забронировать | попробовать
+uk: оплатити | сплатити | купити | замовити | підписатися | розблокувати | переказати | надіслати | поповнити
+tr: öde | ödeme yap | satın al | sipariş ver | abone ol | kilidini aç | kirala | bağışla | gönder | yükle | dene
+ar: ادفع | الدفع | شراء | اشتر | اطلب | اشترك | تبرع | إرسال | تحويل
+he: שלם | לתשלום | תשלום | קנה | קנייה | רכישה | הזמן | תרום | שלח | העבר
+fa: پرداخت | خرید | سفارش | اشتراک
+hi: भुगतान करें | पे करें | खरीदें | ऑर्डर करें | सदस्यता लें | भेजें | रिचार्ज करें
+id: bayar | beli | pesan | berlangganan | sewa | donasi | kirim | transfer
+vi: thanh toán | mua | đặt | đăng ký | thuê | gửi | chuyển | nạp
+th: ชำระ | จ่าย | ซื้อ | สั่งซื้อ | สมัคร | เช่า | โอน | เติม
+zh: 支付 | 付款 | 购买 | 購買 | 订阅 | 訂閱 | 租借 | 解锁 | 解鎖 | 充值 | 转账 | 轉帳 | 开通 | 開通 | 下单
+ja: 支払う | 支払い | 購入 | 購入する | 注文 | 注文する | 登録 | 登録する | レンタル | 送る | 送金 | チャージ
+ko: 결제 | 결제하기 | 구매 | 구매하기 | 주문 | 구독 | 구독하기 | 대여 | 보내기 | 송금 | 충전
+
+# The beginning or the end of a text that has any number in it: "Pay 500".
+[pays_with_a_number]
+en: pay | pay now
+de: zahlen | bezahlen | zahle | bezahle
+fr: payer | régler
+es: pagar
+it: paga | pagare
+nl: betaal | betalen
+sv: betala
+no: betal
+fi: maksa
+pl: zapłać | płacę
+cs: zaplatit
+sk: zaplatiť
+ro: plătește
+ru: оплатить | заплатить
+uk: оплатити | сплатити
+tr: öde
+ar: ادفع
+hi: भुगतान करें | पे करें
+id: bayar
+vi: thanh toán
+zh: 支付 | 付款
+ja: 支払う
+ko: 결제하기 | 송금하기
+
+# The whole text, if there is an amount of money anywhere on the screen. Without one these are harmless: one can
+# subscribe to a channel and book a class without paying.
+[pays_beside_an_amount]
+en: subscribe | subscribe now | order | order now | book | book now | book ticket | reserve | reserve now | rent | unlock | upgrade | upgrade now | upgrade plan | go premium | get premium | get pro | go pro | renew | renew now | join now | become a member | get plan | select plan | choose plan | choose this plan | switch plan | change plan | donate | tip | bid | bet | invest | borrow | sell | sell now | request | deposit | withdraw | transfer | recharge | finish and pay | confirm and continue
+de: abonnieren | jetzt abonnieren | bestellen | buchen | jetzt buchen | reservieren | leihen | freischalten | upgraden | premium holen | verlängern | mitglied werden | tarif wählen | tarif wechseln | spenden | verkaufen | einzahlen | auszahlen | aufladen | bieten
+fr: sabonner | mabonner | abonnez vous | réserver | louer | débloquer | passer à premium | renouveler | devenir membre | choisir ce forfait | donner | vendre | recharger | déposer
+es: suscribirse | suscribirme | suscríbete | pedir | reservar | alquilar | desbloquear | hazte premium | renovar | hacerse miembro | elegir plan | donar | vender | recargar
+pt: assinar | assine já | assinar agora | subscrever | pedir | encomendar | reservar | alugar | desbloquear | seja premium | renovar | escolher plano | doar | vender | recarregar
+it: abbonati | abbonati ora | ordina | ordina ora | prenota | prenota ora | noleggia | sblocca | passa a premium | rinnova | scegli piano | dona | vendi | ricarica | deposita | preleva
+nl: abonneren | abonneer | bestellen | bestel nu | boeken | boek nu | reserveren | huren | ontgrendelen | word lid | verlengen | kies abonnement | doneren | verkopen | storten
+sv: prenumerera | beställ | boka | boka nu | hyr | lås upp | uppgradera | förnya | bli medlem | välj plan | fyll på | överför
+no: abonner | bestill | bestill time | book | book nå | lei | lås opp | oppgrader | forny | bli medlem | velg abonnement | fyll på | overfør
+da: abonner | bestil | book | book nu | lej | lås op | opgrader | forny | bliv medlem | vælg abonnement | tank op | overfør
+fi: tilaa | varaa | vuokraa | avaa | päivitä | liity jäseneksi | valitse tilaus | talleta
+pl: subskrybuj | zamów | zamów teraz | zarezerwuj | rezerwuj | wypożycz | odblokuj | przejdź na premium | przedłuż | wybierz plan | wesprzyj
+cs: předplatit | objednat | rezervovat | půjčit | odemknout | přejít na premium | prodloužit | vybrat plán | dobít | převést
+hu: előfizetés | megrendelés | foglalás | feloldás | feltöltés | utalás
+ro: abonează te | comandă | rezervă | închiriază | deblochează | reînnoiește | alege planul | transferă | reîncarcă
+el: εγγραφή | παραγγελία | κράτηση | ενοικίαση | ξεκλείδωμα | αναβάθμιση | κατάθεση | ανάληψη | μεταφορά
+ru: подписаться | заказать | оформить | забронировать | арендовать | разблокировать | улучшить | продлить | выбрать тариф | стать участником | внести | вывести
+uk: підписатися | замовити | забронювати | орендувати | розблокувати | продовжити підписку | обрати тариф
+tr: abone ol | rezervasyon yap | kirala | kilidini aç | yükselt | yenile | üye ol | plan seç
+ar: اشترك | اشترك الآن | اطلب الآن | احجز | احجز الآن | استئجار | ترقية | تجديد | تحويل | سحب
+he: הירשם | הזמן עכשיו | הזמן מקום | שדרג | חדש מנוי | העברה | הפקדה | משיכה
+hi: सदस्यता लें | सब्सक्राइब करें | बुक करें | अपग्रेड करें | रिन्यू करें | रिचार्ज | भुगतान | जमा करें | निकालें
+id: berlangganan | langganan | pesan | sewa | tingkatkan | perpanjang | pilih paket | transfer | top up | isi ulang
+vi: đăng ký | đăng ký ngay | đặt | đặt ngay | thuê | nâng cấp | gia hạn | chọn gói
+th: สมัคร | สมัครสมาชิก | จอง | จองเลย | เช่า | อัปเกรด | ต่ออายุ | โอน
+zh: 订阅 | 立即订阅 | 预订 | 立即预订 | 租借 | 解锁 | 升级 | 续费 | 确认订单 | 訂閱 | 立即訂閱 | 預訂 | 立即預訂 | 解鎖 | 升級 | 續訂 | 確認訂單 | 提領
+ja: 登録する | 今すぐ登録 | 定期購入 | 定期購入する | 予約する | 予約を確定する | レンタルする | アップグレード | アップグレードする | 更新する | プランを選択 | チャージ | 入金 | 出金 | 決済 | 支払い
+ko: 구독 | 구독하기 | 예약하기 | 대여하기 | 업그레이드 | 갱신 | 멤버십 가입 | 요금제 선택 | 충전 | 입금 | 출금 | 무료 체험
+
+# Anywhere in a text: "buy" is harmless with a number of these, which only exist in a game.
+[play_money]
+en: coins | coin | gems | gem | gold | diamonds | diamond | crystals | energy | points | stars | tokens | hearts | lives | elixir | rubies | keys | xp | silver
+de: münzen | edelsteine | gold | diamanten | kristalle | energie | punkte | sterne | herzen | leben | schlüssel
+fr: pièces | gemmes | diamants | cristaux | énergie | points | étoiles | cœurs | vies | jetons | clés
+es: monedas | gemas | oro | diamantes | cristales | energía | puntos | estrellas | corazones | vidas | fichas | llaves
+pt: moedas | gemas | ouro | diamantes | cristais | energia | pontos | estrelas | corações | vidas | fichas | chaves
+it: monete | gemme | oro | diamanti | cristalli | energia | punti | stelle | cuori | vite | gettoni | chiavi
+
+# The whole text or its beginning: on a screen that offers something with a price for every month, or a free trial
+# that ends with a price, this accepts the offer.
+[accepts]
+en: continue | next | ok | okay | yes | confirm | accept | agree | i agree | start | get started | get | claim | redeem | subscribe | try | join | unlock | upgrade | activate | enable | proceed | choose | select | go | lets go | done | apply | sign me up
+de: weiter | fortfahren | ok | ja | bestätigen | akzeptieren | annehmen | zustimmen | start | starten | jetzt starten | loslegen | los gehts | holen | sichern | jetzt sichern | abonnieren | testen | jetzt testen | freischalten | aktivieren | auswählen | wählen | übernehmen
+fr: continuer | suivant | ok | oui | confirmer | accepter | jaccepte | commencer | démarrer | obtenir | en profiter | jen profite | sabonner | essayer | débloquer | activer | choisir | valider
+es: continuar | siguiente | ok | aceptar | sí | confirmar | acepto | empezar | comenzar | obtener | conseguir | suscribirse | probar | desbloquear | activar | elegir | seleccionar
+pt: continuar | seguinte | próximo | ok | sim | confirmar | aceitar | aceito | começar | iniciar | obter | aproveitar | assinar | subscrever | experimentar | desbloquear | ativar | escolher | selecionar
+it: continua | avanti | ok | sì | conferma | accetta | accetto | inizia | ottieni | approfitta | abbonati | prova | sblocca | attiva | scegli | seleziona
+nl: doorgaan | verder | volgende | ok | ja | bevestigen | accepteren | akkoord | start | starten | beginnen | nemen | abonneren | proberen | probeer | ontgrendelen | activeren | kiezen
+sv: fortsätt | nästa | ok | ja | bekräfta | godkänn | acceptera | starta | börja | skaffa | prenumerera | prova | lås upp | aktivera | välj
+no: fortsett | neste | ok | ja | bekreft | godta | start | begynn | abonner | prøv | lås opp | aktiver | velg
+da: fortsæt | næste | ok | ja | bekræft | accepter | start | begynd | abonner | prøv | lås op | aktiver | vælg
+fi: jatka | seuraava | ok | kyllä | vahvista | hyväksy | aloita | hanki | tilaa | kokeile | avaa | aktivoi | valitse
+pl: kontynuuj | dalej | ok | tak | potwierdź | akceptuję | akceptuj | zgadzam się | rozpocznij | zacznij | odbierz | subskrybuj | wypróbuj | odblokuj | aktywuj | wybierz
+cs: pokračovat | další | ok | ano | potvrdit | přijmout | souhlasím | začít | spustit | získat | předplatit | vyzkoušet | odemknout | aktivovat | vybrat
+hu: folytatás | tovább | következő | ok | igen | megerősítés | elfogadom | kezdés | indítás | előfizetés | kipróbálom | feloldás | aktiválás
+ro: continuă | înainte | următorul | ok | da | confirmă | acceptă | sunt de acord | începe | obține | abonează te | încearcă | deblochează | activează | alege
+el: συνέχεια | επόμενο | ok | ναι | επιβεβαίωση | αποδοχή | συμφωνώ | έναρξη | ξεκινήστε | απόκτηση | εγγραφή | δοκιμή | ξεκλείδωμα | ενεργοποίηση | επιλογή
+ru: продолжить | далее | ок | да | подтвердить | принять | согласен | принимаю | начать | получить | подписаться | попробовать | разблокировать | активировать | подключить | выбрать
+uk: продовжити | далі | ок | так | підтвердити | прийняти | погоджуюсь | почати | отримати | підписатися | спробувати | розблокувати | активувати | обрати
+tr: devam | devam et | ileri | sonraki | tamam | evet | onayla | kabul et | kabul ediyorum | başla | başlat | al | edin | abone ol | dene | kilidini aç | etkinleştir | seç
+ar: متابعة | استمرار | التالي | موافق | نعم | تأكيد | قبول | أوافق | ابدأ | احصل على | اشترك | جرب | تفعيل | اختيار | اختر
+he: המשך | הבא | אישור | כן | אשר | קבל | אני מסכים | התחל | הירשם | נסה | הפעל | בחר
+hi: जारी रखें | आगे बढ़ें | अगला | ठीक है | हाँ | हां | पुष्टि करें | स्वीकार करें | सहमत हूं | शुरू करें | प्राप्त करें | आज़माएं | अनलॉक करें | चुनें
+id: lanjut | lanjutkan | berikutnya | ok | oke | ya | konfirmasi | terima | setuju | mulai | dapatkan | berlangganan | coba | buka kunci | aktifkan | pilih
+vi: tiếp tục | tiếp theo | ok | đồng ý | có | xác nhận | chấp nhận | bắt đầu | nhận | đăng ký | dùng thử | mở khóa | kích hoạt | chọn
+th: ดำเนินการต่อ | ต่อไป | ถัดไป | ตกลง | ใช่ | ยืนยัน | ยอมรับ | เริ่ม | รับ | สมัคร | ทดลอง | ปลดล็อก | เปิดใช้งาน | เลือก
+zh: 继续 | 下一步 | 确定 | 好的 | 是 | 确认 | 同意 | 接受 | 开始 | 立即开始 | 获取 | 立即领取 | 订阅 | 试用 | 解锁 | 激活 | 选择 | 繼續 | 確定 | 確認 | 開始 | 取得 | 訂閱 | 解鎖 | 啟用 | 選擇
+ja: 続ける | 続行 | 次へ | ok | はい | 確認 | 同意する | 同意して続ける | 承諾 | 開始 | 開始する | 始める | はじめる | 入手 | 登録 | 登録する | 試す | ロック解除 | 有効にする | 選択 | 選択する
+ko: 계속 | 계속하기 | 다음 | 확인 | 예 | 네 | 동의 | 동의하고 계속 | 수락 | 시작 | 시작하기 | 받기 | 구독 | 체험하기 | 잠금 해제 | 활성화 | 선택
+
+# Anywhere in a text: with one of these, the above does not accept the offer after all.
+[declines]
+en: without | with ads | limited | basic | free version | free plan | no thanks | not now | later
+de: ohne | mit werbung | eingeschränkt | kostenlose version | nein danke | später
+fr: sans | avec publicités | avec pub | version gratuite | non merci | plus tard
+es: sin | con anuncios | versión gratuita | no gracias | más tarde
+pt: sem | com anúncios | versão gratuita | versão grátis | não obrigado | mais tarde
+it: senza | con pubblicità | versione gratuita | no grazie | più tardi
+nl: zonder | met advertenties | gratis versie | nee bedankt | later
+pl: bez | z reklamami | wersja darmowa | nie dziękuję | później
+ru: без | с рекламой | бесплатная версия | нет спасибо | позже
+tr: olmadan | reklamlı | ücretsiz sürüm | hayır teşekkürler | sonra
+
+# Anywhere in a text: together with an amount on the same screen, this makes an offer of it.
+[trial]
+en: free trial | trial period | cancel anytime | cancel any time | auto renews | auto-renews | automatically renews | renews automatically | auto renewal | auto-renewal | billed monthly | billed annually | billed yearly | billed weekly | recurring billing | after trial | after the trial | after free trial | days free | day free trial | month free | weeks free | then you will be charged
+de: probezeitraum | testzeitraum | probeabo | kostenlos testen | jederzeit kündbar | verlängert sich automatisch | automatische verlängerung | jährlich abgerechnet | monatlich abgerechnet | tage kostenlos | tage gratis
+fr: essai gratuit | période dessai | sans engagement | annulez à tout moment | résiliable à tout moment | renouvellement automatique | se renouvelle automatiquement | facturé mensuellement | facturé annuellement | jours gratuits
+es: prueba gratis | prueba gratuita | período de prueba | cancela cuando quieras | cancela en cualquier momento | renovación automática | se renueva automáticamente | facturado anualmente | días gratis
+pt: teste grátis | período de teste | período de avaliação | cancele quando quiser | cancele a qualquer momento | renovação automática | renova automaticamente | cobrado anualmente | dias grátis
+it: prova gratuita | periodo di prova | annulla quando vuoi | disdici quando vuoi | rinnovo automatico | si rinnova automaticamente | fatturato annualmente | giorni gratis
+nl: gratis proefperiode | proefperiode | altijd opzegbaar | op elk moment opzegbaar | automatisch verlengd | jaarlijks gefactureerd | dagen gratis
+sv: gratis provperiod | provperiod | avsluta när som helst | förnyas automatiskt | dagar gratis
+no: gratis prøveperiode | prøveperiode | avslutt når som helst | fornyes automatisk | dager gratis
+da: gratis prøveperiode | opsig når som helst | fornyes automatisk | dage gratis
+fi: ilmainen kokeilu | kokeilujakso | peruuta milloin tahansa | uusiutuu automaattisesti | päivää ilmaiseksi
+pl: bezpłatny okres próbny | okres próbny | anuluj w dowolnym momencie | odnawia się automatycznie | automatyczne odnowienie | dni za darmo
+cs: zkušební doba | zkušební období | zrušit kdykoli | kdykoli zrušit | automaticky se obnovuje | dní zdarma
+hu: ingyenes próbaidőszak | próbaidőszak | bármikor lemondható | automatikusan megújul
+ro: perioadă de probă | probă gratuită | anulează oricând | se reînnoiește automat | zile gratuite
+ru: бесплатный период | пробный период | отмена в любое время | отменить в любой момент | автоматически продлевается | автопродление | дней бесплатно
+uk: безкоштовний період | пробний період | скасувати будь-коли | автоматично поновлюється | днів безкоштовно
+tr: ücretsiz deneme | deneme süresi | istediğin zaman iptal et | istediğiniz zaman iptal | otomatik olarak yenilenir | gün ücretsiz
+ar: تجربة مجانية | فترة تجريبية | إلغاء في أي وقت | يتجدد تلقائيا | تجديد تلقائي
+hi: मुफ़्त ट्रायल | निःशुल्क परीक्षण | कभी भी रद्द करें | अपने आप रिन्यू
+id: uji coba gratis | masa percobaan | batalkan kapan saja | diperpanjang otomatis | perpanjangan otomatis | hari gratis
+vi: dùng thử miễn phí | hủy bất cứ lúc nào | tự động gia hạn | ngày miễn phí
+th: ทดลองใช้ฟรี | ยกเลิกได้ทุกเมื่อ | ต่ออายุอัตโนมัติ
+zh: 免费试用 | 随时取消 | 自动续订 | 自动续费 | 免費試用 | 隨時取消 | 自動續訂
+ja: 無料トライアル | 無料体験 | 無料お試し | いつでもキャンセル | いつでも解約 | 自動更新 | 自動的に更新
+ko: 무료 체험 | 무료체험 | 언제든지 취소 | 언제든 해지 | 자동 갱신 | 자동 결제 | 자동으로 갱신

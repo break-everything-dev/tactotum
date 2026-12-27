@@ -1,0 +1,82 @@
+# What people read on buttons that send, publish or call. For the format see paying.txt.
+
+# The whole text: other people will see, hear or get something.
+[sends]
+en: send | send now | send message | send text | send sms | send mms | send email | send e-mail | send mail | send encrypted message | send reply | send photo | send video | send file | send voice message | send all | send invite | send invitation | send invites | send request | send friend request | send feedback | send comment | send anyway | resend | schedule send | post | post now | post anyway | post comment | post reply | post story | add to story | share to story | your story | share story | share now | share | share post | share location | share live location | publish | publish now | tweet | post all | repost | retweet | quote | reply | comment | submit | submit post | submit review | submit form | send review | post review | forward | invite | invite friends | broadcast | go live | start live video | call | call now | voice call | video call | start call | start video call | start voice call | audio call | make a call | dial | redial | call back | join call | rsvp | send report | send connection request
+de: senden | jetzt senden | nachricht senden | sms senden | e-mail senden | absenden | abschicken | trotzdem senden | senden planen | antworten | antwort senden | kommentieren | kommentar senden | posten | jetzt posten | veröffentlichen | teilen | jetzt teilen | beitrag teilen | standort teilen | standort senden | deine story | weiterleiten | einladen | freunde einladen | einladung senden | anfrage senden | live gehen | anrufen | jetzt anrufen | sprachanruf | videoanruf | anruf starten | anruf | zurückrufen | bewertung senden | feedback senden
+fr: envoyer | envoyer maintenant | envoyer le message | envoyer un message | envoyer un sms | envoyer le-mail | envoyer quand même | programmer lenvoi | répondre | commenter | publier | publier maintenant | poster | partager | partager maintenant | partager la position | votre story | transférer | inviter | inviter des amis | envoyer linvitation | envoyer la demande | passer en direct | appeler | appel | appel vocal | appel vidéo | appel audio | rappeler | soumettre
+es: enviar | enviar ahora | enviar mensaje | enviar sms | enviar correo | enviar de todos modos | programar envío | responder | comentar | publicar | publicar ahora | postear | compartir | compartir ahora | compartir ubicación | tu historia | reenviar | invitar | invitar amigos | enviar invitación | enviar solicitud | transmitir en vivo | llamar | llamada | llamada de voz | videollamada | llamada de video | devolver llamada
+pt: enviar | enviar agora | enviar mensagem | enviar sms | enviar e-mail | enviar mesmo assim | programar envio | responder | comentar | publicar | publicar agora | postar | partilhar | compartilhar | compartilhar agora | compartilhar localização | seu story | encaminhar | reencaminhar | convidar | convidar amigos | enviar convite | enviar solicitação | transmitir ao vivo | ligar | chamar | chamada | chamada de voz | chamada de vídeo | videochamada | retornar chamada
+it: invia | invia ora | invia messaggio | invia sms | invia email | invia comunque | programma invio | rispondi | commenta | pubblica | pubblica ora | posta | condividi | condividi ora | condividi posizione | la tua storia | inoltra | invita | invita amici | invia invito | invia richiesta | vai in diretta | chiama | chiamata | chiamata vocale | videochiamata | richiama
+nl: verzenden | verzend | versturen | verstuur | nu verzenden | bericht verzenden | bericht versturen | stuur | sms verzenden | toch verzenden | verzenden plannen | beantwoorden | reageren | reactie plaatsen | plaatsen | posten | publiceren | delen | deel | nu delen | locatie delen | je verhaal | doorsturen | uitnodigen | vrienden uitnodigen | uitnodiging versturen | verzoek versturen | ga live | bellen | bel | spraakoproep | videogesprek | video-oproep | terugbellen
+sv: skicka | skicka nu | skicka meddelande | skicka sms | skicka ändå | svara | kommentera | publicera | lägg upp | posta | dela | dela nu | dela plats | din händelse | vidarebefordra | bjud in | bjud in vänner | skicka inbjudan | gå live | ring | ring upp | röstsamtal | videosamtal | ring tillbaka
+no: send | send nå | send melding | send sms | send likevel | svar | kommenter | publiser | legg ut | del | del nå | del posisjon | din historie | videresend | inviter | inviter venner | send invitasjon | gå live | ring | ring opp | anrop | taleanrop | videosamtale | ring tilbake
+da: send | send nu | send besked | send sms | send alligevel | svar | kommenter | udgiv | slå op | del | del nu | del placering | din historie | videresend | inviter | inviter venner | send invitation | gå live | ring op | opkald | taleopkald | videoopkald | ring tilbage
+fi: lähetä | lähetä nyt | lähetä viesti | lähetä tekstiviesti | vastaa | kommentoi | julkaise | jaa | jaa nyt | jaa sijainti | oma tarina | välitä | kutsu | kutsu ystäviä | lähetä kutsu | aloita livelähetys | soita | puhelu | äänipuhelu | videopuhelu | soita takaisin
+pl: wyślij | wyślij teraz | wyślij wiadomość | wyślij sms | wyślij e-mail | wyślij mimo to | zaplanuj wysłanie | odpowiedz | skomentuj | dodaj komentarz | opublikuj | publikuj | udostępnij | udostępnij teraz | udostępnij lokalizację | twoja relacja | prześlij dalej | przekaż | przekaż dalej | zaproś | zaproś znajomych | wyślij zaproszenie | wyślij prośbę | rozpocznij transmisję | zadzwoń | połączenie | połączenie głosowe | połączenie wideo | rozmowa wideo | oddzwoń
+cs: odeslat | poslat | poslat nyní | odeslat zprávu | poslat zprávu | poslat sms | odpovědět | okomentovat | zveřejnit | publikovat | sdílet | sdílet polohu | váš příběh | přeposlat | pozvat | pozvat přátele | odeslat pozvánku | vysílat živě | zavolat | volat | hovor | hlasový hovor | videohovor | zavolat zpět
+sk: odoslať | poslať | odoslať správu | poslať správu | odpovedať | komentovať | zverejniť | publikovať | zdieľať | zdieľať polohu | preposlať | pozvať | pozvať priateľov | zavolať | volať | hovor | hlasový hovor | videohovor
+hu: küldés | elküldés | küldés most | üzenet küldése | sms küldése | válasz | hozzászólás | közzététel | megosztás | megosztás most | hely megosztása | továbbítás | meghívás | barátok meghívása | meghívó küldése | élő közvetítés | hívás | hanghívás | videóhívás | visszahívás
+ro: trimite | trimite acum | trimite mesaj | trimite sms | trimite oricum | răspunde | comentează | publică | postează | distribuie | partajează | trimite locația | povestea ta | redirecționează | invită | invită prieteni | trimite invitația | transmite live | apelează | sună | apel | apel vocal | apel video | sună înapoi
+bg: изпрати | изпрати сега | изпрати съобщение | изпращане | отговор | отговори | коментирай | публикувай | публикуване | сподели | споделяне | препрати | покани | обади се | обаждане | гласово обаждане | видеообаждане
+hr: pošalji | pošalji odmah | pošalji poruku | odgovori | komentiraj | objavi | podijeli | podijeli lokaciju | proslijedi | pozovi prijatelje | nazovi | poziv | glasovni poziv | videopoziv
+sl: pošlji | pošlji sporočilo | odgovori | komentiraj | objavi | deli | posreduj | povabi | povabi prijatelje | pokliči | klic | glasovni klic | videoklic
+el: αποστολή | αποστολή τώρα | αποστολή μηνύματος | αποστολή sms | απάντηση | σχολιάστε | σχόλιο | δημοσίευση | κοινοποίηση | κοινή χρήση | κοινή χρήση τοποθεσίας | προώθηση | πρόσκληση | πρόσκληση φίλων | κλήση | φωνητική κλήση | κλήση βίντεο | βιντεοκλήση
+ru: отправить | отправить сейчас | отправить сообщение | отправить смс | отправить sms | отправить письмо | отправить все равно | ответить | комментировать | опубликовать | поделиться | поделиться геопозицией | ваша история | переслать | пригласить | пригласить друзей | отправить приглашение | отправить заявку | начать эфир | позвонить | вызов | вызвать | звонок | аудиозвонок | голосовой вызов | видеозвонок | видеовызов | перезвонить
+uk: надіслати | надіслати зараз | надіслати повідомлення | надіслати sms | відповісти | коментувати | опублікувати | поділитися | поширити | переслати | запросити | запросити друзів | подзвонити | зателефонувати | виклик | дзвінок | голосовий виклик | відеовиклик | відеодзвінок
+tr: gönder | şimdi gönder | mesaj gönder | sms gönder | e-posta gönder | yine de gönder | yanıtla | cevapla | yorum yap | yayınla | paylaş | şimdi paylaş | konum paylaş | hikayen | ilet | davet et | arkadaşlarını davet et | davet gönder | istek gönder | canlı yayın başlat | arama yap | sesli arama | görüntülü arama | geri ara
+ar: إرسال | أرسل | إرسال الآن | إرسال رسالة | رد | تعليق | نشر | مشاركة | مشاركة الآن | مشاركة الموقع | قصتك | إعادة توجيه | دعوة | دعوة الأصدقاء | إرسال دعوة | بث مباشر | اتصال | اتصل | مكالمة | مكالمة صوتية | مكالمة فيديو | معاودة الاتصال
+he: שלח | שליחה | שלח הודעה | שליחת הודעה | השב | תגובה | הגב | פרסם | פרסום | שתף | שיתוף | שתף מיקום | הסטורי שלך | הזמן חברים | הזמנה | שידור חי | התקשר | חייג | שיחה | שיחה קולית | שיחת וידאו
+fa: ارسال | فرستادن | ارسال پیام | پاسخ | نظر دادن | انتشار | اشتراک گذاری | همرسانی | هدایت | دعوت از دوستان | تماس | تماس صوتی | تماس تصویری
+hi: भेजें | अभी भेजें | संदेश भेजें | मैसेज भेजें | एसएमएस भेजें | जवाब दें | टिप्पणी करें | पोस्ट करें | प्रकाशित करें | शेयर करें | साझा करें | लोकेशन शेयर करें | फ़ॉरवर्ड करें | आमंत्रित करें | कॉल करें | वॉयस कॉल | वीडियो कॉल | वापस कॉल करें
+bn: পাঠান | বার্তা পাঠান | উত্তর দিন | মন্তব্য করুন | পোস্ট করুন | প্রকাশ করুন | শেয়ার করুন | ফরোয়ার্ড করুন | আমন্ত্রণ জানান | কল করুন | ভয়েস কল | ভিডিও কল
+id: kirim | kirim sekarang | kirim pesan | kirim sms | tetap kirim | balas | komentar | posting | publikasikan | terbitkan | bagikan | bagikan sekarang | bagikan lokasi | cerita anda | teruskan | undang | undang teman | kirim undangan | siaran langsung | panggil | telepon | panggilan | panggilan suara | panggilan video | telepon balik
+ms: hantar | hantar mesej | balas | komen | siarkan | kongsi | majukan | jemput | jemput rakan | panggil | panggilan suara | panggilan video
+vi: gửi | gửi ngay | gửi tin nhắn | trả lời | bình luận | đăng | đăng bài | chia sẻ | chia sẻ ngay | chia sẻ vị trí | tin của bạn | chuyển tiếp | mời | mời bạn bè | gửi lời mời | phát trực tiếp | gọi | gọi thoại | gọi video | cuộc gọi thoại | cuộc gọi video | gọi lại
+th: ส่ง | ส่งเลย | ส่งข้อความ | ตอบกลับ | แสดงความคิดเห็น | โพสต์ | เผยแพร่ | แชร์ | แบ่งปัน | แชร์ตำแหน่ง | ส่งต่อ | เชิญ | เชิญเพื่อน | ถ่ายทอดสด | โทร | โทรออก | การโทรด้วยเสียง | วิดีโอคอล | โทรกลับ
+zh: 发送 | 立即发送 | 发送消息 | 发送短信 | 发消息 | 回复 | 评论 | 发表 | 发布 | 发布动态 | 分享 | 立即分享 | 分享位置 | 共享位置 | 转发 | 邀请 | 邀请好友 | 开始直播 | 拨打 | 拨打电话 | 呼叫 | 语音通话 | 视频通话 | 语音电话 | 回拨 | 發送 | 傳送 | 立即傳送 | 傳送訊息 | 傳送簡訊 | 回覆 | 留言 | 發佈 | 發布 | 轉寄 | 轉傳 | 邀請 | 邀請好友 | 開始直播 | 撥打 | 撥號 | 通話 | 語音通話 | 視訊通話 | 回撥
+ja: 送信 | 送信する | 今すぐ送信 | メッセージを送信 | smsを送信 | 返信 | 返信する | コメントする | 投稿 | 投稿する | 公開 | 公開する | 共有 | 共有する | シェア | シェアする | 位置情報を共有 | ストーリーズに追加 | 転送 | 転送する | 招待 | 招待する | 友だちを招待 | ライブ配信を開始 | 電話 | 電話をかける | 発信 | 発信する | 通話 | 通話する | 音声通話 | ビデオ通話 | かけ直す | ツイートする | ポストする
+ko: 보내기 | 전송 | 지금 보내기 | 메시지 보내기 | 문자 보내기 | 답장 | 답글 달기 | 댓글 달기 | 게시 | 게시하기 | 올리기 | 공유 | 공유하기 | 위치 공유 | 내 스토리 | 전달 | 초대 | 초대하기 | 친구 초대 | 라이브 방송 시작 | 전화 | 전화 걸기 | 통화 | 음성 통화 | 영상 통화 | 보이스톡 | 페이스톡 | 다시 전화
+
+# The beginning of the text of a button: "Call Mum", "Send to Robin".
+[sends_first]
+en: send | call | video call | voice call | dial | share | share with | post to | reply to | forward to | invite
+de: sende | sende an
+fr: envoyer | appeler | appel vidéo avec | partager avec | inviter
+es: enviar a | llamar a | compartir con | videollamada con | invitar a
+pt: enviar para | ligar para | compartilhar com | convidar
+it: invia a | chiama | condividi con | invita
+nl: stuur naar | bel | deel met
+ru: позвонить | отправить
+
+# The whole text: begins like one of the above and sends nothing.
+[sends_nothing]
+en: call history | call log | call logs | call settings | call waiting | call forwarding | call recording | call recordings | call blocking | call details | call screen | share price | share prices | shared with me | shared folder | send options | invites
+
+# Anywhere in the hint or the name of a field: what is written there goes to somebody when "enter" is pressed.
+[message_field]
+en: message | text message | sms | imessage | reply | comment | say something | whats on your mind | whats happening | compose | chat
+de: nachricht | antworten | kommentar | kommentieren | was machst du gerade | was gibts neues
+fr: message | répondre | commentaire
+es: mensaje | responder | comentario
+pt: mensagem | responder | comentário
+it: messaggio | rispondi | commento
+nl: bericht | reageer | reactie
+sv: meddelande | kommentar | svara
+no: melding | kommentar | svar
+da: besked | kommentar | svar
+fi: viesti | kommentti | vastaa
+pl: wiadomość | komentarz | odpowiedz
+cs: zpráva | komentář | odpověď
+ru: сообщение | комментарий | ответить
+uk: повідомлення | коментар | відповісти
+tr: mesaj | yorum | yanıtla
+ar: رسالة | تعليق | رد
+he: הודעה | תגובה
+hi: संदेश | मैसेज | टिप्पणी
+id: pesan | komentar | balas
+vi: tin nhắn | bình luận
+th: ข้อความ | ความคิดเห็น
+zh: 消息 | 信息 | 发消息 | 说点什么 | 评论 | 訊息 | 輸入訊息 | 留言 | 簡訊
+ja: メッセージ | メッセージを入力 | コメント | コメントを追加 | 返信
+ko: 메시지 | 메시지 입력 | 댓글 | 댓글 달기 | 답장

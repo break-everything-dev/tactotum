@@ -1,0 +1,42 @@
+# Apps that deal with money: everywhere.
+#
+# Banks, payment, wallets, trading, crypto, loans, betting and tax. One package on each line; a star at the end
+# stands for anything. What follows # is for people. Most were looked up in the Play Store in December 2026, some
+# are only found elsewhere. An app that is missing here is still suspected by its name and by what it tells Android.
+
+# Whole families
+com.adyen.*  # Adyen
+com.bankofamerica.*  # Bank of America
+com.bet365*  # bet365
+com.binance.*  # Binance
+com.bitpanda.*  # Bitpanda
+com.chase.*  # Chase
+com.coinbase.*  # Coinbase
+com.coloros.wallet  # Oppo Wallet
+com.finshell.wallet  # Oppo and OnePlus Wallet
+com.garmin.android.apps.pay*  # Garmin Pay
+com.heytap.wallet  # Oppo Wallet
+com.hihonor.wallet  # Honor Wallet
+com.huawei.wallet  # Huawei Wallet
+com.isis_papyrus.*  # Raiffeisen
+com.klarna.*  # Klarna
+com.kraken.*  # Kraken
+com.ledger.*  # Ledger
+com.lge.lgpay*  # LG Pay
+com.metamask*  # MetaMask
+com.mipay.*  # Mi Pay
+com.paypal.*  # PayPal
+com.revolut.*  # Revolut
+com.samsung.android.samsungpay*  # Samsung Pay on watches
+com.samsung.android.spay*  # Samsung Pay and Wallet
+com.squareup.*  # Square
+com.starfinanz.*  # the German savings banks
+com.stripe.*  # Stripe
+com.sumup.*  # SumUp
+com.trezor.*  # Trezor
+com.vivo.wallet  # Vivo Wallet
+com.xiaomi.payment  # Xiaomi
+de.fiducia.*  # the German cooperative banks
+io.metamask*  # MetaMask
+io.trezor.*  # Trezor
+net.metaquotes.metatrader*  # MetaTrader

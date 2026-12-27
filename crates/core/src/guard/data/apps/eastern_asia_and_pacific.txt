@@ -1,0 +1,263 @@
+# Apps that deal with money: Eastern and Central Asia and the Pacific.
+#
+# Banks, payment, wallets, trading, crypto, loans, betting and tax. One package on each line; a star at the end
+# stands for anything. What follows # is for people. Most were looked up in the Play Store in December 2026, some
+# are only found elsewhere. An app that is missing here is still suspected by its name and by what it tells Android.
+
+# Australia
+au.com.afg  # AFG
+au.com.aussiehomeloan  # Aussie IQ
+au.com.bank86400  # Ubank
+au.com.bankwest.mobile  # Bankwest
+au.com.commbank.commbiz.prod  # CommBiz
+au.com.commbank.smartminipay  # Smart Mini
+au.com.hsbc.hsbcaustralia  # HSBC Australia
+au.com.ingdirect.android  # ING Australia Banking (Legacy)
+au.com.macquarie.authenticator  # Macquarie Authenticator
+au.com.macquarie.banking  # Macquarie Mobile Banking
+au.com.mas  # MAS Money
+au.com.nab.citiedge  # MyCard AU
+au.com.nab.colesedge  # Coles Credit Cards
+au.com.nab.mobile  # NAB Mobile Banking
+au.com.nab.mobile.android.nabconnect  # NAB Connect Mobile
+au.com.nab.qantasedge  # Qantas Money Credit Cards
+au.com.nabtrade.mobile  # nabtrade
+au.com.ogilvy.hostplus  # Hostplus
+au.com.suncorp.marketplace  # Suncorp Bank App
+au.com.unloan  # Unloan
+au.com.up.money  # Up
+au.com.vow  # Vow Financial
+au.com.westpac.onlineinvesting  # Westpac Share Trading
+au.com.westpac.westpacone  # Westpac One
+au.gov.ato.ATOTax  # Australian Taxation Office
+co.zip  # Zip
+com.americanexpress.android.acctsvcs.au  # Amex Australia
+com.anz.DigitalKey  # ANZ Digital Key
+com.anz.android.gomoney  # ANZ Australia
+com.anz.anzpacific  # ANZ Pacific
+com.anz.lotus  # ANZ Plus
+com.anz.transactive.global  # ANZ Transactive Global
+com.bendigobank.afg  # AFG Home Loans Alpha
+com.bendigobank.aussie  # Aussie Elevate
+com.bendigobank.connective  # Connective Select
+com.bendigobank.mobile  # Bendigo Bank
+com.bendigobank.nrma  # NRMA Home Loans
+com.bendigobank.qantas  # Qantas Money Home Loans
+com.bendigobank.tiimely  # Tiimely Home
+com.clearscore.mobile  # ClearScore
+com.coinspot.app  # CoinSpot
+com.commbank.netbank  # CommBank
+com.hsbc.expat.hsbcexpat  # HSBC Expat
+enterprise.com.anz.shield  # ANZ Shield
+io.qps.nabeasytap  # NAB Easy Tap
+org.banksa.bank  # BankSA Mobile Banking
+org.bom.bank  # Bank of Melbourne Banking
+org.stgeorge.bank  # St.George Mobile Banking
+org.westpac.bank  # Westpac
+stgeorge.mobile.stockbroking.onlinetrading  # St.George Directshares Mobile
+us.frollo.frollo.prod  # Frollo
+
+# China
+cmb.pb  # 招商银行
+cn.gov.tax.its  # Tax
+com.android.bankabc  # Agricultural Bank of China
+com.bankcomm.Bankcomm  # Bank of Communications
+com.cebbank.mobile.cemb  # China Everbright Bank
+com.chinamworld.bocmbci  # Bank of China
+com.chinamworld.main  # China Construction Bank
+com.cib.cibmb  # Industrial Bank
+com.cmbc.cc.mbank  # China Minsheng Bank
+com.cmbchina.corpeu.prod  # China Merchants Bank EU-Corp.
+com.cmbchina.corplx.prod  # China Merchants Bank LX-Corp.
+com.eastmoney.android.berlin  # East Money
+com.ecitic.bank.mobile  # China CITIC Bank
+com.eg.android.AlipayGphone  # Alipay
+com.hexin.plat.android  # Tonghuashun
+com.icbc  # ICBC
+com.jd.jrapp  # JD Finance
+com.lobstr.client  # LOBSTR Crypto Wallet
+com.pingan.paces.ccms  # Ping An Bank
+com.spdb.mobilebank.per  # SPD Bank
+com.unionpay  # UnionPay APP
+com.yitong.mbank.psbc  # Postal Savings Bank
+io.pemo.app  # Pemo
+
+# Hong Kong
+cn.futu.trader  # 富途牛牛
+co.you.youapp  # YouTrip
+com.bocconnect.prd  # 中銀商聚 BOC Connect
+com.bochk.bn.aos  # BOCHK Brunei
+com.bochk.bocpay  # BoC Pay+
+com.bochk.igtb  # BOCHK iGTB MOBILE
+com.bochk.mortgage.android.hk  # Home Expert
+com.hangseng.rbmobile  # Hang Seng Personal Banking
+com.htsu.hsbcpersonalbanking  # HSBC EG
+com.jncb.mobile  # NCB Mobile
+com.livibank.hk  # livi Bank
+com.mox.app  # Mox Bank
+com.mtel.androidbea  # BEA Mobile 東亞手機銀行
+com.octopuscards.nfc_reader  # Octopus
+com.sunlife.hk.mysunlife  # My Sunlife Hong Kong
+com.syfe  # Syfe
+hk.alipay.wallet  # AlipayHK
+hk.com.hsbc.hsbchkbusinessexpress  # HSBC HK Business Express
+hk.com.hsbc.hsbchkmobilebanking  # HSBC HK Mobile Banking
+hk.com.hsbc.hsbclifebenefitsplus  # HealthyLife by HSBC Life
+hk.com.hsbc.paymefromhsbc  # PayMe by HSBC
+io.opensea  # OpenSea
+md.maib.maibank  # maibank
+
+# Japan
+com.bitflyer.android.bfwallet  # bitFlyer
+com.btcc.hy  # BTCC
+com.nttdocomo.dcard  # dカードアプリ－明細・dポイントが確認できる！
+com.nttdocomo.keitai.payment  # d払い－スマホ決済アプリ、キャッシュレスでお支払い
+com.skymavis.genesis  # Ronin Wallet
+jp.auone.wallet  # au PAY Pontaポイントがおトクにたまる！
+jp.co.aeonbank.android.passbook  # イオン銀行通帳アプリ かんたんログイン＆残高・明細の確認
+jp.co.alvark.neobank  # アルバルク東京NEOBANK
+jp.co.jcb.my  # MyJCB
+jp.co.livedoor.neobank  # ライブドアバンク
+jp.co.mobileit.ispeed_fx  # iSPEED FX
+jp.co.netbk  # ドコモの銀行 ドコモSMTBネット銀行（旧 住信SBI）
+jp.co.netbk.ml  # かんたん住宅ローン
+jp.co.netbk.netbanking.biz  # 法人口座 ドコモSMTBネット銀行
+jp.co.nomu.com.neobank  # ノムコムNEOBANK
+jp.co.owners.neobank  # OWNER'S BANK（オーナーズバンク）
+jp.co.rakuten.pay  # 楽天ペイ
+jp.co.rakuten_bank.rakutenbank  # 楽天銀行 -個人のお客様向けアプリ
+jp.co.rakuten_bank.sapp.business  # 楽天銀行アプリ for Business
+jp.co.rakuten_bank.sapp.ispeedfx  # 楽天銀行FX -FX取引に必要な機能をサポート
+jp.co.rakuten_bank.sapp_dl  # 楽天銀行 第一生命支店 -第一生命支店のお客さま向けアプリ
+jp.co.rakuten_bank.sapp_jre  # JRE BANK -JRE BANKのお客さま向けアプリ
+jp.co.rakuten_sec.ispeed  # iSPEED
+jp.co.rakuten_sec.ispeed_fop  # iSPEED Future&Option
+jp.co.rakutensec.shisankeisei  # iGrow
+jp.co.smbc.biz  # SMBC BUSINESSアプリ
+jp.co.smbc.cardloan  # 三井住友銀行のカードローン-SMBCカードローン・ローン
+jp.co.smbc.direct  # 三井住友銀行アプリ
+jp.co.smbc.kyouikushikin  # まなぶ想い領収書提出アプリ
+jp.co.smbc.smarts  # SMBC Token for SMAR&TS
+jp.co.smbc.web21sp  # 法人用アプリ
+jp.coincheck.android  # Coincheck
+jp.japanpost.jp_bank.FIDOapp  # ゆうちょ認証アプリ
+jp.japanpost.jp_bank.YuchoPayapp  # ゆうちょPay
+jp.japanpost.jp_bank.Yuchorecoapp  # ゆうちょレコ
+jp.japanpost.jp_bank.bankbookapp  # ゆうちょ通帳アプリ-銀行・通帳アプリ
+jp.japanpost.jp_bank.jpki  # 投資信託本人確認アプリ
+jp.japanpost.jp_bank.tetsuzukiapp  # ゆうちょ手続きアプリ
+jp.japanpost.jpbank.yuchopayapp2  # （お店専用）ゆうちょPayパートナー
+jp.mufg.bk.applisp.app  # 三菱ＵＦＪ銀行
+jp.mufg.bk.banquic.app_v2  # 三菱ＵＦＪ銀行カードローン「バンクイック」
+jp.mufg.bk.bizstation.app  # 三菱UFJ銀行 BizSTATION
+jp.mufg.bk.mncollect.app  # スマートマイナンバー
+jp.mufg.bk.openaccount.app  # スマート口座開設
+jp.mufg.bk.tetsuduki.app  # 三菱ＵＦＪ銀行かんたん手続アプリ
+jp.mufg.moneycanvas  # Money Canvas_気軽に始める投資/資産運用
+jp.ne.paypay.android.app  # PayPay
+
+# Kazakhstan
+kg.optima.business.android  # Optima Business
+kg.optima.kassa  # Optima Kassa
+kz.bcc.juniorbank  # BCC JuniorBank
+kz.bcc.starbanking  # bcc.kz
+kz.bcchub.business  # BCC Business 2.0
+kz.kaspi.mobile  # Kaspi.kz суперприложение
+kz.kkb.homebank  # Halyk Kazakhstan
+kz.optimabank.optima24  # Optima24
+kz.webkassa.bcc  # BCCKassa
+ru.m4bank.softpos.bcckz  # BCCPay 2.0
+ru.tsk.ftc.bender.qpay  # Korona Money Transfer
+
+# Korea
+com.btckorea.bithumb  # Bithumb
+com.dunamu.exchange  # 업비트
+com.dunamu.exchange.global  # Upbit (Global)
+com.dunamu.mapplus  # 맵플러스
+com.dunamu.stockplus  # StockPlus
+com.dunamu.virtualtrade  # 증권플러스 모의투자
+com.epost.psf.sdsi  # 우체국뱅킹
+com.gmoneytrans  # GmoneyTrans-Global Remittance
+com.hanabank.ebk.channel.android.cpb  # 하나원큐 기업
+com.hanabank.mzplatform  # 아이부자
+com.hanabank.oqf  # 하나은행, 새로워진 하나원큐를 경험해보세요
+com.hanafn.secure  # Hana Bank Secure for EU
+com.hyundaicard.appcard  # 현대카드
+com.ibk.android.ionebank  # i-ONE Bank
+com.ibk.android.kiup  # i-ONE Bank
+com.ibk.cdp  # IBK 카드
+com.ibk.neobanking.mini  # i-ONE Bank Global
+com.ibk.neobanking.silver  # i-ONE Bank 미니
+com.ibkglobal.online.global  # IBK GLOBAL BANK
+com.kakaobank.channel  # 카카오뱅크
+com.kakaopay.app  # 카카오페이
+com.kbankwith.cbzbank  # 케이뱅크 기업뱅킹
+com.kbankwith.smartbank  # 케이뱅크
+com.kbstar.heartplus.rel  # KB마음더하기
+com.kbstar.kbbank  # KB스타뱅킹-신분증, 결제, 통신도 다 되는 은행
+com.kbstar.kbbiz  # KB스타기업뱅킹
+com.kbstar.kbstarfx  # KB Star FX
+com.kbstar.liivtalk  # 리브똑똑 (Liiv TalkTalk)
+com.kebhana.hanapush  # (구)하나원큐
+com.kebhana.hanasfbank  # Hana EZ 하나은행 해외송금 전용 스마트폰뱅킹
+com.lcacApp  # 디지로카(롯데카드)
+com.naverfin.payapp  # 네이버페이
+com.nhnent.payapp  # PAYCO
+com.nonghyup.nhallonebank  # NH올원뱅크(농협은행 대표 플랫폼)
+com.shinhan.foreignerbank  # Shinhan SOL Global
+com.shinhan.heyoung  # 헤이영 캠퍼스
+com.shinhan.sbanking  # 신한 슈퍼SOL
+com.shinhan.sbizbank  # 신한 SOL Biz
+com.shinhan.stax  # 서울시 세금납부
+com.utransfer.kr.app  # Utransfer-Korea Remittance
+com.wooribank.bond  # 우리은행 우리WON국민주택채권
+com.wooribank.gbs.smart  # Global Woori WON Banking
+com.wooribank.smart.biz  # 우리WON뱅킹 기업
+com.wooribank.smart.npib  # 우리은행 우리WON뱅킹
+com.wooribank.smart.zeropaybiz  # 우리제로페이Biz
+com.wooribank.smlg_android  # Woori WON Global
+kr.go.nts.android  # 국세청 홈택스
+nh.smart.banking  # NH스마트뱅킹
+viva.republica.toss  # Toss
+
+# New Zealand
+nz.co.anz.android.mobilebanking  # ANZ goMoney New Zealand
+nz.co.asb.asbmobile  # ASB Mobile Banking
+nz.co.bnz.droidbanking  # BNZ Mobile
+nz.co.kiwibank.mobile  # Kiwibank Mobile Banking
+nz.co.kiwibank.quickpayplus  # Kiwibank QuickPay+
+nz.co.nzhomeloans.mobile  # NZHL Mobile Banking
+nz.co.westpac  # Westpac One NZ Mobile Banking
+
+# Taiwan
+com.aiahk.idirect  # AIA+ HK
+com.bochk.app.aos  # BOCHK中銀香港
+com.cathaybk.MyB2BOTPEn  # Corporate mobile OTP
+com.cathaybk.globalmyb2b  # Global MyB2B APP
+com.cathaybk.mymobibank.android  # 國泰世華 行動銀行
+com.chinatrust.INMPOSProd  # 中信行動刷卡
+com.chinatrust.mobilebank  # 中國信託行動銀行
+com.chinatrust.mpass  # 中信行動企業家
+com.ctbc.ecash  # 中國信託行動e-Cash
+com.ctbcbank.itrust  # 中國信託行動iTrust
+com.esunbank  # 玉山行動銀行
+com.esunbank.ESUNWALLET  # 玉山Wallet
+com.esuntrade.mpay.Release  # 玉山掃碼通
+com.jkos.app  # 街口支付
+com.linepaytw.upay  # LINE Pay
+com.myball.ctbcbank  # i繳費
+com.tsb.mcss  # 台新手付
+tw.com.esunbank.gibceoplus  # E.SUN Mobile CEO+
+tw.com.taishinbank.ccapp  # Richart Life
+tw.com.taishinbank.mobile  # 台新銀行 「行動銀行」
+tw.com.taishinbank.mobile.gb2bank  # 台新行動企金網
+tw.com.taishinbank.richart  # Richart
+tw.gov.post.mpost  # 行動郵局
+
+# Uzbekistan
+air.com.ssdsoftwaresolutions.clickuz  # Click SuperApp
+uz.click.merchant.clickmerchant  # CLICK для Партнеров
+uz.dida.payme  # payme
+uz.kapitalbank.android  # Uzum Bank onlayn. O'zbekiston
+uz.paymart.paymart_mobile  # Uzum Nasiya
+uz.soliq.mobile  # Soliq

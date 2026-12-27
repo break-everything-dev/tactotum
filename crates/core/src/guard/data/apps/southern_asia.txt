@@ -1,0 +1,427 @@
+# Apps that deal with money: Southern and South-Eastern Asia.
+#
+# Banks, payment, wallets, trading, crypto, loans, betting and tax. One package on each line; a star at the end
+# stands for anything. What follows # is for people. Most were looked up in the Play Store in December 2026, some
+# are only found elsewhere. An app that is missing here is still suspected by its name and by what it tells Android.
+
+# Bangladesh
+bd.com.sonalibank.sw  # Sonali e-Wallet
+com.BRACBankAccess  # BRAC Bank Software Token
+com.bKash.customerapp  # bKash
+com.bKash.merchantapp  # bKash Merchant
+com.bbl.smeinfosight  # SME InfoSight
+com.bkash.business.bkashdso  # bKash DSO
+com.bkash.businessapp  # bKash Agent
+com.bkash.ibusiness  # bKash Infinity Business
+com.bracbank.astha  # BRAC Bank Astha
+com.bracbank.corpnet  # BRAC Bank CORPnet
+com.bracbank.shubidha  # BRAC Bank Shubidha
+com.cbl.remittance  # CityRemit
+com.citybankplc.city_point  # City Point
+com.csicitycustodian.city_custodian  # City Invest
+com.dbbl.mbs.apps.main  # Rocket
+com.ibbl.cellfin  # CellFin
+com.ibbl.mCashAgent  # mCash Agent
+com.ibbl.mcashcustomer  # Islami Bank mCash
+com.ibbl.mcashdistributor  # mCash Distributor
+com.ibbl.mcashmerchant  # mCash Merchant
+com.ibbl.merchant  # CellFin Merchant
+com.ionicframework.icellular894076  # IBBL iSmart
+com.konasl.nagad  # Nagad
+com.konasl.nagad.agent  # Nagad Uddokta
+com.konasl.nagad.dh  # Nagad Distributor
+com.konasl.nagad.dso  # Nagad DSO
+com.scf.city  # City DRF-SCF
+com.thecitybank.citylive  # CityCorp
+com.thecitybank.citytouch  # Citytouch
+
+# India
+cn.com.moneta  # Moneta Markets AppTrader
+cn.com.vau  # Vantage:All-In-One Trading App
+com.SIBMobile  # SIB Mirror+
+com.YONOUKMobileApp  # YONO SBI UK
+com.apbl.merchant  # Airtel Payments Bank
+com.axis.mobile  # Axis Mobile
+com.axisbank.cbdc  # Axis Mobile Digital Rupee
+com.axiscorporatebankapp  # neo for corporates
+com.axisfcu.com  # AxisKavach
+com.bfl.merchant  # Bajaj Finance for Business
+com.canara.candigital  # Canara CanDigital
+com.canarabank.candimerchant  # Canara ai1
+com.canarabank.mobility  # Canara ai1- Mobile Banking App
+com.coindcx.btc  # CoinDCX
+com.coinswitch.kuber  # Buy Bitcoin and Crypto app
+com.csam.icici.bank.imobile  # iMobile
+com.dbs.in.digitalbank  # digibank by DBS India
+com.deltaexchangeindia  # Delta Exchange
+com.dreamplug.androidapp  # CRED
+com.dreamplug.kyoto.android  # Cash by CRED Personal Loan App
+com.fampay.in  # FamApp
+com.freecharge.android  # Freecharge UPI & Bill Payments
+com.google.android.apps.nbu.paisa.merchant  # Google Pay for Business
+com.google.android.apps.nbu.paisa.user  # Google Pay
+com.gooogle.android.kuvera.app  # Kuvera by CRED
+com.hdfcbank.android.now  # HDFC Bank App
+com.hdfcbank.payzapp  # PayZapp UPI Wallet, Pixel Card
+com.hop.moneyhop  # HOP Remit
+com.hsl.investright  # HDFC Securities InvestRight
+com.icici.digitalrupee  # Digital Rupee By ICICI Bank
+com.icicibank.iMcanada  # ICICI Bank Canada iMobile
+com.icicibank.ibizz  # InstaBIZ by ICICI Bank
+com.icicibank.imbinternational  # iMobile Global
+com.icicibank.pockets  # Pockets by ICICI Bank
+com.idbi.cbdc  # IDBI eRupee
+com.idbibank.abhay_card  # Abhay by IDBI Bank Ltd
+com.idfc.etoll  # IDFC FIRST Bank FASTag
+com.idfcfirstbank.fastag  # FIRSTFORWARD AGENT APP
+com.idfcfirstbank.optimus  # IDFC FIRST Bank
+com.infrasoft.uboi  # Union ease
+com.integra.fi.idbi  # IDBI DOST
+com.integra.fi.ubi  # UBI IMBANKING (BC app)
+com.intellect.bxpbusinessexp  # IDFC BXP Business eXperience
+com.isgl.ubi.ccms  # Union Credit Card
+com.jar.app  # Jar:Save Money in Digital Gold
+com.kotak.bank.mobile  # Kotak Bank
+com.kotak811mobilebankingapp.instantsavingsupiscanandpayrecharge  # Kotak Bank
+com.kotakcherry.app  # Kotak Cherry
+com.kreditbee.android  # KreditBee
+com.kvb.mobilebanking  # KVB
+com.lemonn.app  # Lemonn Trade Futures & Options
+com.mobikwik_new  # MobiKwik
+com.mobile.canaraepassbook  # Canara e-Passbook
+com.msf.angelmobile  # Angel One
+com.msf.bfsltrade  # Bajaj Broking
+com.msf.emt.mobile  # Nuvama
+com.msf.kbank.mobile  # Kotak Bank (Old)
+com.msf.sbicap.securities  # SBI Securities
+com.mycompany.kvb  # BHIM KVB Upay
+com.neo.axis  # neofor merchants
+com.nobias.analyst.india  # Nobias Artha
+com.ofss.canarabank  # Canara ai1-Corporate
+com.ofss.kvb.mobile.authenticator  # KVB
+com.ofss.mobile.kvb  # KVB
+com.olive.axismerchant  # Axis Mobile Biz Digital Rupee
+com.paisabazaar  # Paisabazaar
+com.payswiff.kotakpos.app  # kotak.biz
+com.paytm.business  # Paytm for Business
+com.paytm.store_attendant  # Paytm Loves EMI
+com.paytmmoney  # Paytm Money Stocks, MF, IPO
+com.phonepe.app.business  # PhonePe Business UPI, Loan App
+com.rbl.rblmycard  # RBL MyCard
+com.rblbank.CorpBankApp  # RBL Bank BizBank
+com.rblbank.mfi  # RBL Suvidha
+com.rblbank.mobank  # RBL MyBank
+com.rblbusinessnextmobileproduction.crmnextofflineplay  # RBL CRMNext
+com.rs.shoonya  # SHOONYA by Finvasia
+com.sbi.SBAnywhereCorporate  # Yono Business
+com.sbi.lotusintouch  # YONO SBI
+com.sbi.sbiquick  # SBI Quick
+com.sbi.upi  # BHIM SBI Pay:Retail & Business
+com.snapwork.IDBI  # IDBI Bank GO Mobile+
+com.switching.stocks  # Minted
+com.tatadigital.tcp  # Tata Neu
+com.tcs.lpp.rbl  # RBL LPP
+com.ubi.parivar  # UNION PARIVAR
+com.ubi.vyombiz  # Union eBiz
+com.uboi.user.sarasubi  # Union Saras
+com.worldlineindia.idbi.merchant  # Bharat QR by IDBI Bank Ltd
+com.zerodha.coin  # Coin by Zerodha
+com.zerodha.kite3  # Zerodha Kite
+indwin.c3.shareapp  # slice
+kvbank.kvb_ebook  # KVB e-Book
+money.jupiter  # Jupiter
+money.super.payments  # super.money
+net.one97.paytm  # Paytm
+org.altruist.BajajExperia  # Bajaj Finance
+org.npci.erupeeCANARA  # CANARA DIGITAL RUPEE
+org.npci.erupeeIDFC  # IDFC FIRST Bank Digital Rupee
+org.npci.erupeeKOTAK  # Digital Rupee by Kotak Bank
+org.npci.erupeeSBI  # eRupee by SBI
+org.npci.erupeeUBI  # Digital Rupee by UBI
+rbl.bank.MyBankForBiz  # RBL MyBizBank
+
+# Indonesia
+co.id.bankbsi.qrismerchant  # BYOND Merchant by BSI
+co.id.bankbsi.superapp  # BYOND by BSI
+com.bca  # BCA mobile
+com.bca.halobca.android  # Halo BCA
+com.bca.msb  # Merchant BCA
+com.bca.mybca.omni.android  # myBCA
+com.bca.mybcabisnislite  # myBCA Bisnis Lite
+com.bca.sakuku  # Sakuku
+com.bca.smartbranch  # eBranch BCA
+com.bcadigital.blu  # blu by BCA Digital
+com.bibit.bibitid  # Bibit- Reksadana & Obligasi
+com.bsi.bsiagent  # BSI Agen
+com.bsm.activity2  # BSI Mobile
+com.btpn.db  # Jenius Bisniskit
+com.btpn.dc  # Jenius
+com.btpn.rlb  # Jenius Daya
+com.btpn.touchbiz  # TOUCHBIZ
+com.finaccel.android  # Kredivo
+com.jago.digitalBanking  # Bank Jago/Jago Syariah
+com.senyum  # SenyuM Mobile
+com.shopeepay.id  # ShopeePay
+com.stockbit.android  # Stockbit
+com.telkom.mwallet  # LinkAja / LinkAja Syariah
+com.valar.pintu  # Pintu Trading Crypto & Futures
+id.co.bankbkemobile.digitalbank  # SeaBank
+id.co.bankfama.android  # Superbank
+id.co.bitcoin  # Indodax Crypto Simple & Secure
+id.co.bri.biz.app.token  # Qlola Mobile
+id.co.bri.brilinkmobile  # BRILink Mobile
+id.co.bri.brimo  # BRImo
+id.co.bri.brimons  # Qita by BRI
+id.co.bri.brimove  # BRImo Taiwan
+id.kredivo.mitra  # KrediMitra
+net.myinfosys.PermataMobileX  # Permata ME
+
+# Malaysia
+bsncard.consumer.app  # BSN eWallet
+bsncard.merchant.app  # BSN Pay
+com.bsn.mybsn  # myBSN
+com.bsnebiz.cdb  # BSNeBiz Mobile- Corporate User
+com.cimb.cimbocto  # CIMB OCTO MY
+com.cimb.plugnpay  # CIMB Plug n Pay
+com.cimb.rtbmobile  # BizChannel@CIMB
+com.cimb.sg.clicksMobile  # OCTO by CIMB Singapore
+com.convergence.m2e  # M2E Biz
+com.finance.gtx.hlb  # HLB BizBuddy
+com.hlb.pocketconnect  # HLB Pocket Connect App
+com.hongleong.iconnect  # HLB ConnectFirst
+com.hongleong.iconnect.kh.region  # HLBCAM ConnectFirst Mobile
+com.m2e  # M2E Global
+com.maybank.quickmerchant  # Maybank QRPayBiz
+com.maybank2u.life  # MAE by Maybank2u
+com.maybank2u.mayakh  # Maybank2u KH
+com.maybank2u.mayaph  # Maybank2u PH
+com.mbblabs.mayabusiness  # Maybank2u Biz
+com.pbb.journey  # PB Journey
+com.pbb.mypb  # MyPB by Public Bank
+com.pbb.mypblaos  # MyPBLL
+com.pbb.newmystock2.activities  # PB Sharelink Mobile App 2.0
+com.pbb.newmystock3.activities  # PB Sharelink 3
+com.pbb.pbenterprise  # PB enterprise
+com.pbb.qr.biz.release  # PB QR
+com.personal.adb  # AEON Bank
+com.rhb.fasstap  # RHB Tap On Phone
+com.rhb.reflex.bank  # RHB Reflex
+com.rhb_mortgage  # RHB MyHome
+com.rhbgroup.gowave  # goWave by RHB
+com.rhbgroup.rhbmobilebanking  # RHB Mobile Banking
+com.rhbpartners  # RHB Partners
+com.shopeepay.my  # ShopeePay
+com.smeconnect.customer.prod  # RHB Financing SME
+kh.com.cimb.ngb  # CIMB OCTO BIZ KH
+my.com.cimb.ngb  # CIMB OCTO Biz
+my.com.gxbank.app  # GXBank
+my.com.hongleongconnect.mobileconnect  # HLB Connect Mobile Banking App
+my.com.hongleongonline.connectpro  # HLB ConnectPro
+my.com.myboost  # Boost App Malaysia
+sg.com.cimb.ngb  # OCTO Biz by CIMB Singapore
+sg.com.hongleongconnect.mobile  # HLB Connect Singapore
+
+# Nepal
+com.f1soft.esewa  # eSewa
+com.khalti  # Khalti
+com.swifttechnology.imepay  # IME Pay- Mobile Digital Wallet
+com.swifttechnology.imepaymerchant  # IME Pay Agent
+
+# Pakistan
+com.abl.digitalbanking  # myABL 2.0
+com.alliedbank.corporatebanking  # myABL Business
+com.bankalfalah.alfabusiness  # Alfa Business Merchant App
+com.bankalfalah.alfapay  # AlfaPay Agent App
+com.base.bankalfalah  # Alfa by Bank Alfalah
+com.crpl.addcore22r  # HBL Pay Business Banking
+com.finja.abl.wallet  # myABL Wallet
+com.hbl.agentapp  # Agent
+com.hbl.android.hblmobilebanking  # HBL Mobile
+com.hbl.takeon  # Sales
+com.hblmobileinternational.bahrain  # HBL Mobile (BAHRAIN)
+com.mcb.mcblive  # MCB Live
+com.nayapay.app  # NayaPay
+com.ofss.digx.mobile.android.allied  # myABL
+com.ofss.zigbank.authenticator  # myABL Verify
+com.sadapay.app  # SadaPay
+com.techlogix.mobilinkcustomer  # JazzCash
+
+# Philippines
+app.hashpack.wallet.twa  # HashPack
+asia.coins.mobile  # Coins
+cn.swiftpass.enterprise.overseas.android.bdo_and  # BDO Checkout
+com.algorand.android  # Pera Algo Wallet
+com.banko.cm  # BPI BanKo Mobile App
+com.banko.pm  # BPI BanKo Agent Mobile app
+com.bpi.ng.app  # BPI
+com.bpi.ohmydeals  # Oh My Deals! by BPI Cards
+com.bpi.oneqr.app  # BPI OneQR
+com.businessonline.cms  # BDO Business
+com.ccti.mobile.cib.bpi  # BPI BizLink
+com.eastwest.mobile.dxp  # EastWest EasyWay
+com.globe.gcash.android  # GCash
+com.indivara.bpi  # VYBE by BPI
+com.intellect.bdoMobile  # BDO Securities Mobile App
+com.juanhand.fast.cash.peso.loan.app  # JuanHand-online cash loan App
+com.landbank.mobilebanking  # LANDBANK Mobile Banking
+com.martrust.seafarerui  # MarTrust
+com.paymaya  # Maya
+com.tonik.mobile  # Tonik Bank
+com.unionbankph.online  # UnionBank Online
+com.yabimoney  # Yabi Money
+io.blockpit.mobile  # Blockpit
+ph.com.bdo.pay  # BDO Pay
+ph.com.bdo.retail  # BDO Online
+ph.seabank.seabank  # MariBank PH (SeaBank)
+
+# Singapore
+com.citibank.mobile.sg  # Citibank SG
+com.dbs.dbspaylah  # DBS PayLah!
+com.dbs.ideal  # DBS IDEAL Mobile
+com.dbs.in.upi.merchant  # DBS MAX India
+com.dbs.mfixmarketplace  # FIX Marketplace
+com.dbs.sg.dbsmbanking  # DBS digibank
+com.dbs.sg.iwealth  # DBS digibank
+com.dbs.sg.posbmbanking  # POSB digibank
+com.moomoo.trade  # moomoo:Trade & Invest Globally
+com.ocbc.fomo.sg  # OCBC OneCollect
+com.ocbc.mobile  # OCBC Singapore
+com.ocbc.mobilebv  # OCBC Business
+com.ocbc.mobilebv.my  # OCBC Malaysia Business Mobile
+com.ocbc.mobilebv.wh  # OCBC HK/Macau Business Mobile
+com.ocbc.wa  # OCBC Whole of Wealth (WoW)
+com.pozitron.qib  # QIB Mobile
+com.rocketsfintech.accrue  # Accrue
+com.tigerbrokers.security  # 老虎令牌-Tiger Authenticator
+com.tigerbrokers.stock  # Tiger Trade
+com.uob.biz.mobi.app  # UOB SME
+com.uob.hk.infinity  # UOB Infinity Hong Kong
+com.uob.id.infinity  # UOB Infinity Indonesia
+com.uob.infinity.mobi.app  # UOB Infinity Singapore
+com.uob.mighty.app  # UOB TMRW
+com.uob.mightymy  # UOB TMRW Malaysia
+com.uob.mightyvn  # UOB TMRW Vietnam
+com.uob.th.infinity  # UOB Infinity Thailand
+jp.moneyexpress.dcom  # DCOM Money Express
+sg.com.maribankmobile.digitalbank  # MariBank Singapore
+sg.trust  # Trust Bank SG
+
+# Thailand
+ai.rafa.finance  # RAFA
+cn.com.vtmarkets  # VT Markets
+com.SCBBizNet  # SCB Business Net
+com.TMBTOUCH.PRODUCTION  # ttb touch
+com.bangkokbank.TokenTransactionBanking  # Token–Transaction Banking
+com.bangkokbank.bemerchant  # BBL BeMerchant
+com.bangkokbank.bewallet  # BBL BeWallet
+com.bangkokbank.cashdigiitcp  # iCash–Transaction Banking
+com.bangkokbank.mcpro  # Merchant Pro
+com.bangkokbank.privilege  # Privilege-Transaction Banking
+com.bbl.mobilebanking  # Bangkok Bank Mobile Banking
+com.beeasy.airpay  # ShopeePay
+com.bitkub  # Bitkub
+com.gsb.mahaheng  # Aomsin Maha Heng Shop by GSB
+com.gsb.mycard  # My Card By GSB
+com.gsb.mymo.jr  # MyMo Junior By GSB
+com.kasikorn.retail.mbanking.wap  # K PLUS
+com.kasikornbank.corp.mbanking  # K-Corporate Mobile Banking
+com.kasikornbank.kbiz  # K BIZ
+com.kasikornbank.kpaymerchant  # K SHOP
+com.kasikornbank.kplus.vn  # K PLUS Vietnam
+com.kasikornbank.kpluslifelaos  # K PLUS Laos
+com.kasikornbank.makebykbank  # MAKE by KBank แอปจัดการเงิน
+com.krungsri.DiMungMee  # krungsri Mung-Mee SHOP
+com.krungsri.kept  # Kept
+com.krungsri.kma  # krungsri
+com.krungsri.krungsribiz  # KRUNGSRI BIZ MOBILE
+com.krungsri.ksam  # @ccess Mobile Krungsri funds
+com.krungsri.newkbmo  # Krungsri Biz Online
+com.krungsri.onepayment  # Krungsri One Payment
+com.krungthai.biznext.prod  # Krungthai Business
+com.ktb.customer.qr  # เป๋าตัง
+com.ktb.merchant.tungngern  # ถุงเงิน
+com.mobilife.gsb.mymo  # MyMo by GSB
+com.scb.corporate  # SCB.Business Anywhere
+com.scb.merc  # Mae Manee
+com.scb.newepvd  # SCB MyProvidentfund
+com.scb.phone  # SCB EASY
+com.scb.plx  # SCB Planet Plus
+com.settrade.application.aomwise  # AomWise หุ้น ออมพลัส กองทุน DR
+com.settrade.application.streaming  # Streaming
+com.settrade.streaming  # Streaming for Android
+com.settrade.streaming.fundplus  # Streaming Fund+
+com.settrade.streaming.ks  # K-Cyber Trade
+com.settrade.streaming.trial  # Streaming Click2Win
+com.tmbbank.bizpro  # ttb smart shop
+com.ttb.businessone  # ttb business one
+ktbcs.netbank  # Krungthai NEXT
+mm.com.wavemoney.wavepay  # WavePay APP by Wave Money
+th.co.arip.ofl  # OOmTanG
+th.co.truemoney.partner.kyc  # TrueMoney Biz Connect
+th.co.truemoney.wallet  # TrueMoney
+th.or.gsb.coachaom  # CoachAom โค้ชออม
+th.or.gsb.corporate  # GSB Corporate Internet Banking
+
+# Vietnam
+com.VCB  # VCB Digibank
+com.acb.acbb.prod  # ACB ONE Biz
+com.acb.event.activationappv2  # ACB Activate 2.0
+com.acb.softpos  # ACB SoftPOS
+com.bidv.softpos  # BIDV EasyPOS
+com.bplus  # Bankplus
+com.bplus.bankplusbccs  # ViettelPay Pro (Bankplus KPP)
+com.bplus.vtpay  # Viettel Money
+com.hdbank.dihdbank  # Đi HDBank
+com.hdbank.dihdbiz  # HDBiz
+com.mbbank.biz.prod  # BIZ MBBank
+com.mbbank.cam  # MBCambodia My Bank
+com.mbbank.mbcolllab  # MB Collab
+com.mbbank.sono  # Sổ Nợ Online
+com.mblaos  # MB Laos
+com.mbmobile  # MB Bank
+com.momo.soundbox.stb  # SACOMBANK KIOT
+com.muadee.hdbank  # Muadee by HDBank
+com.sacombank.ewallet  # SACOMBANK PAY
+com.sacombank.sacompay  # SACOMPAY
+com.techcombank.notiapp  # Store Noti
+com.tpb.ebmobile  # TPBank Biz
+com.tpb.fasstap  # TPBank SoftPOS
+com.tpb.mb.gprsandroid  # TPBank Mobile
+com.tpb.tpnowmobile  # TPNow
+com.vcb.CashUp  # VCB CashUp
+com.vcb.merchantapp  # VCB Merchant Up
+com.vcb.sme  # VCB DigiBiz
+com.vcb.t2p  # VCB Tap to Phone
+com.vietinbank.dbs.efast  # VietinBank eFAST One
+com.vietinbank.ipay  # VietinBank iPay
+com.vietinbank.pfm  # VietinBank iPlan
+com.vietinbank.softotp  # VietinBank OTP
+com.viettel.digitalpay  # DigitalPay
+com.vnp.vietinbanklao  # VietinBank LAOiPay
+com.vnpay.Agribank3g  # Agribank Plus
+com.vnpay.bidv  # BIDV SmartBanking
+com.vnpay.hdbank  # HDBank
+com.vnpay.ivb  # IVB MOBILE BANKING
+com.vnpay.merchant  # VNPAY Merchant
+com.vnpay.vpbankonline  # VPBank NEO
+com.vpbank.b2b  # VPBank NEOBiz
+com.vpbank.jarvisil  # JarvisX
+com.vpbank.mobileappcmp  # VPBank NEOBiz Plus
+com.vpbank.smartsme  # SmartSME
+com.vpbank.t2p  # VPBank T2P
+kh.sacombank.mBanking  # SACOMBANK CAMBODIA mBanking
+la.sacombank.epay  # Sacombank E-Pay
+mobile.acb.com.vn  # ACB ONE
+src.com.sacombank  # SACOMBANK mBanking
+vietcombank.itcenter.vcbsmartoptv10  # Vietcombank Smart OTP
+vn.com.bidv.bidvhome  # BIDV Home
+vn.com.bidv.direct  # BIDV Direct
+vn.com.bidv.ibank  # BIDV iBank
+vn.com.bidv.softotp  # BIDV Smart OTP
+vn.com.sacombank.msign  # Sacombank mSign
+vn.com.techcombank.bb.app  # Techcombank Mobile
+vn.com.techcombank.bb.corp.app  # Techcombank Business
+vn.com.vng.zalopay  # Zalopay-Thanh toán & Tài chính
+vn.mk.acb.safekey  # ACB SafeKey
+vnpay.smartacccount  # VNPAY App
+xyz.be.cake  # CAKE

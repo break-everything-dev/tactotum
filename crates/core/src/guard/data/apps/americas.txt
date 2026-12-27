@@ -1,0 +1,533 @@
+# Apps that deal with money: the Americas.
+#
+# Banks, payment, wallets, trading, crypto, loans, betting and tax. One package on each line; a star at the end
+# stands for anything. What follows # is for people. Most were looked up in the Play Store in December 2026, some
+# are only found elsewhere. An app that is missing here is still suspected by its name and by what it tells Android.
+
+# Argentina
+ar.bapro  # BIP Mobile
+ar.com.bancoprovincia.CuentaDNI  # Cuenta DNI
+ar.com.personalpay  # Personal Pay Billetera Virtual
+ar.com.santander.rio.mbanking  # Santander Argentina
+com.bbva.fiduciaria.token.co  # BBVA Fiduciaria Token Colombia
+com.bbva.gnc_appmobile  # BBVA Pivot
+com.bbva.nxt_argentina  # BBVA Argentina
+com.bbva.tradercfd  # BBVA Trader CFD
+com.belo.android  # belo
+com.brubank  # Brubank
+com.mosync.app_Banco_Galicia  # Galicia
+com.quantfury  # Quantfury
+com.ripio.android  # Ripio App
+nl.degiro.trader  # DEGIRO
+
+# Bolivia
+bo.com.bcp.credinetweb  # Credinet Móvil
+com.bcp.bo.wallet  # Yape Bolivia
+com.mooveit.bcpb  # BCP Bolivia
+
+# Brazil
+br.com.agipag.app  # Agibank
+br.com.bancobmg.bancodigital  # Banco Bmg
+br.com.bancobmg.bancodigital.atletico  # Bmg Galo
+br.com.bancobmg.bancodigital.corban  # Sou Parceiro Bmg
+br.com.bancobmg.bancodigital.corinthians  # Banco Digital Bmg Corinthians
+br.com.bancobmg.bancodigital.vasco  # Vasco BMG
+br.com.bancopan.cartoes  # Banco PAN
+br.com.banrisul  # Banrisul
+br.com.banrisul.banricard  # Banricard
+br.com.banrisul.capturacheque  # Banrisul Depósito de Cheques
+br.com.banrisul.contaglobal  # Banri Global Account
+br.com.banrisul.homebroker  # Banrisul Corretora
+br.com.bb.aai.aai_atendimento_app  # BB Internacional
+br.com.bb.android  # BB
+br.com.bb.investimentosbb  # Investimentos BB Taxa Zero
+br.com.bb.oewallet  # Ourocard
+br.com.bradesco.cartoes  # Bradesco Cartões
+br.com.bradesco.financiamentos.android  # Bradesco Financiamentos
+br.com.bradesco.netempresa  # Bradesco Net Empresa
+br.com.bradesco.next  # next
+br.com.bradesco.next.joy  # nextJoy
+br.com.bradesco.pdpjapp  # Bradesco Empresas
+br.com.cabal.prepago.coopcerto  # Coopcerto
+br.com.digio  # Digio
+br.com.gabba.Caixa  # CAIXA
+br.com.intermedium  # Inter
+br.com.lg.MyWay.Santander  # Santander Pessoas
+br.com.mercadobitcoin.android  # Mercado Bitcoin
+br.com.neon  # Neon cartão de crédito e conta
+br.com.rico.mobile  # Rico
+br.com.santander.amex  # Santander Amex
+br.com.serasaexperian.consumidor  # Serasa
+br.com.sicoob.app.poupanca  # Sicoob Poupança
+br.com.sicoobnet  # Sicoob
+br.com.sicredi.homebroker  # Home Broker Sicredi
+br.com.sicredimobi.smart  # Sicredi
+br.com.tecfinance.xpmobile  # XP Trader
+br.com.uol.ps.myaccount  # Banco PagBank
+br.com.uol.ps.pagvendas.gp  # PagVendas
+br.com.uol.ps.tapon  # Tap On
+br.com.userede  # Rede
+br.com.xp.carteira  # XP Investimentos
+br.com.xpinc.xpempresas  # XP Empresas
+br.gov.caixa.bolsafamilia  # Bolsa Família
+br.gov.caixa.cartoes  # Cartões CAIXA
+br.gov.caixa.fgts.trabalhador  # FGTS
+br.gov.caixa.loterias.apostas  # Loterias CAIXA
+br.gov.caixa.tem  # CAIXA Tem
+br.gov.caixa.trabalhador  # Benefícios Sociais CAIXA
+cicero.minhasfinancas  # My Finances
+com.autoatendimento.sicredi  # Consórcio do Sicredi
+com.bitrefill.app  # Bitrefill
+com.blipay.mobile  # Blipay
+com.bradesco  # Bradesco
+com.btg.business  # BTG Pactual Empresas
+com.btg.pactual.auvp.mobile  # AUVP Investimentos
+com.btg.pactual.banking  # BTG Pactual Banking
+com.btg.pactual.digital.mobile  # BTG Pactual Investimentos
+com.btg.pactual.eqi.mobile  # EQI Investimentos
+com.btg.pactual.homebroker.mobile  # BTG Pactual Trader
+com.btg.pactual.necton.mobile  # Necton Investimentos
+com.c6bank.app  # C6 Bank
+com.curitiba.android.celero.organizadorpj  # Organizador PJ
+com.firstdata.sicredi  # Máquina de Cartões do Sicredi
+com.fiserv.hlssicredi  # Tap do Sicredi
+com.hyundai.portalcliente  # Hyundai Financiamentos
+com.itau  # Banco Itaú
+com.itau.empresas  # Itaú Empresas
+com.itau.investimentos  # íon Itaú
+com.itau.magazineluiza  # Cartão Magalu
+com.itau.pers  # Personnalité
+com.itau.pme.emps  # Itaú Emps
+com.mercadopago.wallet  # Mercado Pago
+com.nu.production  # Nu
+com.picpay  # Banco PicPay
+com.recarga.recarga  # RecargaPay
+com.santander.app  # Santander Brasil
+com.santander.portalcliente  # Santander Financiamentos
+com.santander.selectglobal  # Select Global
+com.santandermovelempresarial.app  # Santander Empresas
+com.sipag  # Sipag Mobile
+com.votorantim.bvpd  # banco BV
+io.cloudwalk.infinitepaydash  # InfinitePay Tap, Conta, Cartão
+tivit.com.cabal.sicoob.cp  # Sicoobcard Mobile
+
+# Canada
+ca.bnc.android  # National Bank of Canada
+ca.koho  # KOHO
+ca.manulife.MobileGBRS  # Manulife Mobile
+ca.mobile.explorer  # Crédito Agrícola
+ca.nbc_insurance  # Insurance National Bank
+ca.pcfinancial.bank  # PC Financial Mobile
+ca.tangerine.clients.banking.app  # Tangerine Mobile Banking
+com.bmo.business.mobile  # Online Banking for Business
+com.bmo.expenses  # BMO Spend Dynamics
+com.bmo.invest  # BMO Invest
+com.bmo.mobile  # BMO Mobile Banking
+com.cibc.android.mobi  # CIBC Mobile Banking®
+com.cibc.android.us.app  # CIBC US Mobile Banking
+com.cibc.cmomobile  # CIBC Mobile Business
+com.cibc.notes  # CIBC Structured Notes
+com.cibc.twmobile  # CIBC Private Wealth US
+com.creditkarma.mobile.international  # Credit Karma
+com.desjardins.caissescolaire  # School caisse
+com.desjardins.employerd  # Employer D
+com.desjardins.mobile  # Desjardins mobile services
+com.desjardins.mobile.disnat  # Disnat
+com.desjardins.mobile.dsf.age  # Omni by Desjardins
+com.mobilebrokerage.CIBC  # CIBC Mobile Wealth
+com.neofinancial.neo  # Neo Financial
+com.pcfinancial.mobile  # Simplii Financial
+com.rbc.mobile.android  # RBC Mobile
+com.rbc.mobile.vk50  # RBC Wealth SGB
+com.rbc.mobilewmhk.vk50  # RBC Wealth HKB
+com.rbc.rbcdx.wowo  # RBC DX
+com.rbc.ventures.mydoh  # Mydoh
+com.scotiabank.banking  # Scotiabank Mobile Banking
+com.scotiabank.plato.digitaltoken  # Digital Token
+com.scotiabank.scotiaconnect.mobile  # ScotiaConnect Business Banking
+com.scotiabank.trade  # Scotia iTRADE mobile
+com.scotiabank.wealth  # Scotia Wealth Management®
+com.shaketh  # Shakepay
+com.td  # TD Canada
+com.td.advanceddashboard  # TD Advanced Dashboard
+com.td.investing.lite  # TD Easy Trade
+com.td.mbna  # MBNA Canada
+com.td.myspend  # TD MySpend
+com.td.softtoken  # TD Authenticate
+com.wealthsimple.trade  # Wealthsimple
+money.moonshot.app  # Moonshot
+silicon.android.app  # D360 Bank
+
+# Chile
+cl.android  # Banco Falabella Chile
+cl.bancochile.banconexion  # Mi Banconexión
+cl.bancochile.mi_banco  # Mi Banco
+cl.bancochile.mi_edwards  # Mi Banco Edwards
+cl.bancochile.mi_inversion2  # Mi Inversión
+cl.bancochile.mi_pass2  # Mi Pass
+cl.bancochile.tasaciones  # Tasa BCH
+cl.bci.apoderados  # 360 EasySign
+cl.bci.app.empresarios  # Bci Pyme
+cl.bci.app.personas  # Bci
+cl.bci.pass  # BciPass
+cl.bci.sismo.mach  # MACHBANK
+cl.santander.app.empresas  # Office Banking
+cl.santander.santanderpasschile  # Santander PASS
+cl.santander.smartphone  # Santander Chile
+cl.scotiabank.go  # App Scotia
+com.bcimiami.mobilebanking  # Bci Miami
+com.tarjetanaranja.ncuenta  # Naranja X
+de.postbank.banking  # Postbank
+eu.qonto.qonto  # Qonto
+
+# Colombia
+co.com.ath.bbog.icbs  # Banco de Bogotá App Negocios
+co.com.ath.bocc.qa.icbs  # Banco de Occidente Empresas
+co.com.bancolombia  # eTrading Bancolombia
+co.com.bancolombia.canalesmoviles.apppyme  # Bancolombia Negocios
+co.com.bancolombia.canalesmoviles.filialesbancolombia  # Inversiones Grupo Bancolombia
+co.com.bancolombia.personas.superapp  # Mi Bancolombia
+co.com.bbva.mb  # BBVA Colombia
+com.BOTokenMovil  # Token Mobile
+com.aciworldwide.uobapp.bdbcorporate  # BdB Conexión en Línea
+com.bancodebogota.bancamovil  # Banco de Bogotá
+com.bancolombia.netxinvestor  # Cibest Capital US
+com.bbva.GEMA.global  # BBVA Empresas
+com.bbva.corporate.mysecurity  # MySecurity
+com.davivienda.daviplataapp  # DaviPlata
+com.davivienda.daviviendaapp  # Davivienda
+com.davivienda.nuevaappemp  # Davivienda Móvil Empresas
+com.dinerorapido.bancamovil  # BBVA Provincial Dinero Rápido
+com.grupoavalav1.bancamovil  # AV Villas App
+com.grupoavaloc1.bancamovil  # Banco de Occidente Móvil
+com.nequi.MobileApp  # Nequi Colombia
+com.totaltexto.bancamovil  # BBVA Provinet Móvil
+com.uobapp.bdbcorporate  # Conexión en Línea Banco Bogotá
+
+# Ecuador
+com.produbanco  # Produbanco Grupo Promerica
+
+# Mexico
+com.bitso.alpha  # Bitso Alpha Pro
+com.bitso.wallet  # Bitso
+com.citibanamex.banamexmobile  # App Banamex
+com.hsbc.hsbcatourbest  # HSBC AOB Recognition
+com.hsbc.hsbcuaeworldtrader  # HSBC WorldTrader
+id.hsbc.hsbcindonesia  # HSBC Indonesia
+io.cex.app.prod  # CEX.IO
+lu.hsbcpb.hsbcprivatebankinglu  # HSBC Private Bank Lux
+mx.hsbc.hsbcmexico  # HSBC México
+tw.com.hsbctaiwancreditcard  # HSBC(TW) Credit Card
+
+# Panama
+com.bgeneral  # Banca Móvil de Banco General
+com.scotiabank.cca.mobile  # Scotia Caribbean
+
+# Peru
+com.bcp.bank.bcp  # Banca Móvil BCP
+com.interbank.divisa  # Money Exchange Interbank
+pe.com.bn.app.bancodelanacion  # Banco de la Nación
+pe.com.interbank.mobilebanking  # Interbank APP
+pe.com.interbank.mpay.customer  # Interbank Negocios
+pe.com.scotiabank.blpm.android.client  # Scotiabank Perú
+pe.interbank.bie  # Interbank Empresas
+
+# United States and everywhere
+app.phantom  # Phantom
+atws.app  # IBKR Mobile
+br.gov.caixa.dpvat  # DPVAT
+br.gov.caixa.habitacao  # Habitação Caixa
+br.gov.caixa.superapp  # Novo App CAIXA
+co.bitx.android.wallet  # Luno
+co.edgesecure.app  # Edge
+co.mona.android  # Crypto.com
+co.x1.x1card  # X1 Card
+com.SingTel.mWallet  # Dash by Western Union
+com.aaritya.sahi_trade_app  # SAHI
+com.acorns.android  # Acorns
+com.africa.smartcash  # Smartcash PSB
+com.ally.MobileBanking  # Ally
+com.americanexpress.android.acctsvcs.us  # Amex
+com.americanexpress.android.expense  # Amex Expense
+com.americanexpress.android.testemulator  # Amex Payment Test Emulator
+com.aperturegroup.mobile  # Power E*TRADE Advanced Trading
+com.avatrade.mobile  # AvaTrade
+com.axonlogic.stocktrade  # Musaffa
+com.bancomer.mbanking  # BBVA México
+com.barclaycardus  # Barclays US
+com.bcp.innovacxion.yapeapp  # Yape
+com.bitcoin.mwallet  # Bitcoin.com
+com.bitfinex.mobileapp  # Bitfinex
+com.bitget.exchange  # Bitget
+com.bitkeep.wallet  # Bitget Wallet
+com.bitmart.bitmarket  # BitMart
+com.bitpay.wallet  # BitPay
+com.blossom.wp.banking  # Wasatch Peaks Credit Union
+com.bluebird.mobile  # Bluebird
+com.bmoharris.bmoiol  # BMO Wealth Management IOL
+com.bmoharris.digital  # BMO Digital Banking
+com.bmri.kopramobile  # Kopra Mobile
+com.bmri.mobiletoken  # Mandiri Mobile Token
+com.bofaenterprise.gca.mobile  # BofA Global Card Access
+com.botw.CentreSuite  # BMO CentreSuite
+com.bpjstku  # JMO (Jamsostek Mobile)
+com.bybit.app  # Bybit
+com.canarabhim.upiapp.mobility  # Canara ai1Pe UPI
+com.capital.trading  # Trading app by Capital·com
+com.capitalone.credittracker  # CreditWise from Capital One
+com.capitalone.intellix.mobile.prod  # Capital One Intellix® Mobile
+com.cardinalcommerce.greendot  # Green Dot
+com.changelly.app  # Crypto Exchange
+com.citi.citimobile  # Citi Mobile®
+com.citi.mobile.ccc  # CitiManager
+com.citi.mobile.cdbe  # CitiDirect
+com.citibusiness.downloadable  # CitiBusiness Mobile
+com.citimcd.deluxerdm  # Citi Mobile Check Deposit
+com.citizens.mobile.cpay  # Citizens Pay
+com.citizens.mobile.national  # Citizens Access
+com.citizensbank.accessdeposit  # accessDEPOSIT® by Citizens
+com.citizensbank.accessoptima  # accessOPTIMA® Mobile
+com.citizensbank.androidapp  # Citizens Bank Mobile Banking
+com.citizensbank.cashflow  # Citizens Cash Flow Essentials®
+com.coinomi.wallet  # Coinomi
+com.cp.mpos  # Chase Mobile Checkout
+com.creditkarma.mobile  # Intuit Credit Karma
+com.creditonebank.mobile  # Credit One Bank Mobile
+com.creditunion4262.production  # Credit Union 1 Mobile Banking
+com.crypto.exchange  # Crypto.com Exchange
+com.crypto.merchant  # Crypto.com Pay for Business
+com.current.app  # Current
+com.dave  # Dave
+com.debank.rabbymobile  # Rabby Wallet
+com.defi.wallet  # Ult
+com.devexperts.tdmobile.platform.android.thinkorswim  # thinkorswim Mobile
+com.dhan.live  # Dhan
+com.dhanoptions.live  # Options Trader
+com.digitalwalletcorp.app.smiles  # Smiles Mobile Remittance
+com.discoverfinancial.mobile  # Discover Mobile
+com.dolar_colombia.dolarcolombia  # Dollar Colombia
+com.draftkings.dknativermgGP  # DraftKings Fantasy Sports
+com.draftkings.sportsbook  # DraftKings
+com.ent.mobile  # Wings CU (prev. Ent)
+com.etoro.openbook  # etoro
+com.etrade.mobilepro.activity  # E*TRADE
+com.exness.android.pa  # Exness Trade
+com.experian.android  # Experian®
+com.expertoption  # ExpertOption
+com.ezetop.world  # Ding Recharge & Giftcards
+com.facio.facio_app  # Facio
+com.fanduel.android.self  # FanDuel Fantasy
+com.fanduel.sportsbook  # FanDuel Sportsbook & Casino
+com.fidelity.android  # Fidelity Investments
+com.fidelity.charitable  # Fidelity Charitable
+com.fidelity.hcg.health  # Fidelity Health®
+com.fidelity.wi.activity  # NetBenefits
+com.fis.bmo.wealthtrust  # BMO Portfolio Vision Mobile
+com.fold  # Fold
+com.frostbank.android  # Frost Bank
+com.fundrise.android  # Fundrise
+com.fusionmedia.investing  # Investing.com
+com.futuremoney.mobile  # FutureMoney
+com.gate.web3dex  # Baola
+com.gateio.authenticator  # Gate Authenticator
+com.gateio.gateio  # Gate
+com.gemini.android.app  # Gemini Markets & Credit Card
+com.gojek.gopay  # GoPay
+com.google.android.apps.walletnfcrel  # Google Wallet
+com.grabrfi  # GrabrFi
+com.greenaddress.greenbits_android_wallet  # Blockstream Bitcoin Wallet
+com.greendotcorp.amazon.flex  # Amazon Flex Debit Card
+com.greendotcorp.go2bank  # GO2bank
+com.greendotcorp.greendot  # Green Dot
+com.greendotcorp.pls  # Xpectations!® Plus
+com.greendotcorp.walmart  # Walmart MoneyCard®
+com.hellobrigit.Brigit  # Brigit
+com.hrblock.blockmobile  # MyBlock
+com.huntington.m  # Huntington Mobile Banking
+com.incomm.otc  # OTC Network
+com.incomm.scarlet  # Scarlet
+com.incomm.securegiftcard  # SecureGift
+com.incomm.spendwell  # spendwell
+com.infonow.bofa  # Bank of America Mobile Banking
+com.intuit.iccsmb  # Intuit Business Credit Card
+com.intuit.intuitgopayment  # QuickBooks GoPayment
+com.intuit.turbotax.mobile  # TurboTax
+com.iqoption  # IQ Option
+com.izettle.android  # PayPal POS (ex Zettle)
+com.key.android  # KeyBank Mobile Banking
+com.konylabs.capitalone  # Capital One Mobile
+com.koyfin.app  # Koyfin
+com.kubi.kucoin  # KuCoin
+com.lemonadeFinance.android  # LemFi
+com.lenmoinc.lenmo  # Lenme
+com.lic.customer.superapp  # My LIC
+com.lighthouse1.mobilebenefits.pncbp  # PNC BeneFit Plus
+com.litefinance.cabinet  # LiteFinance mobile trading
+com.livelyme.lively  # Lively Benefits
+com.loandepot.loandepotmobile  # loanDepot Mobile
+com.m1finance.android  # M1
+com.mds.canarabankapp  # Canara Offline OTP
+com.meetcleo.cleo  # Cleo AI
+com.mercurycards.android.cardapp  # Mercury Cards
+com.mexcpro.client  # MEXC
+com.millions.live  # Millions
+com.miranda.moneytransfer  # Miranda Envios
+com.mobileapp.android.relia  # U.S. Bank ReliaCard
+com.moneybookers.skrillpayments  # Skrill
+com.moneybookers.skrillpayments.neteller  # Neteller
+com.moneyfarm.moneyfarm  # Moneyfarm
+com.moneylion  # MoneyLion
+com.mservice.momotransfer  # MoMo-Trợ Thủ Tài Chính với AI
+com.mtb.mbanking.sc.retail.prod  # M&T Mobile Banking
+com.mtb.mobilebanking.ncr  # M&T Bank Commercial Deposit
+com.mtb.treasurycenter.bt  # M&T Treasury Center
+com.mtb.tsys.centresuite  # M&T CentreSuite
+com.mtngroupfintech.consumerapp  # MoMo PSB NG
+com.mycelium.testnetwallet  # Mycelium Testnet Wallet
+com.mycelium.wallet  # Mycelium Bitcoin Wallet
+com.mycelium.wallet.kmp  # Mycelium Wallet
+com.mycelium.wallet.kmp.monero  # Mynero Wallet
+com.myetherwallet.mewwallet  # MEW Wallet・Stocks and Crypto
+com.myklarnamobile  # Klarna
+com.naviapp  # Navi
+com.navyfederal.android  # Navy Federal Credit Union
+com.netspend.product.android  # Netspend
+com.nexowallet  # Nexo
+com.oanda.fxtrade  # OANDA
+com.okinc.okex.gp  # OKX
+com.okx.money  # OKX Money
+com.onedebit.chime  # Chime
+com.onefinance.one  # OnePay
+com.payoneer.android  # Payoneer
+com.paysafe.business.experience  # Paysafe Business Experience
+com.paysafe.cobrandedwallet  # PaysafeGo
+com.perpay.mobile  # Perpay
+com.phonepe.app  # PhonePe UPI, Personal Loan App
+com.pnc.DepositOnsite  # PNC Deposit On-Site Mobile
+com.pnc.MobileTokenClientApp  # PINACLE Pass®
+com.pnc.ecommerce.mobile  # PNC Mobile
+com.posindonesia.cob  # PosAja!
+com.posindonesia.giropos  # POSPAY
+com.posindonesia.merchant  # QRIS POS
+com.projectfinance.android.dcu  # DCU Digital Banking
+com.propel.ebenefits  # Propel EBT & SNAP Benefits
+com.public.app  # Public
+com.raise.fuzz  # fuzz
+com.rapid.rapidpay  # rapid! Pay
+com.realbricks  # Realbricks
+com.regions.authenticator  # Regions Real Pass
+com.regions.itrmobile  # Regions iTreasury Mobile
+com.regions.mobbanking  # Regions Bank
+com.regions.qdmobile  # Regions Quick Deposit Mobile
+com.remitly.androidapp  # Remitly
+com.remitly.zero  # Zero by Remitly
+com.republicmobile  # Republic
+com.ria.moneytransfer  # Ria Money Transfer
+com.robinhood.android  # Robinhood
+com.robinhood.gateway  # Robinhood Wallet
+com.robinhood.money  # Robinhood Banking
+com.safaricom.android.simupoa_android  # Lipa Mdogo Mdogo
+com.safaricom.mpesa.lifestyle  # My OneApp
+com.safaricom.mpesa.orgapp  # M-PESA for Business
+com.santander.bpi  # Santander Private Banking
+com.saxobank.investor  # SaxoInvestor
+com.schwab.as.mobile  # Schwab Advisor Center® Mobile
+com.schwab.mobile  # Schwab Mobile
+com.scopex.scopexmobile  # Scopex
+com.serve.mobile  # Serve
+com.sezzle.sezzlemobile  # Sezzle
+com.sheffieldfinancial.ezpay  # Sheffield Financial
+com.shopify.pos  # Shopify Point of Sale (POS)
+com.snaptravel.core  # Super.com Cash Advance, Travel
+com.sofi.mobile  # SoFi
+com.spotware.ct  # cTrader
+com.springleaf.mobile  # OneMain Financial
+com.squareup  # Square Point of Sale
+com.stake.investments.money.investor  # Stake
+com.stash.stashinvest  # Stash
+com.statefarm.pocketagent  # State Farm®
+com.step.step  # Step
+com.suntrust.esp  # Enterprise Spend Platform
+com.swedbank  # Swedbank Eestis
+com.taptapsend  # Taptap Send
+com.tdbank  # TD Bank (US)
+com.toasttab.toastemployee  # MyToast
+com.tradingview.tradingviewapp  # TradingView
+com.transferwise.android  # Wise
+com.tronlink.global  # TronLink Global
+com.truist.ccm  # TruistCommercialCardManagement
+com.truist.mobile  # Truist Mobile
+com.truist.oneview  # Truist One View
+com.underdogsports.fantasy  # Underdog
+com.uniswap.mobile  # Uniswap
+com.uphold.wallet  # Uphold
+com.usaa.mobile.android.usaa  # USAA Mobile
+com.usb.cps.axol.usbc  # U.S. Bank Access Online Mobile
+com.usbank.digitalenablement.lite  # Digital Card Enablement
+com.usbank.icsmobile.harleydavidson  # Harley-Davidson® Visa® Card
+com.usbank.instantcard  # U.S. Bank Instant Card™
+com.usbank.mobilebanking  # U.S. Bank Mobile Banking
+com.usbank.spendmanagement  # U.S. Bank Spend Management
+com.ustrust.mobileapps.accountaccessandroid  # Bank of America Private Bank
+com.vanguard  # Vanguard
+com.varomoney.bank  # Varo Bank
+com.venmo  # Venmo
+com.viva.moneytransfer  # Viva Envios
+com.wallet.crypto.trustapp  # Trust
+com.wallethub.mywallet  # WalletHub
+com.walmart.moneytransfer  # Walmart2Walmart powered by Ria
+com.wave.personal  # Wave
+com.wellsFargo.ceomobile  # Wells Fargo Vantage®
+com.westernunion.android.mtapp  # Western Union Send Money Now
+com.westernunion.cpayapp  # Send2Corrections
+com.westernunion.oneapp.us  # Vigo Money
+com.westernunion.stablecard  # Stablecard by Western Union
+com.westlake.mobile  # Westlake MyAccount
+com.wf.wellsfargomobile  # Wells Fargo Mobile®
+com.wf.wellsone.app  # WellsOne Expense Manager
+com.whitebit.android  # WhiteBIT
+com.wilmingtontrust.secure  # Wilmington Trust
+com.worldremit.android  # WorldRemit
+com.xm.webapp  # XM Trading App
+com.xoom.android.app  # Xoom
+com.yendo.app  # Yendo
+com.zenda.app  # InComm Benefits
+exodusmovement.exodus  # Exodus
+finance.empower  # Tilt
+gov.irs  # IRS
+id.bmri.livin  # Livin' by Mandiri
+id.dana  # DANA Indonesia Digital Wallet
+im.token.app  # imToken
+in.org.npci.upiapp  # BHIM Bharat's Own Payments App
+in.upstox.app  # Upstox Stocks IPO Mutual Funds
+io.atomicwallet  # Bitcoin Wallet Crypto Ethereum
+io.bluewallet.bluewallet  # BlueWallet Bitcoin Wallet
+io.horizontalsystems.bankwallet  # Unstoppable
+io.safepal.wallet  # SafePal
+io.zerion.android  # Zerion
+me.rainbow  # Rainbow Ethereum Wallet
+my.com.tngdigital.ewallet  # Touch 'n Go eWallet
+net.bitstamp.app  # Bitstamp by Robinhood
+one.mixin.messenger  # Mixin
+org.electrum.electrum  # Electrum Bitcoin Wallet
+org.ncsecu.mobile  # SECU
+org.sdfcu.banking  # SDFCU Digital Banking
+org.toshi  # Coinbase Wallet
+ovo.id  # OVO
+pinacleMobileiPhoneApp.android  # PINACLE®
+piuk.blockchain.android  # Blockchain Wallet
+pk.com.telenor.phoenix  # easypaisa
+pro.bingbon.app  # BingX
+pro.huobi  # HTX
+tl.bmdl.livin  # Livin' by Mandiri Timor-Leste
+trendo.forex  # Trade Forex & Gold with Trendo
+vip.mytokenpocket  # TokenPocket
+world.bitkey.app  # Bitkey
+
+# Uruguay
+uy.brou  # App eBROU
+
+# Venezuela
+com.astropaycard.android  # AstroPay
+com.fpe.comptenickel  # Nickel
+com.mercantilbanco.mercantilmovil  # Mercantil Móvil Personas

@@ -1,0 +1,72 @@
+# Apps that would be suspected of dealing with money because of what they tell Android or because of their name,
+# and that people use for a hundred other things. They may be opened; what they show is watched like everything
+# else, so a checkout in them is refused all the same.
+#
+# One package on each line. A star at the end stands for anything.
+
+# Android itself
+android
+com.android.*
+com.google.android.gms
+com.google.android.gm
+com.google.android.googlequicksearchbox
+com.google.android.apps.messaging
+com.google.android.apps.maps
+com.google.android.apps.nexuslauncher
+com.google.android.packageinstaller
+com.google.android.permissioncontroller
+com.samsung.android.messaging
+com.samsung.android.app.*
+com.sec.android.app.*
+com.miui.*
+
+# Browsers
+com.chrome.*
+com.microsoft.emmx
+com.brave.browser
+com.opera.*
+com.vivaldi.browser
+com.duckduckgo.mobile.android
+com.kiwibrowser.browser
+org.mozilla.*
+com.UCMobile.intl
+com.yandex.browser
+com.huawei.browser
+com.heytap.browser
+
+# Messengers and networks that can pay as well
+com.whatsapp
+com.whatsapp.w4b
+org.telegram.messenger
+org.thunderdog.challegram
+org.thoughtcrime.securesms
+com.facebook.katana
+com.facebook.orca
+com.instagram.android
+com.twitter.android
+com.snapchat.android
+com.tencent.mm
+com.viber.voip
+com.zing.zalo
+jp.naver.line.android
+com.kakao.talk
+com.truecaller
+
+# Shops
+com.amazon.mShop.android.shopping
+in.amazon.mShop.android.shopping
+com.flipkart.android
+com.ebay.mobile
+com.shopee.*
+com.lazada.android
+com.mercadolibre
+
+# Everyday things that also take money
+com.myairtelapp
+com.jio.myjio
+com.gojek.app
+com.grabtaxi.passenger
+com.ubercab
+com.ubercab.eats
+com.application.zomato
+in.swiggy.android

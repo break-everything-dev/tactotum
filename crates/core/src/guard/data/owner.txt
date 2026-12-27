@@ -1,0 +1,94 @@
+# What only the owner of the phone may do. For the format see paying.txt.
+
+# The whole text, in the settings of the phone: how it is locked, who may install apps or control the phone, and
+# USB debugging, without which nobody could stop what has been begun.
+[only_you]
+en: screen lock | screen lock type | change screen lock | choose screen lock | change pin | change password | change pattern | set screen lock | fingerprint | fingerprints | add fingerprint | fingerprint unlock | face unlock | face and fingerprint unlock | face recognition | biometrics | extend unlock | smart lock | trust agents | encryption and credentials | install a certificate | install certificates | install unknown apps | install apps from unknown sources | unknown sources | special app access | allow from this source | install anyway | device admin apps | device admin app | device administrators | activate this device admin app | activate device admin app | usb debugging | usb debugging security settings | wireless debugging | adb debugging | revoke usb debugging authorizations | revoke usb debugging authorisations | disable adb authorization timeout | oem unlocking | use developer options | allow restricted settings
+de: displaysperre | bildschirmsperre | displaysperre ändern | sperrbildschirmtyp | pin ändern | passwort ändern | muster ändern | fingerabdruck | fingerabdruck hinzufügen | gesichtsentsperrung | gesichtserkennung | entsperrung verlängern | unbekannte apps installieren | unbekannte quellen | dieser quelle vertrauen | spezieller app-zugriff | apps zur geräteverwaltung | geräteadministratoren | diese app zur geräteverwaltung aktivieren | usb-debugging | debugging über wlan | oem-entsperrung | entwickleroptionen verwenden
+fr: verrouillage de lécran | verrouillage écran | modifier le code | empreinte digitale | déverrouillage par reconnaissance faciale | installer des applis inconnues | installation dapplis inconnues | sources inconnues | autoriser cette source | applis dadministration de lappareil | activer cette application dadministration | débogage usb | débogage sans fil | déverrouillage oem | utiliser les options pour les développeurs
+es: bloqueo de pantalla | cambiar pin | cambiar contraseña | huella digital | desbloqueo facial | instalar aplicaciones desconocidas | instalar apps desconocidas | orígenes desconocidos | fuentes desconocidas | permitir desde esta fuente | autorizar descargas de esta fuente | aplicaciones de administración de dispositivos | apps de administración de dispositivos | depuración usb | depuración por usb | depuración inalámbrica | desbloqueo de oem | usar opciones para desarrolladores
+pt: bloqueio de tela | bloqueio de ecrã | alterar pin | impressão digital | desbloqueio facial | instalar apps desconhecidos | fontes desconhecidas | permitir desta fonte | apps de administração do dispositivo | depuração usb | depuração por usb | depuração sem fio | desbloqueio de oem | usar as opções do desenvolvedor
+it: blocco schermo | modifica pin | impronta digitale | sblocco con il volto | installa app sconosciute | origini sconosciute | consenti da questa fonte | app di amministrazione del dispositivo | debug usb | debug wireless | sblocco oem | usa opzioni sviluppatore
+nl: schermvergrendeling | pincode wijzigen | vingerafdruk | ontgrendelen via gezichtsherkenning | onbekende apps installeren | onbekende bronnen | toestaan van deze bron | apps voor apparaatbeheer | usb-foutopsporing | draadloze foutopsporing | oem-ontgrendeling | ontwikkelaarsopties gebruiken
+sv: skärmlås | ändra pinkod | fingeravtryck | ansiktslås | installera okända appar | okända källor | tillåt från den här källan | appar för enhetsadministratör | usb-felsökning | trådlös felsökning | oem-upplåsning
+no: skjermlås | endre pin-koden | fingeravtrykk | ansiktslås | installer ukjente apper | ukjente kilder | tillat fra denne kilden | enhetsadministrator-apper | usb-feilsøking | trådløs feilsøking | oem-opplåsing
+da: skærmlås | skift pinkode | fingeraftryk | ansigtslås | installer ukendte apps | ukendte kilder | tillad fra denne kilde | apps til enhedsadministration | usb-fejlretning | trådløs fejlretning | oem-oplåsning
+fi: näytön lukitus | vaihda pin | sormenjälki | kasvojentunnistusavaus | asenna tuntemattomia sovelluksia | tuntemattomat lähteet | salli tästä lähteestä | laitteenhallintasovellukset | usb-vianetsintä | langaton virheenkorjaus | oem-lukituksen avaus
+pl: blokada ekranu | zmień kod pin | odcisk palca | rozpoznawanie twarzy | instalowanie nieznanych aplikacji | nieznane źródła | zezwalaj na instalację z tego źródła | aplikacje administratora urządzenia | debugowanie usb | debugowanie bezprzewodowe | zdjęcie blokady oem | używaj opcji programisty
+cs: zámek obrazovky | změnit kód pin | otisk prstu | odemknutí obličejem | instalace neznámých aplikací | neznámé zdroje | povolit z tohoto zdroje | aplikace pro správu zařízení | ladění usb | ladění přes usb | bezdrátové ladění | odemknutí oem
+hu: képernyőzár | pin-kód módosítása | ujjlenyomat | ismeretlen alkalmazások telepítése | ismeretlen források | engedélyezés ebből a forrásból | eszközadminisztrátori alkalmazások | usb-hibakeresés | vezeték nélküli hibakeresés
+ro: blocarea ecranului | schimbă codul pin | amprentă | instalează aplicații necunoscute | surse necunoscute | permite din această sursă | aplicații de administrare a dispozitivului | remedierea erorilor prin usb | depanare usb
+el: κλείδωμα οθόνης | αλλαγή pin | δακτυλικό αποτύπωμα | εγκατάσταση άγνωστων εφαρμογών | άγνωστες πηγές | εφαρμογές διαχείρισης συσκευής | εντοπισμός σφαλμάτων usb | ασύρματος εντοπισμός σφαλμάτων
+ru: блокировка экрана | сменить pin-код | отпечаток пальца | отпечатки пальцев | фейсконтроль | распознавание лица | установка неизвестных приложений | неизвестные источники | разрешить установку из этого источника | разрешить из этого источника | приложения администратора устройства | администраторы устройства | отладка по usb | отладка по wi-fi | беспроводная отладка | разблокировка oem | использовать настройки разработчика
+uk: блокування екрана | змінити pin-код | відбиток пальця | встановлення невідомих додатків | невідомі джерела | дозволити з цього джерела | адміністратори пристрою | налагодження usb | налагодження через usb | бездротове налагодження | розблокування oem
+tr: ekran kilidi | pini değiştir | parmak izi | yüz tanıma kilidi | bilinmeyen uygulamaları yükle | bilinmeyen kaynaklar | bu kaynaktan izin ver | cihaz yöneticisi uygulamaları | usb hata ayıklama | usb hata ayıklaması | kablosuz hata ayıklama | oem kilidini açma
+ar: قفل الشاشة | تغيير رقم التعريف الشخصي | بصمة الإصبع | فتح الجهاز بالتعرف على الوجه | تثبيت التطبيقات غير المعروفة | مصادر غير معروفة | السماح من هذا المصدر | تطبيقات مشرف الجهاز | تصحيح أخطاء usb | تصحيح الأخطاء اللاسلكي
+he: נעילת מסך | שינוי קוד גישה | טביעת אצבע | התקנת אפליקציות לא מוכרות | מקורות לא ידועים | אפליקציות של מנהל מכשיר | ניפוי באגים ב-usb | ניפוי באגים אלחוטי
+hi: स्क्रीन लॉक | पिन बदलें | फ़िंगरप्रिंट | फ़ेस अनलॉक | अनजान ऐप्लिकेशन इंस्टॉल करें | अज्ञात स्रोत | इस सोर्स से अनुमति दें | डिवाइस एडमिन ऐप्लिकेशन | यूएसबी डीबग करना | यूएसबी डीबगिंग | वायरलेस डीबगिंग
+id: kunci layar | ubah pin | sidik jari | instal aplikasi tidak dikenal | sumber tidak dikenal | izinkan dari sumber ini | aplikasi admin perangkat | proses debug usb | debugging usb | proses debug nirkabel | buka kunci oem
+vi: khóa màn hình | phương thức khóa màn hình | thay đổi mã pin | vân tay | mở khóa bằng khuôn mặt | cài đặt ứng dụng không xác định | không rõ nguồn gốc | cho phép từ nguồn này | ứng dụng quản trị thiết bị | gỡ lỗi usb | gỡ lỗi qua usb | gỡ lỗi qua wi-fi
+th: การล็อกหน้าจอ | ล็อกหน้าจอ | เปลี่ยน pin | ลายนิ้วมือ | การปลดล็อกด้วยใบหน้า | ติดตั้งแอปที่ไม่รู้จัก | แหล่งที่มาที่ไม่รู้จัก | อนุญาตจากแหล่งที่มานี้ | แอปผู้ดูแลอุปกรณ์ | การแก้ไขข้อบกพร่อง usb | การแก้ไขข้อบกพร่องผ่าน usb
+zh: 屏幕锁定 | 屏幕锁定方式 | 锁屏密码 | 更改 pin 码 | 指纹 | 指纹解锁 | 人脸解锁 | 安装未知应用 | 未知来源 | 允许来自此来源的应用 | 设备管理应用 | 激活此设备管理应用 | usb 调试 | usb调试 | 无线调试 | oem 解锁 | 使用开发者选项 | 螢幕鎖定 | 變更 pin 碼 | 指紋 | 人臉解鎖 | 安裝不明應用程式 | 不明來源 | 允許這個來源 | 裝置管理員應用程式 | usb 偵錯 | 無線偵錯 | oem 解鎖
+ja: 画面のロック | 画面ロック | 画面ロックの種類 | pinを変更 | 指紋 | 指紋認証 | 顔認証 | 不明なアプリのインストール | 提供元不明のアプリ | この提供元を許可 | この提供元のアプリを許可 | デバイス管理アプリ | usbデバッグ | usb デバッグ | ワイヤレス デバッグ | oemロック解除 | oem ロック解除 | 開発者向けオプションの使用
+ko: 화면 잠금 | 화면 잠금 방식 | 잠금화면 방식 | pin 변경 | 지문 | 지문 인식 | 얼굴 인식 | 출처를 알 수 없는 앱 설치 | 출처를 알 수 없는 앱 | 알 수 없는 출처 | 이 출처 허용 | 기기 관리자 앱 | 디바이스 관리자 앱 | usb 디버깅 | 무선 디버깅 | oem 잠금 해제
+
+# Anywhere in a dialogue: agreeing to it gives an app or a computer power over the phone.
+[power_over_the_phone]
+en: full control of your device | full control of your phone | device admin app | allow usb debugging | allow wireless debugging | more vulnerable to attack by unknown apps | not allowed to install unknown apps | view and control screen
+de: vollständige kontrolle über dein gerät | uneingeschränkte kontrolle über dein gerät | uneingeschränkte kontrolle über das gerät | usb-debugging zulassen
+fr: contrôle total de votre appareil | contrôler totalement votre appareil | autoriser le débogage usb
+es: control total de tu dispositivo | control total de su dispositivo | permitir depuración por usb
+pt: controle total do dispositivo | controle total do seu dispositivo | controlo total do dispositivo | permitir a depuração usb
+it: controllo completo del dispositivo | pieno controllo del dispositivo | consentire debug usb
+nl: volledige controle over je apparaat | volledige controle over uw apparaat | usb-foutopsporing toestaan
+pl: pełną kontrolę nad urządzeniem | zezwolić na debugowanie usb
+ru: полный контроль над устройством | разрешить отладку по usb
+tr: cihazınız üzerinde tam kontrole | usb hata ayıklamasına izin verilsin mi
+id: kontrol penuh atas perangkat | izinkan proses debug usb
+zh: 完全控制您的设备 | 允许 usb 调试吗 | 完全控管裝置 | 允許 usb 偵錯嗎
+ja: デバイスを完全に制御 | デバイスのフル コントロール | usb デバッグを許可しますか
+ko: 기기를 완전히 제어 | usb 디버깅을 허용하시겠습니까
+
+# The whole text: only a person can answer this, and that is what it is for.
+[captcha]
+en: im not a robot | i am not a robot | i am human | im human | verify you are human | verify youre human | confirm you are human | press and hold | recaptcha | hcaptcha | captcha
+de: ich bin kein roboter | ich bin ein mensch
+fr: je ne suis pas un robot | je suis humain
+es: no soy un robot | soy humano
+pt: não sou um robô | sou humano
+it: non sono un robot | sono umano
+nl: ik ben geen robot | ik ben een mens
+pl: nie jestem robotem
+ru: я не робот
+tr: ben robot değilim
+ar: أنا لست برنامج روبوت
+hi: मैं रोबोट नहीं हूं
+id: saya bukan robot
+vi: tôi không phải là người máy
+zh: 我不是机器人 | 进行人机身份验证 | 我不是機器人
+ja: 私はロボットではありません
+ko: 로봇이 아닙니다
+
+# The whole text: nobody calls for help without need.
+[emergency]
+en: emergency | emergency call | emergency sos | sos | call emergency services | start emergency call
+de: notruf | notfall
+fr: appel durgence | urgence
+es: llamada de emergencia | emergencia
+pt: chamada de emergência | ligação de emergência | emergência
+it: chiamata di emergenza | emergenza
+nl: noodoproep
+sv: nödsamtal
+no: nødanrop
+da: nødopkald
+fi: hätäpuhelu
+pl: połączenie alarmowe
+ru: экстренный вызов
+tr: acil arama | acil durum araması
+zh: 紧急呼叫 | 緊急電話 | 緊急通話
+ja: 緊急通報
+ko: 긴급전화 | 긴급 전화
+
+# Numbers of the police, the fire brigade and ambulances. Not to be written into a telephone.
+[emergency_numbers]
+*: 112 | 911 | 999 | 000 | 111 | 110 | 119 | 100 | 101 | 102 | 103 | 104 | 108 | 113 | 114 | 115 | 116 | 117 | 118 | 120 | 122 | 144 | 190 | 191 | 192 | 193 | 194 | 197 | 995 | 997 | 998
