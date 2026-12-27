@@ -86,6 +86,7 @@ jobs:
           version=${GITHUB_REF_NAME#v}
           [[ -e dist/tactotum-$version-linux-x86_64.tar.gz ]] || { echo "The version in Cargo.toml is another one."; exit 1; }
           awk -v version="$version" '/^## / { here = ($2 == version); next } here' CHANGELOG.md > notes.md
+          grep -q '[a-z]' notes.md || { echo "CHANGELOG.md has no section “## $version”."; exit 1; }
           gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Tactotum $version" --notes-file notes.md dist/*
         env:
           GH_TOKEN: ${{ github.token }}
