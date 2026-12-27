@@ -11,6 +11,8 @@ pub mod phone;
 pub mod ports;
 pub mod route;
 pub mod run;
+pub mod schedule;
 pub mod screen;
 pub mod settings;
 pub mod task;
+pub mod text;
