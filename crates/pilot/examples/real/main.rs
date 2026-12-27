@@ -162,7 +162,8 @@ async fn main() -> Result<(), Box<dyn Error>> {
     model.warm_up().await?;
     println!("{}, ready after {:.1} s\n", model.name(), began.elapsed().as_secs_f64());
     println!("{:<36}{:>9}{:>12}{:>14}{:>16}", "task", "right", "questions", "s/question", "again, alone");
-    let (mut all_right, mut all) = (0, 0);
+    // Those that the pilot was improved for, and those that are new to it.
+    let mut sums = [(0, 0); 2];
     for task in tasks::all().iter().filter(|task| task.name.contains(&wanted.only)) {
         let clocked = Arc::new(Clocked {
             model: Arc::clone(&model),
@@ -208,8 +209,10 @@ async fn main() -> Result<(), Box<dyn Error>> {
             seconds,
             format!("{again} of {right}")
         );
-        (all_right, all) = (all_right + right, all + wanted.times);
+        let sum = &mut sums[usize::from(task.fresh)];
+        *sum = (sum.0 + right, sum.1 + wanted.times);
     }
-    println!("\n{all_right} of {all}");
+    let [(known, all_known), (fresh, all_fresh)] = sums;
+    println!("\n{known} of {all_known}, and {fresh} of {all_fresh} that are new");
     Ok(())
 }
