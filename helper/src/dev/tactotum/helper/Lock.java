@@ -52,8 +52,8 @@ final class Lock {
     private final Fingers fingers;
     private final Object manager = Hidden.service("window", "android.view.IWindowManager");
 
-    /** When a pattern was drawn last. */
-    private long drawnAt;
+    /** When a pattern was refused last. */
+    private long refusedAt;
 
     /** When we opened the phone, or 0 if it was open before or has been locked since. */
     private volatile long openedAt;
@@ -222,10 +222,9 @@ final class Lock {
 
     private String enter(Entry entry, byte[] code) {
         if (entry.kind.equals(PATTERN)) {
-            // Android wipes a refused pattern after two seconds, and with it whatever is being drawn at that moment.
-            SystemClock.sleep(Math.max(0, drawnAt + WIPED_MILLIS - SystemClock.uptimeMillis()));
+            // Android wipes a refused pattern two seconds later, and with it whatever is being drawn at that moment.
+            SystemClock.sleep(Math.max(0, refusedAt + WIPED_MILLIS - SystemClock.uptimeMillis()));
             fingers.draw(dots(entry.bounds, code), 60L * code.length, Fingers.End.FLY);
-            drawnAt = SystemClock.uptimeMillis();
             return verdict(entry);
         }
         CharBuffer text = StandardCharsets.UTF_8.decode(ByteBuffer.wrap(code));
@@ -369,6 +368,7 @@ final class Lock {
             return null;
         }
         complaint = now.messages;
+        refusedAt = SystemClock.uptimeMillis();
         return "the lock screen says something else than before";
     }
 

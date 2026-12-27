@@ -52,6 +52,15 @@ The *generation* counts changes of the main windows and of the way the phone is 
 volume do not change it, so that they do not get in the way of every gesture. What lies under one of them is reached
 through the app instead of through the glass.
 
+While a page slides in, a finger lands where the page is at that moment, and so on something else than what we were told
+lies there. So once for every page we wait until it has arrived, for a second at most: when settling, or else before the
+first touch, and then the place is found anew. Android 10 and newer say when no window moves any more. A few never do;
+the helper notices that and does not ask them again.
+
+Sometimes Android lets no finger through all the same, and says so. Nobody has received it then, so it is tried
+again for up to 1.5 seconds, as soon as something changes and at least every 40 milliseconds, each time after all these
+questions and with the place found anew. Only then the app is asked directly.
+
 The finger goes where the thing itself is touched, not something that lies on it: a box in the middle of a row is not
 the row. If a phone does not let us touch the glass, the app is asked to do the same.
 
@@ -69,7 +78,8 @@ but shows no window yet counts as movement, and `Screen::blank` says that the wi
 An app comes to the front as it was left, as its icon does it, or *afresh*: at its first page, and what was open in it is
 closed. The page in front may belong to another app than the one that was opened: the list of default apps lies among the
 settings but is a page of another package. `Screen::package` says whose page it is, and `Screen::task` which app was
-opened to get there. If the shade of notices is open, `package` is the system and `task` is the app beneath it.
+opened to get there. While one app takes the place of another, `task` is the new one already and `package` still the old
+one; then `Screen::activity` is empty. If the shade of notices is open, `package` is the system and `task` is the app beneath it.
 
 ## Fingers
 
@@ -134,6 +144,7 @@ ends it for good.
 - Pairing and connecting over Wi-Fi were only tried against a made-up ADB server.
 - Android 9 and slow encoders: a film may lack its end, or a moment when the phone was turned, if the encoder is
   seconds behind. We wait up to three seconds for the last picture, and the log says so if it did not come.
+- On a slow Android 9 the right PIN may be refused directly after a wrong one: its lock screen hears late what was typed.
 - Android 13 keeps a notice whose button was tapped in the open shade until the shade is closed. The tap counts at once.
 - The sound of a film needs Android 13, and a phone that can encode it. Without it the film is silent.
 - The dark panel was only checked not to disturb anything, because an emulator has no panel to look at.

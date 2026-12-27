@@ -95,6 +95,27 @@ final class Pulse {
         notifyAll();
     }
 
+    /** Waits a moment, or until something changes. */
+    synchronized void awaitNews(long millis) throws InterruptedException {
+        long before = changed;
+        long end = SystemClock.uptimeMillis() + millis;
+        for (long now = SystemClock.uptimeMillis(); changed == before && now < end; now = SystemClock.uptimeMillis()) {
+            wait(end - now);
+        }
+    }
+
+    /** Waits until there has been no news for so long, counted from now, but not for ever. */
+    synchronized void awaitSilence(long millis) throws InterruptedException {
+        long begun = SystemClock.uptimeMillis();
+        for (long now = begun; now < begun + 5 * millis; now = SystemClock.uptimeMillis()) {
+            long rest = Math.max(begun, changed) + millis - now;
+            if (rest <= 0) {
+                return;
+            }
+            wait(rest);
+        }
+    }
+
     /** Something has changed after this time. */
     synchronized boolean changedSince(long time) {
         return changed >= time;

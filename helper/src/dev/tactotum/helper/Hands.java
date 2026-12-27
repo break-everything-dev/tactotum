@@ -17,10 +17,17 @@ import org.json.JSONObject;
 
 /** Does things, after having made sure that the screen is still the one that they were meant for. */
 final class Hands {
+    /** A page that still slides in takes no touches, and Android says so. For so long we try again. */
+    private static final long TRYING_MILLIS = 1500;
+
+    /** How long we wait before that, unless something changes earlier. */
+    private static final long PAUSE_MILLIS = 40;
+
     private final UiAutomation ui;
     private final Eyes eyes;
     private final Windows windows;
     private final Pulse pulse;
+    private final Arrival arrival;
     private final Fingers fingers;
     private final Pen pen;
     private final Apps apps;
@@ -32,6 +39,7 @@ final class Hands {
             Eyes eyes,
             Windows windows,
             Pulse pulse,
+            Arrival arrival,
             Fingers fingers,
             Apps apps,
             Glass glass) {
@@ -39,6 +47,7 @@ final class Hands {
         this.eyes = eyes;
         this.windows = windows;
         this.pulse = pulse;
+        this.arrival = arrival;
         this.fingers = fingers;
         this.pen = new Pen(automation, fingers);
         this.apps = apps;
@@ -56,13 +65,41 @@ final class Hands {
      * @param gesture what, as {@code core::gesture::Gesture} is written
      * @param seen the look that it is meant for
      */
-    synchronized void act(Object gesture, long seen) throws Refused, JSONException {
-        if (glass.isTakenOver()) {
-            throw new Refused(Refused.TAKEN_OVER, "somebody is using the phone");
-        }
+    synchronized void act(Object gesture, long seen) throws Refused, JSONException, InterruptedException {
         JSONObject gestures = (JSONObject) gesture;
         String kind = gestures.keys().next();
         Object what = gestures.get(kind);
+        Eyes.Look meant = eyes.recall(seen);
+        long begun = SystemClock.uptimeMillis();
+        boolean last = !fingers.allowed();
+        for (boolean again = false; !attempt(kind, what, meant, again, last); again = true) {
+            if (last) {
+                throw notTaken(begun);
+            }
+            // Nobody has received it. But by now something else may lie there, so everything is looked at anew.
+            pulse.awaitNews(PAUSE_MILLIS);
+            last = SystemClock.uptimeMillis() - begun > TRYING_MILLIS;
+        }
+    }
+
+    /**
+     * Makes sure that everything is as it was seen, and tries.
+     *
+     * @param again it was tried before, and things may have moved since
+     * @param last it is not tried again, so an app may be told directly what a finger could not tell it
+     * @return false if nothing has happened because no finger was let through
+     */
+    private boolean attempt(String kind, Object what, Eyes.Look meant, boolean again, boolean last)
+            throws Refused, JSONException, InterruptedException {
+        boolean anew = again;
+        if (!kind.equals("open") && !kind.equals("press")) {
+            // First of all, because everything that follows has to be true at the moment of the touch.
+            long arrived = arrival.await();
+            anew |= meant != null && meant.at < arrived;
+        }
+        if (glass.isTakenOver()) {
+            throw new Refused(Refused.TAKEN_OVER, "somebody is using the phone");
+        }
         Windows.Scene scene = windows.now();
         // Opening another app and going home touch nothing in the app that is in front. They are the ways out.
         boolean leaves = kind.equals("open") || (kind.equals("press") && what.equals("home"));
@@ -83,12 +120,12 @@ final class Hands {
                         pulse.awaitAnotherWindow();
                     }
                     apps.open(owner, afresh);
-                    break;
+                    return true;
                 case "press":
-                    press((String) what, scene, seen);
-                    break;
+                    press((String) what, scene, meant);
+                    return true;
                 default:
-                    touch(kind, what, scene, look(scene, seen));
+                    return touch(kind, what, scene, same(scene, meant), anew, last);
             }
         } finally {
             pulse.acted();
@@ -102,15 +139,21 @@ final class Hands {
     }
 
     /** The look that a gesture is meant for, if the same windows are still there. */
-    private Eyes.Look look(Windows.Scene scene, long seen) throws Refused {
-        Eyes.Look look = eyes.recall(seen);
+    private static Eyes.Look same(Windows.Scene scene, Eyes.Look look) throws Refused {
         if (look == null || look.scene.generation != scene.generation) {
             throw Refused.changed();
         }
         return look;
     }
 
-    private void press(String key, Windows.Scene scene, long seen) throws Refused {
+    /** What is there now. */
+    private Eyes.Look fresh(Eyes.Look look) throws Refused {
+        Eyes.Look fresh = eyes.look();
+        same(fresh.scene, look);
+        return fresh;
+    }
+
+    private void press(String key, Windows.Scene scene, Eyes.Look meant) throws Refused {
         boolean done;
         switch (key) {
             case "home":
@@ -136,15 +179,15 @@ final class Hands {
                 break;
             // These mean something else on another screen.
             case "back":
-                look(scene, seen);
+                same(scene, meant);
                 done = ui.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK);
                 break;
             case "enter":
-                look(scene, seen);
+                same(scene, meant);
                 done = pen.enter();
                 break;
             case "backspace":
-                look(scene, seen);
+                same(scene, meant);
                 done = fingers.key(KeyEvent.KEYCODE_DEL);
                 break;
             default:
@@ -155,42 +198,42 @@ final class Hands {
         }
     }
 
-    private void touch(String kind, Object what, Windows.Scene scene, Eyes.Look look)
+    private boolean touch(
+            String kind, Object what, Windows.Scene scene, Eyes.Look look, boolean anew, boolean last)
             throws Refused, JSONException {
         switch (kind) {
             case "tap":
             case "double_tap":
             case "hold":
-                press(kind, target((JSONObject) what, look, false), scene);
-                break;
+                return press(kind, target((JSONObject) what, look, false, anew), scene, last);
             case "write": {
                 JSONObject write = (JSONObject) what;
                 Target target =
-                        write.isNull("target") ? null : target(write.getJSONObject("target"), look, false);
+                        write.isNull("target") ? null : target(write.getJSONObject("target"), look, false, anew);
                 AccessibilityNodeInfo field = target == null || target.thing == null ? null : target.thing.node;
                 Point place = target == null ? null : target.place;
                 if (place != null && scene.at(place.x, place.y) != target.window(scene)) {
                     place = null; // The keyboard lies over it, for example.
                 }
                 pen.write(field, place, write.getString("text"), write.getBoolean("replace"));
-                break;
+                return true;
             }
             case "scroll": {
                 JSONObject scroll = (JSONObject) what;
                 Target target =
-                        scroll.isNull("target") ? null : target(scroll.getJSONObject("target"), look, true);
-                scroll(target, scroll.getString("direction"), scene, look);
-                break;
+                        scroll.isNull("target") ? null : target(scroll.getJSONObject("target"), look, true, anew);
+                Eyes.Look now = target != null && target.thing != null ? target.look : anew ? fresh(look) : look;
+                return scroll(target, scroll.getString("direction"), scene, now, last);
             }
             case "swipe": {
                 JSONObject swipe = (JSONObject) what;
                 Point from = point(swipe.getJSONObject("from"));
                 Point to = point(swipe.getJSONObject("to"));
                 sameWindow(from, scene, look);
-                if (!fingers.draw(new Point[] {from, to}, Math.min(10_000, swipe.getLong("millis")), Fingers.End.FLY)) {
-                    throw notTaken();
+                if (anew) {
+                    sameThing(from, look);
                 }
-                break;
+                return fingers.draw(new Point[] {from, to}, Math.min(10_000, swipe.getLong("millis")), Fingers.End.FLY);
             }
             default:
                 throw new Refused(Refused.OTHER, "unknown gesture " + kind);
@@ -201,10 +244,13 @@ final class Hands {
     private static final class Target {
         final Point place;
         final Eyes.Thing thing;
+        /** The look in which the thing was found. */
+        final Eyes.Look look;
 
-        Target(Point place, Eyes.Thing thing) {
+        Target(Point place, Eyes.Thing thing, Eyes.Look look) {
             this.place = place;
             this.thing = thing;
+            this.look = look;
         }
 
         Windows.Window window(Windows.Scene scene) {
@@ -216,29 +262,30 @@ final class Hands {
         return new Point(point.getInt("x"), point.getInt("y"));
     }
 
-    private Target target(JSONObject target, Eyes.Look look, boolean asList) throws Refused, JSONException {
+    private Target target(JSONObject target, Eyes.Look look, boolean asList, boolean anew)
+            throws Refused, JSONException {
         if (target.has("point")) {
             Point place = point(target.getJSONObject("point"));
             sameWindow(place, windows.now(), look);
-            return new Target(place, null);
+            if (anew) {
+                sameThing(place, look);
+            }
+            return new Target(place, null, look);
         }
         int index = target.getInt("node");
         if (index < 0 || index >= look.things.size()) {
             throw Refused.gone();
         }
-        if (pulse.changedSince(look.at)) {
+        if (anew || pulse.changedSince(look.at)) {
             // Something has moved since. Look again, and find the same thing in its new place.
-            Eyes.Look fresh = eyes.look();
-            if (fresh.scene.generation != look.scene.generation) {
-                throw Refused.changed();
-            }
+            Eyes.Look fresh = fresh(look);
             index = Same.find(look, index, fresh, asList);
             if (index < 0) {
                 throw Refused.gone();
             }
-            return new Target(Same.free(fresh, index), fresh.things.get(index));
+            return new Target(Same.free(fresh, index), fresh.things.get(index), fresh);
         }
-        return new Target(Same.free(look, index), look.things.get(index));
+        return new Target(Same.free(look, index), look.things.get(index), look);
     }
 
     /** At this place there is still the window that was seen there. */
@@ -250,11 +297,26 @@ final class Hands {
         }
     }
 
-    private static Refused notTaken() {
-        return new Refused(Refused.OTHER, "the phone does not let us touch the screen");
+    /** At this place there is still the thing that was seen there, or still nothing. */
+    private void sameThing(Point place, Eyes.Look look) throws Refused {
+        Eyes.Look fresh = fresh(look);
+        int before = look.at(place.x, place.y);
+        int now = fresh.at(place.x, place.y);
+        if (now != (before < 0 ? -1 : Same.find(look, before, fresh, false))) {
+            throw Refused.changed();
+        }
     }
 
-    private void press(String kind, Target target, Windows.Scene scene) throws Refused {
+    private Refused notTaken(long begun) {
+        if (!fingers.allowed()) {
+            return new Refused(Refused.OTHER, "the phone does not let us touch the screen");
+        }
+        return pulse.changedSince(begun)
+                ? Refused.changed()
+                : new Refused(Refused.OTHER, "what lies at this place takes no touches, and it did not go away");
+    }
+
+    private boolean press(String kind, Target target, Windows.Scene scene, boolean last) {
         // The place may be null: other things lie over the whole of it.
         Point place = target.place;
         boolean reachable =
@@ -264,12 +326,12 @@ final class Hands {
                     kind.equals("tap")
                             ? fingers.tap(place)
                             : kind.equals("hold") ? fingers.hold(place) : fingers.doubleTap(place);
-            if (done) {
-                return;
+            if (done || !last) {
+                return done;
             }
         }
         if (target.thing == null) {
-            throw notTaken();
+            return false;
         }
         // The keyboard lies over it, for example. The app can be told directly.
         int action =
@@ -278,16 +340,18 @@ final class Hands {
                         : AccessibilityNodeInfo.ACTION_CLICK;
         for (AccessibilityNodeInfo at = target.thing.node; at != null; at = at.getParent()) {
             if (kind.equals("hold") ? at.isLongClickable() : at.isClickable()) {
-                if (at.performAction(action) && (!kind.equals("double_tap") || at.performAction(action))) {
-                    return;
+                boolean done = at.performAction(action);
+                if (done && kind.equals("double_tap")) {
+                    at.performAction(action);
                 }
-                break;
+                return done;
             }
         }
-        throw notTaken();
+        return false;
     }
 
-    private void scroll(Target target, String direction, Windows.Scene scene, Eyes.Look look) throws Refused {
+    private boolean scroll(
+            Target target, String direction, Windows.Scene scene, Eyes.Look look, boolean last) {
         Eyes.Thing list = target == null ? null : Same.listAround(look, target.thing);
         if (list == null) {
             list = Same.largestList(look, target == null || target.thing != null ? null : target.place, direction);
@@ -313,13 +377,13 @@ final class Hands {
                         && touched != null
                         && (list == null ? touched.kind == Windows.Kind.MAIN : touched.id == list.window);
         Fingers.End end = vertical ? Fingers.End.STAY : Fingers.End.REST;
-        if (reachable && fingers.draw(new Point[] {from, to}, 220, end)) {
-            return;
+        if (reachable) {
+            boolean done = fingers.draw(new Point[] {from, to}, 220, end);
+            if (done || !last) {
+                return done;
+            }
         }
-        if (list != null && scrollByAction(list.node, direction, onwards)) {
-            return;
-        }
-        throw notTaken();
+        return list != null && scrollByAction(list.node, direction, onwards);
     }
 
     private static boolean scrollByAction(AccessibilityNodeInfo node, String direction, boolean onwards) {

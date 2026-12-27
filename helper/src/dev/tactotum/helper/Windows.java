@@ -4,6 +4,7 @@ import android.content.ComponentName;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
+import android.os.SystemClock;
 import android.view.Display;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
@@ -154,12 +155,18 @@ final class Windows {
     private final Display display;
     private final Map<Integer, String> owners = new HashMap<>();
     private long generation = 1;
+    private volatile long changedAt;
     private List<Integer> signature = new ArrayList<>();
     private volatile Set<String> bystanders = new HashSet<>();
 
     Windows(Automation automation) {
         this.automation = automation;
         this.display = Shell.get().getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
+    }
+
+    /** When another window came to the front last. */
+    long changedAt() {
+        return changedAt;
     }
 
     Display display() {
@@ -201,6 +208,7 @@ final class Windows {
         if (!shown.equals(signature)) {
             signature = shown;
             generation++;
+            changedAt = SystemClock.uptimeMillis();
         }
         aside.removeAll(main);
         bystanders = aside;

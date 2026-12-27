@@ -242,6 +242,89 @@ async fn a_page_of_somebody_else_is_told_with_the_app_that_it_was_opened_from() 
     assert_eq!(open_afresh(&phone, SETTINGS).await.activity, first);
 }
 
+/// Android lets no finger through while one app takes the place of another. That is no reason to give up.
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn a_touch_while_the_windows_change_is_told_as_a_change() {
+    const SETTINGS: &str = "com.android.settings";
+    let phone = Playground::at("list").await;
+    for _ in 0..6 {
+        let screen = phone.look().await;
+        phone.act(&screen, Gesture::Press(Key::Home)).await.unwrap();
+        phone.until("the home screen", |screen| ![APP, SETTINGS].contains(&&*screen.package)).await;
+        phone.shell(&format!("am force-stop {SETTINGS}")).await; // Then it takes longer to come.
+        phone.session.settle(QUIET, LONG).await.unwrap();
+        let home = phone.look().await;
+        phone.act(&home, Gesture::open(SETTINGS)).await.unwrap();
+        let between = phone.look().await;
+        if between.package != between.task {
+            assert_eq!(between.activity, "", "the page of one app and the window of another");
+        }
+        let place = Point { x: between.size.width / 2, y: between.size.height / 2 };
+        let begun = Instant::now();
+        let answer = phone.act(&between, Gesture::Tap(Target::Point(place))).await;
+        println!(
+            "a touch on {} in the task of {}: {answer:?} after {:?}",
+            between.package,
+            between.task,
+            begun.elapsed()
+        );
+        assert!(matches!(answer, Ok(()) | Err(PhoneError::ScreenChanged | PhoneError::Gone)), "{answer:?}");
+        phone.session.settle(QUIET, LONG).await.unwrap();
+    }
+    // The ones that were lost are not in the way of the next.
+    phone.open("list").await;
+    let screen = phone.look().await;
+    phone.tap(&screen, "Mark Row 1").await.unwrap();
+    phone.says("Marked Row 1").await;
+}
+
+/// It can be seen, and its window is the one in front, but Android lets no finger through yet.
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn a_page_that_still_slides_in_is_touched_as_soon_as_it_can_be() {
+    let phone = Playground::at("foreign").await;
+    let scale = phone.shell("settings get global transition_animation_scale").await;
+    phone.shell("settings put global transition_animation_scale 1").await;
+    for gesture in ["tap", "double tap", "hold", "swipe"] {
+        phone.open("foreign").await;
+        let screen = phone.look().await;
+        phone.tap(&screen, "A page that takes its time").await.unwrap();
+        let there = |screen: &Screen| screen.nodes.iter().any(|node| node.description == "Mark Row 1");
+        let begun = Instant::now();
+        let mut screen = phone.look().await;
+        while !there(&screen) {
+            assert!(begun.elapsed() < LONG, "the page does not come");
+            screen = phone.look().await;
+        }
+        let row = target(&screen, "Mark Row 1");
+        let place =
+            |part: u32| Point { x: screen.size.width / 2, y: screen.size.height * part.cast_signed() / 10 };
+        let begun = Instant::now();
+        let answer = match gesture {
+            "tap" => phone.act(&screen, Gesture::Tap(row)).await,
+            "double tap" => phone.act(&screen, Gesture::DoubleTap(row)).await,
+            "hold" => phone.act(&screen, Gesture::Hold(row)).await,
+            _ => {
+                let (from, to) = (place(8), place(2));
+                phone.act(&screen, Gesture::Swipe { from, to, millis: 200 }).await
+            }
+        };
+        if gesture == "swipe" && answer == Err(PhoneError::ScreenChanged) {
+            println!("the swipe began at another thing by the time that it was let through");
+            continue;
+        }
+        println!("{gesture} on a page that slides in: {answer:?} after {:?}", begun.elapsed());
+        answer.unwrap();
+        if gesture == "swipe" {
+            phone.until("other rows", |screen| !there(screen)).await;
+        } else {
+            phone.says("Marked Row 1").await;
+        }
+    }
+    phone.shell(&format!("settings put global transition_animation_scale {}", scale.trim())).await;
+}
+
 #[tokio::test]
 #[ignore = "needs a phone"]
 async fn an_app_that_is_out_of_bounds_is_neither_opened_nor_touched() {
