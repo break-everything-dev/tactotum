@@ -1,11 +1,19 @@
 //! How to get something done, as it was found out in an earlier run. See decision 3.
 //!
 //! A route never says *where* something was, only what it looked like, in several ways. Finding it again on
-//! another screen is the job of `find`.
+//! another screen is the job of [`find()`].
+
+mod find;
+pub mod landmarks;
+mod looks;
+mod telling;
 
 use serde::{Deserialize, Serialize};
 
 use crate::gesture::{Direction, Key};
+
+pub use find::{Found, find};
+pub use telling::{key_name, way};
 
 /// Changes when routes of an older version cannot be walked any more. They are forgotten then.
 pub const VERSION: u32 = 1;
@@ -112,6 +120,8 @@ pub struct Place {
 pub struct Looks {
     /// The name that the makers of the app gave it. Survives translations, but not always updates.
     pub name: String,
+    /// Nothing else on the screen had this name. The lines of a list all have the same.
+    pub alone: bool,
     /// What can be read on it, including the texts of what lies in it.
     pub text: String,
     /// What a screen reader would say.

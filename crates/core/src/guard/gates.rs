@@ -4,9 +4,8 @@ use super::{
     page::{Page, split_name},
     phrases::{VOCABULARY, is_label},
     plain::Plain,
-    quoted,
 };
-use crate::screen::NodeId;
+use crate::{screen::NodeId, words::quoted};
 
 /// Parts of the names of packages that belong to Android's settings.
 const SETTINGS: [&str; 10] = [

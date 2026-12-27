@@ -22,6 +22,7 @@ use crate::{
     screen::{NodeId, Screen},
     settings::Settings,
     task::Allowed,
+    words::quoted,
 };
 use gates::Touching;
 use page::{Page, split_name};
@@ -339,19 +340,4 @@ pub fn belongs_to_all(package: &str) -> bool {
         "lawnchair",
     ];
     package == "android" || PARTS.iter().any(|part| package.contains(part))
-}
-
-/// A text from a screen, fit for a sentence: in quotes, not too long, and without anything that could upset a
-/// terminal or a log.
-pub fn quoted(text: &str) -> String {
-    const LONGEST: usize = 60;
-    let hidden = |letter: &char| matches!(u32::from(*letter), 0x200B..=0x200F | 0x202A..=0x202E | 0x2060..=0x206F | 0xFEFF);
-    let clean = |letter: char| if letter.is_control() { ' ' } else { letter };
-    let text: String = text.chars().filter(|letter| !hidden(letter)).take(4 * LONGEST).map(clean).collect();
-    let text = text.split_whitespace().collect::<Vec<_>>().join(" ");
-    if text.chars().count() <= LONGEST {
-        return format!("“{text}”");
-    }
-    let short: String = text.chars().take(LONGEST - 1).collect();
-    format!("“{}…”", short.trim_end())
 }

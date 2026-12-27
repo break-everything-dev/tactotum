@@ -4,9 +4,11 @@ use super::{
     apps::split_camel,
     phrases::{Phrases, VOCABULARY, is_label},
     plain::Plain,
-    quoted,
 };
-use crate::screen::{Node, NodeId, Screen, tree::Tree};
+use crate::{
+    screen::{Node, NodeId, Screen, tree::Tree},
+    words::quoted,
+};
 
 /// A screen as the guard reads it.
 pub struct Page<'a> {
