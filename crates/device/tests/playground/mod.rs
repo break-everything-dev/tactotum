@@ -6,12 +6,15 @@ use tactotum_adb::{Device, Server};
 use tactotum_core::{
     gesture::{Gesture, Target},
     guard::Guard,
-    ports::{Phone as _, PhoneError},
+    phone::Phone,
+    ports::{self, PhoneError},
     screen::{Node, NodeId, Point, Screen},
     settings::Settings,
     task::Allowed,
 };
 use tactotum_device::{Phones, Session};
+
+use ports::Phone as _;
 
 pub const APP: &str = "dev.tactotum.testapp";
 
@@ -30,11 +33,18 @@ impl Playground {
     pub async fn at(screen: &str) -> Self {
         let phones = Phones::open().await.unwrap();
         let wanted = std::env::var("ANDROID_SERIAL").ok();
-        let ready = phones
-            .list()
-            .into_iter()
-            .find(|phone| wanted.as_ref().is_none_or(|wanted| *wanted == phone.id.0));
-        let id = ready.expect("no phone to test with").id;
+        let is_it =
+            |phone: &Phone| phone.api > 0 && wanted.as_ref().is_none_or(|wanted| *wanted == phone.id.0);
+        let mut list = phones.watch();
+        let there = tokio::time::timeout(PATIENCE, list.wait_for(|list| list.iter().any(is_it))).await;
+        let id = there
+            .expect("no phone to test with")
+            .unwrap()
+            .iter()
+            .find(|phone| is_it(phone))
+            .unwrap()
+            .id
+            .clone();
         let adb = Server::open().await.unwrap().device(&id.0);
         let session = phones.session(&id).await.unwrap();
         let playground = Self { _phones: phones, session, adb };

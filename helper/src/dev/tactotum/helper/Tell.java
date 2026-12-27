@@ -22,9 +22,9 @@ final class Tell {
 
     private Tell() {}
 
-    static String screen(Eyes.Look look, boolean secret) throws IOException {
+    static String screen(Eyes.Look look) throws IOException {
         Tell tell = new Tell();
-        tell.writeScreen(look, secret);
+        tell.writeScreen(look);
         return tell.out.toString();
     }
 
@@ -47,7 +47,7 @@ final class Tell {
         return tell.out.toString();
     }
 
-    private void writeScreen(Eyes.Look look, boolean secret) throws IOException {
+    private void writeScreen(Eyes.Look look) throws IOException {
         Windows.Scene scene = look.scene;
         json.beginObject();
         json.name("generation").value(scene.generation);
@@ -65,7 +65,7 @@ final class Tell {
         json.name("height").value(scene.screen.height());
         json.endObject();
         json.name("keyboard").value(scene.keyboard());
-        json.name("secret").value(secret);
+        json.name("secret").value(look.secret);
         json.name("nodes").beginArray();
         for (Eyes.Thing thing : look.things) {
             writeThing(thing);

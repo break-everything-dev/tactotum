@@ -8,13 +8,8 @@ import android.media.AudioManager;
 import android.os.BatteryManager;
 import android.os.Handler;
 import android.os.HandlerThread;
-import android.os.IBinder;
-import android.os.ParcelFileDescriptor;
 import android.os.PowerManager;
 import android.os.SystemClock;
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStreamReader;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.json.JSONException;
@@ -130,27 +125,13 @@ final class State {
 
     /** How long ago the phone was last used, in milliseconds. Only the report of the power manager tells. */
     private static long lastUse() {
-        try {
-            ParcelFileDescriptor[] pipe = ParcelFileDescriptor.createPipe();
-            IBinder service = (IBinder) Hidden.call(
-                    Hidden.method(Hidden.type("android.os.ServiceManager"), "getService", String.class), null, "power");
-            service.dumpAsync(pipe[1].getFileDescriptor(), new String[0]);
-            pipe[1].close();
-            try (BufferedReader report =
-                    new BufferedReader(
-                            new InputStreamReader(new ParcelFileDescriptor.AutoCloseInputStream(pipe[0])))) {
-                long latest = Long.MAX_VALUE;
-                for (String line = report.readLine(); line != null; line = report.readLine()) {
-                    Matcher found = LAST_USE.matcher(line);
-                    if (found.find()) {
-                        latest = Math.min(latest, Long.parseLong(found.group(1)));
-                    }
-                }
-                return latest == Long.MAX_VALUE ? 0 : latest;
+        long[] latest = {Long.MAX_VALUE};
+        Report.read("power", line -> {
+            Matcher found = LAST_USE.matcher(line);
+            if (found.find()) {
+                latest[0] = Math.min(latest[0], Long.parseLong(found.group(1)));
             }
-        } catch (IOException | android.os.RemoteException e) {
-            Log.warn("could not ask when the phone was last used", e);
-            return 0;
-        }
+        });
+        return latest[0] == Long.MAX_VALUE ? 0 : latest[0];
     }
 }

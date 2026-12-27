@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
 
 /** Reads what is on the screen. */
 final class Eyes {
@@ -61,8 +63,11 @@ final class Eyes {
         final long at;
         final Windows.Scene scene;
         final List<Thing> things;
+        /** The app forbids pictures of itself. */
+        final boolean secret;
 
-        Look(long number, long at, Windows.Scene scene, List<Thing> things) {
+        Look(long number, long at, Windows.Scene scene, List<Thing> things, boolean secret) {
+            this.secret = secret;
             this.number = number;
             this.at = at;
             this.scene = scene;
@@ -99,6 +104,7 @@ final class Eyes {
 
     private final Automation automation;
     private final Windows windows;
+    private final Secrecy secrecy = new Secrecy();
     private final Set<AccessibilityNodeInfo> secrets = new HashSet<>();
     private final Map<Long, Look> looks =
             new LinkedHashMap<Long, Look>() {
@@ -128,6 +134,7 @@ final class Eyes {
                 generation = scene.generation;
                 secrets.clear();
             }
+            Future<Boolean> secret = secrecy.of(scene.generation);
             long at = SystemClock.uptimeMillis();
             List<Thing> things = new ArrayList<>();
             for (Windows.Window window : scene.windows) {
@@ -137,13 +144,25 @@ final class Eyes {
             }
             Windows.Scene after = windows.now();
             if (after.generation == scene.generation || attempt == 2) {
-                Look look = new Look(++number, at, after, things);
+                Look look = new Look(++number, at, after, things, isTrue(secret));
                 synchronized (looks) {
                     looks.put(look.number, look);
                 }
                 return look;
             }
             scene = after;
+        }
+    }
+
+    private static boolean isTrue(Future<Boolean> answer) {
+        try {
+            return answer.get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (ExecutionException e) {
+            Log.warn("could not find out whether the app forbids pictures", e);
+            return false;
         }
     }
 

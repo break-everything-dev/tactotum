@@ -22,6 +22,9 @@ const LONGEST: u32 = 1280;
 /// From this version of Android on, the phone can be heard here and there at the same time.
 pub(crate) const SOUND_SINCE: u32 = 33;
 
+/// A phone answers the wish for a new series of pictures within a moment.
+const FIRST_FRAME: Duration = Duration::from_secs(30);
+
 /// The writer looks at the clock when nothing has come for so long.
 const TICK: Duration = Duration::from_millis(500);
 
@@ -66,7 +69,10 @@ impl Filming {
         sound: bool,
     ) -> Result<Self, Trouble> {
         let mut viewer = studio.view_from_now(session, LONGEST).await?;
-        let first = viewer.next().await.ok_or(Trouble::NotConnected)?;
+        let first = timeout(FIRST_FRAME, viewer.next())
+            .await
+            .map_err(|_| Trouble::Other("the phone does not show its screen".into()))?
+            .ok_or(Trouble::NotConnected)?;
         let begun = Instant::now();
         let zero = first.micros;
         let (pieces, received) = mpsc::channel(256);

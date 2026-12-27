@@ -22,6 +22,9 @@ const OLDEST: u32 = 28;
 /// What did not work is tried again after this time.
 const AGAIN: Duration = Duration::from_secs(3);
 
+/// What does not work for a long time is not tried more often than this.
+const SELDOM: Duration = Duration::from_secs(300);
+
 /// Nothing is left to be asked.
 const FAR_AWAY: Duration = Duration::from_secs(3600);
 
@@ -189,12 +192,18 @@ async fn follow(mut server: Server, list: watch::Sender<Vec<Phone>>) {
         let (sender, mut known) = watch::channel(Vec::new());
         let reader = tokio::spawn(read(server.clone(), sender));
         let mut complete = true;
+        let mut pause = AGAIN;
         loop {
-            // A phone that did not say what it is, is asked again.
-            let again = tokio::time::sleep(if complete { FAR_AWAY } else { AGAIN });
+            // A phone that did not say what it is, is asked again, but less and less often.
+            let again = tokio::time::sleep(if complete { FAR_AWAY } else { pause });
             tokio::select! {
-                changed = known.changed() => if changed.is_err() { break },
-                () = again => {}
+                changed = known.changed() => {
+                    if changed.is_err() {
+                        break;
+                    }
+                    pause = AGAIN;
+                }
+                () = again => pause = (pause * 2).min(SELDOM),
             }
             let now = known.borrow_and_update().clone();
             let phones = describe(&server, &now, &mut described).await;

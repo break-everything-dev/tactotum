@@ -158,7 +158,7 @@ final class Showing {
         }
         flush();
         flushWriting();
-        return Tell.screen(eyes.look(), false);
+        return Tell.screen(eyes.look());
     }
 
     /** Android says that something has happened. */
@@ -380,7 +380,7 @@ final class Showing {
                     "{\"at_millis\":"
                             + Math.max(0, deed.at - begun)
                             + ",\"before\":"
-                            + Tell.screen(deed.before, false)
+                            + Tell.screen(deed.before)
                             + ",\"deed\":"
                             + deed.words
                             + "}");

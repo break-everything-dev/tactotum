@@ -220,3 +220,15 @@ async fn apps_tell_their_names_and_what_they_have_to_do_with_money() {
     assert!(others.clone().count() > 2);
     assert!(others.clone().all(|app| !app.label.is_empty()));
 }
+
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn an_app_that_forbids_pictures_is_known_before_one_is_taken() {
+    let phone = Playground::at("list").await;
+    assert!(!phone.look().await.secret);
+    phone.open("secure").await;
+    let screen = phone.look().await;
+    assert!(screen.secret);
+    phone.tap(&screen, "Nobody may take pictures").await.unwrap();
+    phone.says("Tapped in secret").await;
+}

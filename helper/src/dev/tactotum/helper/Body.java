@@ -81,7 +81,7 @@ final class Body {
             case "feels_fingers":
                 return words(String.valueOf(glass.works()));
             case "look":
-                return words(Tell.screen(eyes.look(), false));
+                return words(Tell.screen(eyes.look()));
             case "picture":
                 return picture(request);
             case "act":
