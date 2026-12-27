@@ -306,6 +306,7 @@ pub fn still_locked(locked: &Locked) -> Failure {
         }
         Locked::OtherKind { .. } => Some("Tell Tactotum the code that the phone uses now."),
         Locked::WaitFirst => Some("Unlock it yourself once."),
+        Locked::Unclear => Some("Unlock it yourself once, and see whether Tactotum knows the right code."),
         Locked::NotEncrypted => Some("Use a cable, or pair the phone by Wi-Fi with a code."),
         Locked::NotReached => {
             Some("Unlock it yourself, and tell us which phone it is if this happens again.")

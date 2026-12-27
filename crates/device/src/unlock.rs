@@ -35,6 +35,10 @@ pub enum Locked {
     /// We did not get to the place where the code is entered. Nothing has been tried.
     #[error("the phone did not show where to enter the code")]
     NotReached,
+    /// The code was entered once, and the phone has stayed locked without saying why. It is not tried again, because
+    /// it may have been refused.
+    #[error("the phone has stayed locked, and does not say why")]
+    Unclear,
     /// Something else went wrong.
     #[error(transparent)]
     Trouble(#[from] Trouble),
@@ -65,6 +69,7 @@ enum Word {
     OtherKind,
     WaitFirst,
     NotReached,
+    Unclear,
 }
 
 /// Wakes the phone and opens it. The code goes over the connection of the helper, apart from the words, and never
@@ -87,6 +92,7 @@ fn judge(attempt: &Attempt, known: Option<CodeKind>, sent: bool) -> Result<(), L
         (Word::OtherKind, Some(wanted), Some(known)) => Locked::OtherKind { wanted, known },
         (Word::NoCode | Word::OtherKind, wanted, _) => Locked::NoCode { wanted },
         (Word::NotReached, ..) => Locked::NotReached,
+        (Word::Unclear, ..) => Locked::Unclear,
     })
 }
 
@@ -104,6 +110,8 @@ mod tests {
         assert_eq!(after(r#"{"result":"open","wanted":null}"#, None, false), Ok(()));
         assert_eq!(after(r#"{"result":"wrong_code","wanted":"pin"}"#, pin, true), Err(Locked::WrongCode));
         assert_eq!(after(r#"{"result":"not_reached","wanted":null}"#, pin, true), Err(Locked::NotReached));
+        // Who hears of the first may try again, who hears of the second must not.
+        assert_eq!(after(r#"{"result":"unclear","wanted":"pattern"}"#, pin, true), Err(Locked::Unclear));
         let other = after(r#"{"result":"other_kind","wanted":"pattern"}"#, pin, true).unwrap_err();
         assert_eq!(other.to_string(), "the phone wants its pattern, and we know a PIN");
     }

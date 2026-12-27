@@ -10,7 +10,9 @@ import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.nio.CharBuffer;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 
 /** Wakes the phone, gets past the lock screen with a code that is tried once, and locks it again. */
@@ -24,17 +26,21 @@ final class Lock {
     static final String WAIT_FIRST = "wait_first";
     static final String NOT_REACHED = "not_reached";
 
+    /** The code was entered once and the phone has stayed locked, but nothing tells that it was refused. */
+    static final String UNCLEAR = "unclear";
+
     static final String PIN = "pin";
     static final String PASSWORD = "password";
     static final String PATTERN = "pattern";
 
     private static final long PATIENCE_MILLIS = 8000;
 
-    /** If the field is empty again and the phone has stayed locked for so long, the code was wrong. */
+    /** If the phone has stayed locked for so long after it has shown that it refuses the code, the code was wrong. */
     private static final long VERDICT_MILLIS = 2000;
 
     private static final long ASK_AGAIN_MILLIS = 700;
     private static final long KEYS_MILLIS = 1500;
+    private static final long WIPED_MILLIS = 2500;
     private static final long TYPING_MILLIS = 4000;
     private static final long ARRIVAL_MILLIS = 400;
 
@@ -45,6 +51,9 @@ final class Lock {
     private final Eyes eyes;
     private final Fingers fingers;
     private final Object manager = Hidden.service("window", "android.view.IWindowManager");
+
+    /** When a pattern was drawn last. */
+    private long drawnAt;
 
     /** The kind that the phone wanted, if we got so far as to see it. */
     String wanted;
@@ -68,6 +77,8 @@ final class Lock {
         boolean byFinger;
         /** Everything that belongs there can be seen. */
         boolean complete;
+        /** What the lock screen says to people, for example of a wrong code. */
+        final List<String> messages = new ArrayList<>();
     }
 
     /**
@@ -169,6 +180,9 @@ final class Lock {
                 entry.node = node;
                 entry.bounds = thing.bounds;
             }
+            if (name.contains("message")) {
+                entry.messages.add(node.getText() + "/" + node.getContentDescription());
+            }
             if (name.endsWith("key_enter") && node.isEnabled()) {
                 entry.enter = new Point(thing.bounds.centerX(), thing.bounds.centerY());
             }
@@ -187,8 +201,11 @@ final class Lock {
 
     private String enter(Entry entry, byte[] code) {
         if (entry.kind.equals(PATTERN)) {
+            // Android wipes a refused pattern after two seconds, and with it whatever is being drawn at that moment.
+            SystemClock.sleep(Math.max(0, drawnAt + WIPED_MILLIS - SystemClock.uptimeMillis()));
             fingers.draw(dots(entry.bounds, code), 60L * code.length, Fingers.End.FLY);
-            return verdict(null);
+            drawnAt = SystemClock.uptimeMillis();
+            return verdict(entry);
         }
         CharBuffer text = StandardCharsets.UTF_8.decode(ByteBuffer.wrap(code));
         char[] characters = new char[text.remaining()];
@@ -203,7 +220,7 @@ final class Lock {
                 return state.isCovered() ? NOT_REACHED : OPEN;
             }
             if (byItself && until(VERDICT_MILLIS, () -> !state.isCovered() || length(entry.node) == 0)) {
-                return verdict(entry.node);
+                return verdict(entry);
             }
             if (state.isCovered()) {
                 if (entry.byFinger && entry.enter != null) {
@@ -212,7 +229,7 @@ final class Lock {
                     fingers.key(KeyEvent.KEYCODE_ENTER);
                 }
             }
-            return verdict(entry.node);
+            return verdict(entry);
         } finally {
             Arrays.fill(characters, '\0');
         }
@@ -237,9 +254,7 @@ final class Lock {
             if (arrives(entry, characters.length, ARRIVAL_MILLIS)) {
                 return true;
             }
-            for (int left = length(entry.node); left > 0; left--) {
-                fingers.key(KeyEvent.KEYCODE_DEL);
-            }
+            erase(entry.node);
             return false;
         });
     }
@@ -286,28 +301,54 @@ final class Lock {
         return true;
     }
 
-    /** Waits until the phone is open, or has made clear that it will not open. */
-    private String verdict(AccessibilityNodeInfo field) {
+    /** Waits until the phone is open, or has shown that it has refused the code. */
+    private String verdict(Entry entry) {
         long begun = SystemClock.uptimeMillis();
-        long[] emptySince = {0};
+        String[] proof = {null};
+        long[] since = {0};
         until(PATIENCE_MILLIS, () -> {
             if (!state.isCovered()) {
                 return true;
             }
             long now = SystemClock.uptimeMillis();
-            boolean judged = field == null || length(field) == 0;
-            emptySince[0] = judged ? (emptySince[0] == 0 ? now : emptySince[0]) : 0;
-            return judged && now - emptySince[0] > VERDICT_MILLIS;
+            if (proof[0] == null) {
+                proof[0] = refusal(entry);
+                since[0] = now;
+            }
+            // A lock screen that is about to open may look like that for a moment, too.
+            return proof[0] != null && now - since[0] > VERDICT_MILLIS;
         });
-        Log.info(
-                "after " + (SystemClock.uptimeMillis() - begun) + " ms: awake " + state.isAwake()
-                        + ", covered " + state.isCovered() + ", locked " + state.isLocked());
-        if (!state.isCovered()) {
+        boolean open = !state.isCovered();
+        Log.info("after " + (SystemClock.uptimeMillis() - begun) + " ms: "
+                + (open ? "open" : proof[0] == null ? "still locked, and nothing tells why" : proof[0]));
+        if (open) {
             return OPEN;
         }
-        Log.info("it stays locked, and the field is empty: " + (field == null || length(field) == 0));
-        // The code still stands there, so nobody has looked at it.
-        return emptySince[0] == 0 ? NOT_REACHED : WRONG_CODE;
+        if (proof[0] != null) {
+            return WRONG_CODE;
+        }
+        if (!entry.kind.equals(PATTERN) && length(entry.node) > 0) {
+            erase(entry.node); // It was never confirmed, so nobody has looked at it.
+            return NOT_REACHED;
+        }
+        return UNCLEAR;
+    }
+
+    /** What shows that the phone has looked at the code and refused it, or {@code null}. */
+    private String refusal(Entry entry) {
+        if (!entry.kind.equals(PATTERN) && entry.node.refresh() && length(entry.node) == 0) {
+            return "the field was emptied";
+        }
+        // Looked at afresh, because a message without words is not there until it has some.
+        Entry now = look();
+        boolean same = now == null || now.messages.equals(entry.messages);
+        return same ? null : "the lock screen says something else than before";
+    }
+
+    private void erase(AccessibilityNodeInfo field) {
+        for (int left = length(field); left > 0; left--) {
+            fingers.key(KeyEvent.KEYCODE_DEL);
+        }
     }
 
     /** How many characters are in a field. What they are is not asked. */

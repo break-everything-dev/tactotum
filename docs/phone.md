@@ -77,6 +77,10 @@ is wanted, it looks for the place where it is entered, types it or draws the pat
 code is tried once. It is not tried at all if it is of another kind, if the phone makes us wait, or if the place was
 not found. Over Wi-Fi without encryption it is not sent.
 
+We say that a code was wrong only if the phone has shown it: the field was emptied after the code was confirmed, or the
+lock screen says something else than before. If the phone stays locked without either, we say that we do not know why.
+In both cases the code is not tried again.
+
 How we tell encrypted Wi-Fi from the old kind: the name of the connection says so, or the port is the one that the
 phone gives as its encrypted one. If in doubt, it counts as not encrypted.
 
@@ -100,6 +104,21 @@ A notice with buttons needs somebody who is told of the tap. Usually that is an 
 hears of every click on the phone, as a screen reader does. Behind the word on each of our buttons there are letters
 without width, others for each notice, so that our *Later* can be told from everybody else's. (An interface of our own
 as the target of the button was tried first: Android 10 to 16 only pass taps on to what Android itself has made.)
+
+## Known limits
+
+- All of this was tried on Google's emulators, Android 9 to 16, and never on a real phone. Makers change their lock
+  screens, and so unlocking is the likeliest thing to need work on a phone in the hand.
+- A wrong pattern is sometimes reported as "does not say why" instead of "wrong": seen once on Android 15 in the last
+  run on eight versions. A pattern leaves no field behind that is emptied, so there is only the message to go by.
+- A film that begins right after unlocking may get no picture at all. Seen once, on Android 13, and we do not know why.
+  The error is told, and there is no film then.
+- Pairing and connecting over Wi-Fi were only tried against a made-up ADB server.
+- Android 9 and slow encoders: a film may lack its end, or a moment when the phone was turned, if the encoder is
+  seconds behind. We wait up to three seconds for the last picture, and the log says so if it did not come.
+- Android 13 keeps a notice whose button was tapped in the open shade until the shade is closed. The tap counts at once.
+- The sound of a film needs Android 13, and a phone that can encode it. Without it the film is silent.
+- The dark panel was only checked not to disturb anything, because an emulator has no panel to look at.
 
 ## Trying things out
 
