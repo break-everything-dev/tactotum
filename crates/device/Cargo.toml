@@ -15,8 +15,9 @@ async-trait.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["sync", "rt", "time", "macros", "io-util", "net", "fs", "process"] }
 tracing.workspace = true
+zeroize.workspace = true
 
 [lints]
 workspace = true
