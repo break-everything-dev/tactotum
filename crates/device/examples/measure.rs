@@ -10,7 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use tactotum_adb::Server;
+use tactotum_adb::{Device, Server};
 use tactotum_core::{
     gesture::{Direction, Gesture},
     guard::Guard,
@@ -46,6 +46,14 @@ fn row(what: &str, times: &Times) {
     println!("| {what} | {:.0} ms | {:.0} ms |", millis(times.middle), millis(times.most));
 }
 
+/// Waits until no helper runs any more. It leaves 20 seconds after the last of us.
+async fn gone(adb: &Device) -> Result<(), Box<dyn Error>> {
+    while !adb.shell("grep -a tactotum- /proc/net/unix").await?.stdout.is_empty() {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    }
+    Ok(())
+}
+
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> Result<(), Box<dyn Error>> {
     let phones = Phones::open().await?;
@@ -54,6 +62,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     adb.shell("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; am start -W -a android.settings.SETTINGS")
         .await?;
 
+    gone(&adb).await?; // One that is still there from before would be found again, which takes no time at all.
     println!("| | half take less than | nine out of ten |\n|---|---|---|");
     let begun = Instant::now();
     let session = phones.session(&phone.id).await?;
@@ -91,10 +100,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     println!("\nStarting the helper from nothing took {:.0} ms.", opened.as_secs_f64() * 1000.0);
 
     drop((session, phones));
-    // `uiautomator` needs the place that the helper has, which leaves 20 seconds after us.
-    while !adb.shell("grep -a tactotum- /proc/net/unix").await?.stdout.is_empty() {
-        tokio::time::sleep(Duration::from_millis(500)).await;
-    }
+    gone(&adb).await?; // `uiautomator` needs the place that the helper has.
     let dump = times(5, || async {
         let output = adb.shell("uiautomator dump /dev/null").await?;
         if output.code == 0 { Ok(()) } else { Err(output.text().into()) }

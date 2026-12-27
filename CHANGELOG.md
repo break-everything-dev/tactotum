@@ -17,6 +17,13 @@ What users notice. The format follows [Keep a Changelog](https://keepachangelog.
   and read back in clear words. Notices five minutes before, with *Skip* and *Later*.
 - A service that keeps the time, does one thing at a time on each phone, makes up for what a sleeping laptop has missed, and
   gives the phone back as it was. Films and pictures are thrown away after three days.
+- A film of every run that is there even if the laptop loses its power in the middle, with the phone's sound from Android 13
+  on. The phone can be turned meanwhile, and its own screen can stay dark.
+- A sleeping phone is woken, unlocked with PIN, password or pattern, and locked again. A code is tried once, and never sent
+  over Wi-Fi without encryption.
+- A finger on the phone ends a run at once. The notice before a task also comes on the phone, with *Skip*, *Later* and
+  *Start now*.
+- Android 9 and newer, by cable or Wi-Fi. Nothing is installed on the phone, and nothing is left behind.
 - Notebooks and journals for tasks that go on from where they stopped.
 - Tasks are worked out by a model once and then done from memory, without asking it again. If an app has changed, only the
   part that does not fit any more is worked out anew.

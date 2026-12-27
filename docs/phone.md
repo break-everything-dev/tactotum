@@ -20,8 +20,22 @@ It needs no app on the phone and no permission from its owner beyond USB debuggi
 - Android 13 and newer send a node together with what lies in it if they are asked to, and are then about three times
   as quick.
 
-Our own software-emulated Android 14 is about twenty times slower than a phone. There, a look at the 56 things in the
-list of settings took 90 ms and `uiautomator dump` 6,400 ms.
+### How long it takes
+
+Measured by `cargo run -p tactotum-device --example measure`, on Androids that are emulated with KVM on GitHub's runners.
+Half of all measurements were quicker than this. These are not real phones: those have other processors and a cable or
+Wi-Fi in between, and we have not measured one yet. Every run of the workflow *Phone* writes new figures into its summary.
+
+| | Android 10 | Android 14 | Android 16 |
+|---|---|---|---|
+| look at the list of settings, about 30 things | 13 ms | 5 ms | 11 ms |
+| the same with `uiautomator dump` | 1,163 ms | 1,931 ms | 2,009 ms |
+| a picture, 1024 pixels high | 91 ms | 36 ms | 52 ms |
+| the same with `screencap`, full size | 164 ms | 168 ms | 254 ms |
+| look, scroll, wait until nothing has moved for 0.1 s, look again | 671 ms | 577 ms | 535 ms |
+| ask whether the phone is awake and in use | 15 ms | 5 ms | 12 ms |
+
+A task looks after every gesture, so the first line is what makes the difference.
 
 ## Touching
 
@@ -90,5 +104,6 @@ scripts/emulator.sh 34                          # an Android in this computer; n
 cargo run -p tactotum-device --example look     # what we see of the phone, and how long it takes
 scripts/check-phone.sh                          # everything, with our own test app
 scripts/check-phone.sh a_list                   # one test
+gh workflow run phone.yml -f versions='[33]'    # everything, on another version of Android, on GitHub
 helper/build.sh                                 # after a change to the helper; commit the file that it writes
 ```

@@ -13,6 +13,10 @@ on:
       - scripts/emulator.sh
       - .github/workflows/phone.yml
   workflow_dispatch:
+    inputs:
+      versions:
+        description: Which versions of Android, as interface levels
+        default: "[29, 34, 36]"
 concurrency:
   group: phone-${{ github.ref }}
   cancel-in-progress: false
@@ -41,7 +45,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api: [29, 34, 36]  # Android 10, 14 and 16
+        api: ${{ fromJSON(inputs.versions || '[29, 34, 36]') }}  # Android 10, 14 and 16
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
