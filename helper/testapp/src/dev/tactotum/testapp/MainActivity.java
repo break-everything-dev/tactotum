@@ -92,6 +92,10 @@ public final class MainActivity extends Activity {
                 break;
             case "foreign":
                 button("A page of the settings", 0, () -> startActivity(new Intent(Settings.ACTION_DISPLAY_SETTINGS)));
+                button("A page that takes its time", 0, () -> {
+                    startActivity(new Intent(this, MainActivity.class).putExtra("screen", "list"));
+                    overridePendingTransition(R.anim.slide, 0);
+                });
                 break;
             default:
                 for (String name : SCREENS) {

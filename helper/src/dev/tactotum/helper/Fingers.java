@@ -112,12 +112,22 @@ final class Fingers {
             return false;
         }
         SystemClock.sleep(BETWEEN_TAPS_MILLIS); // This is the gesture itself, not a wait for something.
-        return press(at, 0);
+        press(at, 0); // If it does not arrive any more, the first one has done something already.
+        return true;
+    }
+
+    /** One that did not arrive is taken away again. Otherwise Android may take the next one for a second finger. */
+    private boolean putDown(Point at, long down) {
+        if (touch(MotionEvent.ACTION_DOWN, down, down, at.x, at.y, WAIT_FOR_FINISH)) {
+            return true;
+        }
+        touch(MotionEvent.ACTION_CANCEL, down, SystemClock.uptimeMillis(), at.x, at.y, WAIT_FOR_RESULT);
+        return false;
     }
 
     private boolean press(Point at, long millis) {
         long down = SystemClock.uptimeMillis();
-        if (!touch(MotionEvent.ACTION_DOWN, down, down, at.x, at.y, WAIT_FOR_FINISH)) {
+        if (!putDown(at, down)) {
             return false;
         }
         if (millis > 0) {
@@ -133,7 +143,7 @@ final class Fingers {
     boolean draw(Point[] places, long millis, End end) {
         long down = SystemClock.uptimeMillis();
         Point first = places[0];
-        if (!touch(MotionEvent.ACTION_DOWN, down, down, first.x, first.y, WAIT_FOR_FINISH)) {
+        if (!putDown(first, down)) {
             return false;
         }
         int legs = Math.max(1, places.length - 1);

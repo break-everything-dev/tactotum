@@ -53,6 +53,8 @@ final class Tell {
         json.name("generation").value(scene.generation);
         json.name("look").value(look.number);
         json.name("package").value(scene.app());
+        // While one app takes the place of another, the page is the new one already and the window still the old one. The
+        // pilot tells that from a page that belongs to another app by this being empty.
         boolean named = scene.top != null && scene.top.getPackageName().equals(scene.app());
         json.name("task").value(scene.task);
         json.name("activity").value(named ? scene.top.getClassName() : "");

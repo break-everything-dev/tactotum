@@ -19,6 +19,7 @@ final class Body {
     private final Windows windows;
     private final Eyes eyes;
     private final Pulse pulse;
+    private final Arrival arrival;
     private final Glass glass;
     private final State state;
     private final Fingers fingers;
@@ -62,7 +63,8 @@ final class Body {
         state = new State(glass, windows);
         fingers = new Fingers();
         apps = new Apps();
-        hands = new Hands(automation, eyes, windows, pulse, fingers, apps, glass);
+        arrival = new Arrival(automation, windows, pulse);
+        hands = new Hands(automation, eyes, windows, pulse, arrival, fingers, apps, glass);
         pictures = new Pictures(automation);
         lock = new Lock(state, eyes, fingers);
         showing = new Showing(automation, eyes, windows, pulse, glass, moment -> news.accept("{\"moment\":" + moment + "}"));
@@ -99,7 +101,7 @@ final class Body {
                 }
                 return words(DONE);
             case "settle":
-                return words(String.valueOf(pulse.settle(request.getLong("quiet"), request.getLong("limit"))));
+                return words(String.valueOf(arrival.settle(request.getLong("quiet"), request.getLong("limit"))));
             case "apps":
                 return words(Tell.apps(apps.list()));
             case "presence":
