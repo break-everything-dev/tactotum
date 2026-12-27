@@ -1,16 +1,15 @@
 //! Settings, models and keys.
 
 use std::sync::Arc;
-use std::time::Instant;
 
-use serde_json::json;
-use tactotum_core::ports::{Message, Model, Part, Question, Speaker};
+use tactotum_core::ports::Model;
 use tactotum_core::settings::{ModelChoice, ModelSet, Settings};
+use tactotum_models::Tried;
 use tactotum_pilot::Models;
 use tactotum_protocol::{Failure, ModelCard, News, Reply, Secret, SettingsCard};
 
 use super::Desk;
-use crate::store::{failure, told};
+use crate::store::{failure, mind_trouble, told};
 
 /// What a key is called in the keyring.
 fn key_name(service: &str) -> String {
@@ -90,7 +89,8 @@ impl Desk {
         let known = self.state().settings.services.get(service).cloned();
         let known = known.ok_or_else(|| no_such_service(service))?;
         let key = self.key(service).await;
-        self.world.minds.list(&known, key).await
+        let only_here = self.state().settings.only_this_computer;
+        self.world.minds.list(&known, key.as_ref(), only_here).await
     }
 
     /// The key of a service. Many need none, so a keyring that is locked or missing is no trouble yet.
@@ -103,10 +103,13 @@ impl Desk {
 
     /// One model.
     pub async fn model(&self, choice: &ModelChoice) -> Result<Arc<dyn Model>, Failure> {
-        let service = self.state().settings.services.get(&choice.service).cloned();
+        let (service, only_here) = {
+            let settings = &self.state().settings;
+            (settings.services.get(&choice.service).cloned(), settings.only_this_computer)
+        };
         let service = service.ok_or_else(|| no_such_service(&choice.service))?;
         let key = self.key(&choice.service).await;
-        self.world.minds.model(&service, choice, key)
+        self.world.minds.model(&service, &choice.model, key.as_ref(), only_here)
     }
 
     /// The models that a task uses. If there are none, only what is known already can be done.
@@ -116,8 +119,7 @@ impl Desk {
                 Ok(Models::default())
             } else {
                 // Made-up models need no choice.
-                let any = ModelChoice::default();
-                let model = self.world.minds.model(&any_service(), &any, None)?;
+                let model = self.world.minds.model(&any_service(), "", None, false)?;
                 Ok(Models { decide: Some(model), see: None, think: None })
             };
         };
@@ -160,25 +162,8 @@ impl Desk {
     /// Asks a model something small.
     pub async fn try_model(&self, choice: &ModelChoice) -> Result<Reply, Failure> {
         let model = self.model(choice).await?;
-        let wrong = |error: tactotum_core::ports::ModelError| failure(error.to_string(), None);
-        model.warm_up().await.map_err(wrong)?;
-        let question = Question {
-            instructions: "Answer with JSON.".to_owned(),
-            messages: vec![Message {
-                speaker: Speaker::User,
-                parts: vec![Part::Text("Say yes.".to_owned())],
-            }],
-            schema: json!({
-                "type": "object",
-                "properties": { "yes": { "type": "boolean" } },
-                "required": ["yes"],
-                "additionalProperties": false,
-            }),
-            longest_answer: 50,
-        };
-        let begun = Instant::now();
-        model.ask(&question).await.map_err(wrong)?;
-        Ok(Reply::Tried { millis: begun.elapsed().as_millis() as u64, sees: model.abilities().sees })
+        let Tried { millis, sees } = self.world.minds.try_out(&*model).await.map_err(mind_trouble)?;
+        Ok(Reply::Tried { millis, sees })
     }
 }
 

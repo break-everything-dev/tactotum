@@ -5,6 +5,7 @@ use std::sync::Arc;
 use tactotum_core::run::{Outcome, Run, RunId};
 use tactotum_core::text::plain;
 use tactotum_device::{Answer, Notice};
+use tactotum_pilot::Models;
 use tactotum_protocol::{Due, News, Skip};
 
 use crate::desk::Desk;
@@ -91,7 +92,12 @@ fn start_now(desk: &Arc<Desk>, due: &Due) -> Result<(), tactotum_protocol::Failu
 async fn warm_up(desk: Arc<Desk>, due: Due) {
     let Ok(known) = desk.task(&due.task) else { return };
     let Ok(models) = desk.models_for(known.file.task.models.as_deref()).await else { return };
-    for model in [models.decide, models.see].into_iter().flatten() {
+    get_ready(&models).await;
+}
+
+/// Has the models loaded that will be asked in any case.
+pub async fn get_ready(models: &Models) {
+    for model in [&models.decide, &models.see].into_iter().flatten() {
         if let Err(error) = model.warm_up().await {
             tracing::warn!(model = model.name(), %error, "a model is not ready");
         }

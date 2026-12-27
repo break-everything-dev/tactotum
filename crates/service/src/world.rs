@@ -14,9 +14,10 @@ use jiff::tz::TimeZone;
 use tactotum_core::demonstration::{Demonstration, Moment};
 use tactotum_core::guard::Guard;
 use tactotum_core::phone::{App, Phone, PhoneId};
-use tactotum_core::ports::{self, Model, PhoneError};
-use tactotum_core::settings::{ModelChoice, ModelService};
+use tactotum_core::ports::{self, Model, ModelError, PhoneError};
+use tactotum_core::settings::ModelService;
 use tactotum_device::{Answer, Code, Filmed, Frame, Locked, Nearby, News, Notice, Trouble, Work};
+use tactotum_models::Tried;
 use tactotum_pilot::{Company, Job, Lesson, Models, Report, Stop};
 use tactotum_protocol::{Failure, ModelCard, Secret};
 use tokio::sync::{broadcast, watch};
@@ -127,22 +128,30 @@ pub trait Show: Send {
     async fn finish(self: Box<Self>) -> Result<Demonstration, Trouble>;
 }
 
-/// Where models come from.
+/// Where models come from. `only_here`: no question may leave this computer.
 #[async_trait]
 pub trait Minds: Send + Sync {
-    /// A model of a service. Does not ask it anything yet.
+    /// A model of a service, the same one each time. Does not ask it anything yet.
     fn model(
         &self,
         service: &ModelService,
-        choice: &ModelChoice,
-        key: Option<Secret>,
+        model: &str,
+        key: Option<&Secret>,
+        only_here: bool,
     ) -> Result<Arc<dyn Model>, Failure>;
     /// Without one that the owner has chosen, there are none.
     fn are_needed(&self) -> bool {
         true
     }
     /// The models that a service has.
-    async fn list(&self, service: &ModelService, key: Option<Secret>) -> Result<Vec<ModelCard>, Failure>;
+    async fn list(
+        &self,
+        service: &ModelService,
+        key: Option<&Secret>,
+        only_here: bool,
+    ) -> Result<Vec<ModelCard>, Failure>;
+    /// How quick a model is, and whether it can see.
+    async fn try_out(&self, model: &dyn Model) -> Result<Tried, ModelError>;
 }
 
 /// Gets things done. See [`tactotum_pilot`].

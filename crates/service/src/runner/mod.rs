@@ -11,7 +11,7 @@ use tactotum_core::memory::{JournalEntry, Notebook};
 use tactotum_core::phone::PhoneId;
 use tactotum_core::run::{Effort, Outcome, Run, RunId};
 use tactotum_core::task::Task;
-use tactotum_pilot::{Job, Limits, Report, RouteNews, Stop};
+use tactotum_pilot::{Job, Limits, Models, Report, RouteNews, Stop};
 use tactotum_protocol::{Due, Failure, News};
 
 use crate::desk::{Desk, Running, notebook_of};
@@ -156,12 +156,27 @@ impl Runner {
         phone: &PhoneId,
         handset: &Arc<dyn crate::world::Handset>,
     ) -> std::result::Result<Result, Outcome> {
-        self.open(phone, &**handset).await?;
-        let task = self.wish.task();
-        let models =
-            self.desk.models_for(task.models.as_deref()).await.map_err(|failure| failed(&failure))?;
-        let guard = self.desk.guard(&**handset).await.map_err(|failure| failed(&failure))?;
         let job = self.job(phone)?;
+        let models = match self.desk.models_for(self.wish.task().models.as_deref()).await {
+            Ok(models) => models,
+            // What is known already can be done without anybody to ask.
+            Err(failure) if job.route.is_some() => {
+                tracing::warn!(%failure, "going on without a model");
+                Models::default()
+            }
+            Err(failure) => return Err(failed(&failure)),
+        };
+        // The model is loaded while the phone wakes up. Whether it can be reached at all shows when it is asked.
+        let warming = tokio::spawn({
+            let models = models.clone();
+            async move { notices::get_ready(&models).await }
+        });
+        let opened = self.open(phone, &**handset).await;
+        if opened.is_err() {
+            warming.abort();
+        }
+        opened?;
+        let guard = self.desk.guard(&**handset).await.map_err(|failure| failed(&failure))?;
         let hold = self.hold(&**handset, &guard).await?;
         let film = self.film(&**handset).await;
         let companion = Companion::new(self, handset.clone(), film.as_ref().map(|film| film.position()));

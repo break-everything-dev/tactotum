@@ -72,6 +72,12 @@ pub fn phone_trouble(trouble: tactotum_device::Trouble) -> Failure {
     failure(trouble.to_string(), trouble.hint())
 }
 
+/// For `map_err`.
+#[expect(clippy::needless_pass_by_value, reason = "it is handed to map_err")]
+pub fn mind_trouble(error: tactotum_core::ports::ModelError) -> Failure {
+    failure(error.to_string(), crate::real::hint(&error))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

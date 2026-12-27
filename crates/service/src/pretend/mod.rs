@@ -11,9 +11,10 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use async_trait::async_trait;
 use serde_json::json;
-use tactotum_core::ports::{Abilities, Model};
-use tactotum_core::settings::{ModelChoice, ModelService};
+use tactotum_core::ports::{Abilities, Model, ModelError};
+use tactotum_core::settings::ModelService;
 use tactotum_core::task::{Allowed, Memory, Task, TaskId, WhenInUse};
+use tactotum_models::Tried;
 use tactotum_protocol::{Failure, ModelCard, Secret};
 use tactotum_store::TaskFolder;
 use tactotum_testkit::ScriptedModel;
@@ -83,7 +84,13 @@ struct PretendMinds;
 
 #[async_trait]
 impl Minds for PretendMinds {
-    fn model(&self, _: &ModelService, _: &ModelChoice, _: Option<Secret>) -> Result<Arc<dyn Model>, Failure> {
+    fn model(
+        &self,
+        _: &ModelService,
+        _: &str,
+        _: Option<&Secret>,
+        _: bool,
+    ) -> Result<Arc<dyn Model>, Failure> {
         let abilities = Abilities { sees: true, ..Abilities::default() };
         Ok(Arc::new(ScriptedModel::rule(|_| Some(json!({ "yes": true }))).can(abilities)))
     }
@@ -92,7 +99,12 @@ impl Minds for PretendMinds {
         false
     }
 
-    async fn list(&self, _: &ModelService, _: Option<Secret>) -> Result<Vec<ModelCard>, Failure> {
+    async fn try_out(&self, model: &dyn Model) -> Result<Tried, ModelError> {
+        tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+        Ok(Tried { millis: 420, sees: model.abilities().sees })
+    }
+
+    async fn list(&self, _: &ModelService, _: Option<&Secret>, _: bool) -> Result<Vec<ModelCard>, Failure> {
         let model = |name: &str, sees, gigabytes: u64, note: Option<&str>| ModelCard {
             model: name.to_owned(),
             sees: Some(sees),
