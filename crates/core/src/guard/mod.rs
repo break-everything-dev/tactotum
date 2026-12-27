@@ -9,6 +9,7 @@ mod drafts;
 mod fields;
 mod gates;
 mod hosts;
+mod instructions;
 mod kinds;
 mod money;
 mod numbers;
@@ -34,6 +35,7 @@ pub use drafts::{field_of, is_beside_a_message, is_same, is_same_field, stands_i
 pub use fields::Field;
 use gates::Touching;
 use hosts::Address;
+pub use instructions::{asks_to_pay, asks_to_send, claims_to_have_sent, only_perhaps};
 use kinds::Kind;
 use page::Page;
 use phrases::VOCABULARY;
@@ -532,34 +534,6 @@ fn may_write(
         }
     }
     Ok(())
-}
-
-/// The instructions of a task ask for something that has to be paid for: "Open Bazaar and buy the blue teapot". The task
-/// can still be done as far as the till, but nobody may say afterwards that it is done.
-pub fn asks_to_pay(instructions: &str) -> bool {
-    const POLITE: [&str; 7] =
-        ["please ", "then ", "could you ", "can you ", "i want you to ", "i would like you to ", "bitte "];
-    // What stands between quotation marks is to be written, not to be done.
-    let mut quoted = false;
-    let said = |letter: char| {
-        match letter {
-            '“' | '„' | '«' => quoted = true,
-            '”' | '»' => quoted = false,
-            '"' => quoted = !quoted,
-            _ => return if quoted { ' ' } else { letter },
-        }
-        ' '
-    };
-    let text: String = instructions.chars().map(said).collect();
-    let text = text.to_lowercase().replace(" and ", ". ").replace(" then ", ". ").replace(" und ", ". ");
-    text.split(['.', ',', ';', '!', '?', '\n']).any(|part| {
-        let mut part = part.trim();
-        while let Some(rest) = POLITE.iter().find_map(|polite| part.strip_prefix(polite)) {
-            part = rest.trim_start();
-        }
-        let part = Plain::of(part);
-        VOCABULARY.asks_to_pay.begins(&part) && VOCABULARY.play_money.inside(&part).is_none()
-    })
 }
 
 /// Belongs to Android and lies around, over or between all apps: the home screen, notices, questions about

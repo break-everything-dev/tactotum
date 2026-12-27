@@ -48,6 +48,8 @@ pub struct Flight<'a> {
     pub granted: Option<String>,
     /// What has been sent in this run and to whom, with the place in the trace. The same is not sent twice.
     pub sent: BTreeMap<String, usize>,
+    /// It was said to be done, by a model or by a route, and was not.
+    pub is_false: bool,
     /// The last message, until somebody has seen that it has gone.
     pub on_its_way: Option<OnItsWay>,
     /// Texts behind which the app had put something, and that were written once more for that.
@@ -102,6 +104,7 @@ impl<'a> Flight<'a> {
             circles: Circles::default(),
             granted: None,
             sent: BTreeMap::new(),
+            is_false: false,
             on_its_way: None,
             straightened: BTreeSet::new(),
             withdrawn: Vec::new(),
@@ -128,6 +131,7 @@ impl<'a> Flight<'a> {
             Outcome::Done(say) if self.is_for_the_till() => {
                 Outcome::Money(format!("I do not pay for anything, so the rest is up to you. {say}"))
             }
+            Outcome::Done(say) => self.done_without_sending(say),
             // It has got no further since then, so that is where it has ended, however it was said.
             Outcome::Failed(_) if self.stuck_at_the_till().is_some() => {
                 let why = self.stuck_at_the_till().unwrap_or_default();

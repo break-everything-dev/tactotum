@@ -59,6 +59,8 @@ pub fn news(flight: &Flight<'_>, outcome: &Outcome) -> RouteNews {
             route.walked = old.map_or(0, |old| old.walked) + u32::from(flight.walked_alone);
             RouteNews::Keep(route)
         }
+        // Such a route would say so again.
+        Outcome::Failed(_) if flight.is_false && old.is_some() => RouteNews::Forget,
         Outcome::Failed(_) => match old {
             Some(old) if old.failed + 1 >= PATIENCE => RouteNews::Forget,
             Some(old) => RouteNews::Keep(Route { failed: old.failed + 1, ..old.clone() }),

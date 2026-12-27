@@ -4,7 +4,7 @@ use std::{borrow::Cow, time::Duration};
 
 use tactotum_core::{
     gesture::{Gesture, Key, Target},
-    guard::{Cleared, Refusal},
+    guard::{Cleared, Field, Refusal},
     ports::{PhoneError, Settled},
     route::{Looks, RouteDeed, find, landmarks},
     run::{Outcome, Source, Step},
@@ -292,16 +292,30 @@ impl Flight<'_> {
     }
 
     /// If this sends something: what, and to whom, in words on which its owner can decide.
-    async fn sending(&mut self, screen: &Screen, gesture: &Gesture, words: &str) -> Going<Option<String>> {
+    pub async fn sending(
+        &mut self,
+        screen: &Screen,
+        gesture: &Gesture,
+        words: &str,
+    ) -> Going<Option<String>> {
         if !self.guard.is_sending(screen, gesture) {
             return Ok(None);
         }
-        let fields = screen
-            .nodes
-            .iter()
-            .filter(|node| node.editable && !node.password && !node.text.trim().is_empty());
-        let written: Vec<&Node> = fields.filter(|node| node.text != node.hint).collect();
-        let message = written.iter().find(|node| node.focused).or_else(|| written.last());
+        // Whom it is for is said by the title or by another field, so the message is what counts.
+        let written: Vec<(Field, &Node)> = self
+            .guard
+            .filled(screen)
+            .into_iter()
+            .map(|(id, node)| (self.guard.field(screen, id), node))
+            .collect();
+        let message = [true, false].into_iter().find_map(|is_message| {
+            let mut fields = written
+                .iter()
+                .filter(|(field, _)| (*field != Field::Recipient) == is_message)
+                .map(|(_, node)| node);
+            let last = fields.clone().next_back();
+            fields.find(|node| node.focused).or(last)
+        });
         let what =
             message.map_or_else(|| words.to_owned(), |node| format!("Send “{}”", plain(&node.text, 100)));
         self.in_context(screen, &what).await.map(Some)

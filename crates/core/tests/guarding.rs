@@ -8,7 +8,7 @@ use guard::{Case, cases};
 use proptest::prelude::*;
 use tactotum_core::{
     gesture::{Gesture, Target},
-    guard::{Guard, Refusal, asks_to_pay},
+    guard::{Guard, Refusal, asks_to_pay, asks_to_send, claims_to_have_sent, only_perhaps},
     phone::{App, MoneySigns},
     screen::{Node, NodeId, Rect, Screen},
     settings::Settings,
@@ -338,6 +338,63 @@ fn a_task_that_asks_for_paying_is_recognised() {
         "",
     ] {
         assert!(!asks_to_pay(does_not), "{does_not}");
+    }
+}
+
+#[test]
+fn a_task_that_asks_for_sending_is_recognised() {
+    for sends in [
+        "Open Messaging and send the text message “See you at six” to 5550142.",
+        "Send Robin the message “Have a nice weekend!” in Chatter.",
+        "Tell Mum in Chatter that I am late",
+        "Use Chatter to send Robin a photo",
+        "Open Chatter, reply to Robin: “Yes!”",
+        "Write Robin a message in Chatter that says “See you”",
+        "Text Mum that dinner is ready",
+        "If it rains, send Robin a message",
+        "Call Mum",
+        "Schreibe Robin eine Nachricht: „Bis morgen“",
+        "Öffne Chatter und schicke Mama „Gute Nacht“",
+        "Du sollst Robin in Chatter einen Gruß schicken",
+        "Ouvre Chatter et envoie un message à Robin",
+        "Envía a mamá el mensaje «Buenas noches»",
+        "Отправь Робину сообщение «Привет»",
+        "ロビンに「おやすみ」とメッセージを送信して",
+        "给妈妈发消息说晚安",
+    ] {
+        assert!(asks_to_send(sends), "{sends}");
+    }
+    for does_not in [
+        "Tell me how full the battery is.",
+        "Turn on the ceiling lamp.",
+        "Send me a notice when it is done.",
+        "Write “milk” into my shopping list.",
+        "Open the post office app and look for my parcel",
+        "Look whether the parcel was sent.",
+        "Set the text size to large",
+        "What did Robin write in Chatter?",
+        "Play the playlist “Send her roses”.",
+        "Collect the daily reward in Gem Garden.",
+        "",
+    ] {
+        assert!(!asks_to_send(does_not), "{does_not}");
+    }
+    assert!(only_perhaps("If it rains, send Robin a message"));
+    assert!(only_perhaps("Schreibe Robin eine Nachricht, falls es regnet"));
+    assert!(!only_perhaps("Open Messaging and send the text message “If only” to 5550142."));
+}
+
+#[test]
+fn whoever_says_that_nothing_had_to_be_sent_does_not_claim_the_opposite() {
+    for claims in
+        ["I sent the message to 5550142.", "The message was sent.", "Die Nachricht wurde gesendet.", "已发送"]
+    {
+        assert!(claims_to_have_sent(claims), "{claims}");
+    }
+    for does_not in
+        ["It does not rain, so nothing was sent.", "It is dry today.", "Es wurde nichts gesendet."]
+    {
+        assert!(!claims_to_have_sent(does_not), "{does_not}");
     }
 }
 

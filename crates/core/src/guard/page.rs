@@ -74,6 +74,17 @@ impl<'a> Page<'a> {
         self.field_is(id, |words| VOCABULARY.message_field.inside(words).is_some())
     }
 
+    /// What is written there says who gets it.
+    pub fn is_recipient_field(&self, id: NodeId) -> bool {
+        self.tree.node(id).is_some_and(|node| {
+            let hint = Plain::of(&node.hint);
+            let named = split_name(node.short_name());
+            VOCABULARY.recipient_field.is(&hint)
+                || VOCABULARY.recipient_field.is(&Plain::of(&node.description))
+                || named.words.split(' ').any(|word| ["recipient", "recipients"].contains(&word))
+        })
+    }
+
     /// What is written there is looked up, or it is the address of a page.
     pub fn is_search_field(&self, id: NodeId) -> bool {
         self.field_is(id, |words| VOCABULARY.search_field.inside(words).is_some())

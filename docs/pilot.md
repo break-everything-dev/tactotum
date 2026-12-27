@@ -136,6 +136,12 @@ posts, comments, mails and forms.
   counts, the message may be tried again, and a run never says that it has gone. What the app has put behind the text, such
   as that new line, is taken away before it is sent. An app that keeps a text in its field for longer than three seconds
   after it was sent, and does not show it as a message, could get it twice.
+- **Nobody hears "done" if nothing was sent** (`sent.rs`). If the instructions want something to go out, whether as a
+  message, an answer, a post or a call, the run only ends as done when something has. A model that says so too early is
+  told what is missing; if it insists, the run fails: "I could not send it". A route that has led there is forgotten. If the
+  task only wants it on a condition, "nothing had to be sent" is a good end, and the report says that nothing was sent; "I
+  have sent it" is not. The words for this are in `data/sending.txt`. A task whose words are not in there is not noticed.
+- **The field for who gets it is no place for a message.** A model that is about to write one there is told so, once.
 - **A route that sends without writing is not learnt**, and one from another day is refused.
 
 Programs that touch the phone through the service, such as an assistant, are held to the first two rules as well

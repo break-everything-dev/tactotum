@@ -94,10 +94,14 @@ impl Flight<'_> {
             }
             let gestures = match self.what_is_meant(wish, node.zip(looks), &screen, picture).await? {
                 Meant::Gestures(gestures) => gestures,
-                Meant::Done(say) => match self.accept_done(&say, &screen) {
-                    Some(asked) => return Ok(asked),
-                    None => break,
-                },
+                Meant::Done(say) => {
+                    // Whether something has been sent is only known once somebody has looked.
+                    self.has_gone().await?;
+                    match self.accept_done(&say, &screen) {
+                        Some(asked) => return Ok(asked),
+                        None => break,
+                    }
+                }
                 Meant::Nothing => break,
             };
             for (position, (gesture, deed)) in gestures.into_iter().enumerate() {

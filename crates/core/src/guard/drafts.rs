@@ -39,7 +39,7 @@ impl Guard {
         match self.field(screen, id) {
             Field::Message => true,
             Field::Search => false,
-            Field::Other => screen
+            Field::Recipient | Field::Other => screen
                 .iter()
                 .any(|(id, node)| node.touchable() && !node.editable && node.enabled && sends(id)),
         }

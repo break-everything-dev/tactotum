@@ -118,3 +118,201 @@ zh: 搜索 | 搜尋 | 查找
 ja: 検索 | 探す
 ko: 검색
 sw: tafuta
+
+# The beginning of a sentence, or of a part of it, in the instructions of a task: whoever begins like that wants something
+# to go out to somebody.
+[asks_to_send]
+en: send | text | reply | message | post | tweet | share | email | e-mail | forward | comment on | submit | invite | tell | call | ring | video call
+de: schick | schicke | sende | verschick | verschicke | antworte | poste | teile | leite weiter | sag | sage | maile | ruf | rufe
+fr: envoie | envoyez | envoyer | réponds | répondez | publie | publiez | partage | partagez | transfère | dis à | appelle
+es: envía | envíale | enviar | manda | mándale | responde | respóndele | publica | comparte | reenvía | dile | llama a
+pt: envia | envie | enviar | manda | mande | responde | responda | publica | publique | partilha | compartilhe | encaminha | liga para
+it: invia | inviare | manda | rispondi | pubblica | condividi | inoltra | chiama
+nl: stuur | verstuur | verzend | antwoord | beantwoord | deel | plaats | zeg tegen | bel
+sv: skicka | svara | dela | publicera | vidarebefordra | ring
+no: send | svar | del | publiser | videresend | ring
+da: send | svar | del | udgiv | videresend | ring til
+fi: lähetä | vastaa | jaa | julkaise | välitä | soita
+pl: wyślij | odpowiedz | odpisz | udostępnij | opublikuj | przekaż | zadzwoń
+cs: pošli | odešli | odpověz | sdílej | zveřejni | přepošli | zavolej
+sk: pošli | odošli | odpovedz | zdieľaj | zverejni | zavolaj
+hu: küldd | küldj | válaszolj | oszd meg | posztold | hívd
+ro: trimite | răspunde | distribuie | postează | sună
+bg: изпрати | отговори | сподели | публикувай | обади се
+hr: pošalji | odgovori | podijeli | objavi | nazovi
+sl: pošlji | odgovori | deli | objavi | pokliči
+el: στείλε | απάντησε | κοινοποίησε | δημοσίευσε | κάλεσε
+ru: отправь | отправьте | отправить | пошли | ответь | поделись | опубликуй | перешли | позвони
+uk: надішли | відправ | відповідай | поділись | опублікуй | перешли | зателефонуй
+tr: gönder | yanıtla | paylaş
+ar: أرسل | ابعث | رد على | شارك | انشر | اتصل
+he: שלח | שלחי | תשלח | ענה | שתף | פרסם | התקשר
+fa: بفرست | ارسال کن | جواب بده
+hi: भेजो | भेजें
+id: kirim | kirimkan | balas | bagikan | teruskan | telepon
+ms: hantar | balas | kongsi | telefon
+vi: gửi | trả lời | chia sẻ | nhắn | gọi cho
+th: ส่ง | ตอบ | แชร์ | โทรหา
+
+# Anywhere in it, for what cannot be meant in another way, and for languages in which the verb comes last.
+[asks_to_send_anywhere]
+en: to send | send a message | send the message | send a text | send him | send her | send them
+de: schicken | verschicken | absenden | schicke | nachricht senden | nachricht an
+fr: envoyer un message | envoyer le message
+es: enviar un mensaje | enviar el mensaje
+pt: enviar uma mensagem | enviar a mensagem
+it: inviare un messaggio | inviare il messaggio
+nl: sturen | versturen | verzenden
+tr: gönder | yolla | mesaj at
+hi: भेज | भेजो | भेजें
+ja: 送信して | 送って | 返信して | 投稿して | 送信する | 電話して
+ko: 보내 | 전송해 | 답장해 | 게시해 | 전화해
+zh: 发送 | 发消息 | 发短信 | 发微信 | 回复 | 打电话 | 發送 | 傳送 | 傳訊息 | 回覆 | 打電話
+
+# Its beginning, but only if it speaks of a message as well: a list is written, too.
+[writes]
+en: write
+de: schreib | schreibe
+fr: écris | écrivez | écrire
+es: escribe | escríbele
+pt: escreve | escreva
+it: scrivi
+nl: schrijf
+sv: skriv
+no: skriv
+da: skriv
+fi: kirjoita
+pl: napisz
+cs: napiš
+sk: napíš
+hu: írj
+ro: scrie
+ru: напиши
+uk: напиши
+tr: yaz
+
+# Its beginning: the answer is for whoever has written the instructions, or the word means something else.
+[stays_here]
+en: tell me | tell us | send me | text me | message me | email me | reply to me | text size | post office | share price | share prices | call history | call log
+de: sag mir | sage mir | sag uns | schick mir | schicke mir | sende mir
+fr: dis moi | envoie moi
+es: envíame | mándame
+nl: stuur mij | stuur me
+
+# Anywhere in it: what follows is not done every time.
+[only_if]
+en: if | when | unless | whether | in case
+de: wenn | falls | sofern | sobald | ob
+fr: si | sil | quand | lorsque
+es: si | cuando
+pt: se | quando | caso
+it: se | quando
+nl: als het | als er | als je | als ik | indien | wanneer
+sv: om det | om jag | när
+no: hvis | når
+da: hvis | når
+fi: jos
+pl: jeśli | jeżeli | gdy
+cs: pokud | když | jestli
+sk: keď | ak je | ak sa
+hu: ha van | ha nincs | ha esik | amikor
+ro: dacă | când
+bg: ако | когато
+hr: ako | kada
+sl: če
+el: αν | όταν
+ru: если | когда
+uk: якщо | коли
+tr: eğer
+ar: إذا
+he: אם
+fa: اگر
+hi: अगर | यदि
+id: jika | kalau
+ms: jika | kalau
+vi: nếu
+th: ถ้า | หาก
+ja: もし | 場合 | たら
+ko: 만약 | 경우
+zh: 如果 | 要是
+
+# The whole hint or name of a field: what stands there is for whom something goes to, and not what goes to them.
+[recipient_field]
+en: to | recipient | recipients | add recipient | add recipients | add people | type a name | type a name or number | name phone number or email | enter name or number | name or number | cc | bcc
+de: an | empfänger | empfänger hinzufügen | name oder nummer | name oder nummer eingeben
+fr: à | destinataire | destinataires | ajouter un destinataire
+es: para | destinatario | destinatarios | añadir destinatario
+pt: para | destinatário | destinatários
+it: a | destinatario | destinatari
+nl: aan | ontvanger | ontvangers | geadresseerde
+sv: till | mottagare
+no: til | mottaker | mottakere
+da: til | modtager | modtagere
+fi: vastaanottaja | vastaanottajat
+pl: do | odbiorca | odbiorcy | adresat
+cs: komu | příjemce | příjemci
+sk: komu | príjemca | príjemcovia
+hu: címzett | címzettek
+ro: către | destinatar | destinatari
+bg: до | получател
+hr: prima | primatelj
+sl: prejemnik
+el: προς | παραλήπτης
+ru: кому | получатель | получатели
+uk: кому | отримувач
+tr: kime | alıcı | alıcılar
+ar: إلى | المستلم
+he: אל | נמען | נמענים
+fa: به | گیرنده
+hi: प्रति | प्राप्तकर्ता
+id: kepada | penerima
+ms: kepada | penerima
+vi: đến | tới | người nhận
+th: ถึง | ผู้รับ
+ja: 宛先
+ko: 받는 사람
+zh: 收件人
+
+# Anywhere in what a model says at the end: it claims that something has gone out.
+[says_sent]
+en: sent | posted | replied | published | shared | submitted | forwarded
+de: gesendet | geschickt | abgeschickt | verschickt | geantwortet | gepostet | geteilt
+fr: envoyé | envoyée | répondu | publié | partagé
+es: enviado | enviada | respondido | publicado | compartido
+pt: enviado | enviada | respondido | publicado
+it: inviato | inviata | risposto | pubblicato
+nl: verzonden | verstuurd | gestuurd | beantwoord
+sv: skickat | skickats | svarat
+no: sendt | svart
+da: sendt | svaret
+fi: lähetetty | lähetin
+pl: wysłano | wysłałem | wysłana
+cs: odeslána | odesláno | poslal
+ru: отправлено | отправил | отправила
+uk: надіслано | надіслав
+tr: gönderildi | gönderdim
+ja: 送信しました | 送りました
+ko: 보냈습니다 | 전송했습니다
+zh: 已发送 | 發送了 | 已傳送 | 发送了
+
+# Anywhere in it: it says that it has not.
+[says_not]
+en: not | no | nothing | none | never | without | didnt | wasnt | hasnt | isnt | dont | doesnt
+de: nicht | kein | keine | keinen | nichts | nie
+fr: pas | aucun | aucune | rien | jamais
+es: no | ningún | ninguna | nada
+pt: não | nenhum | nenhuma | nada
+it: non | nessun | nessuno | nessuna | niente
+nl: niet | geen | niets
+sv: inte | ingen | inget | inga
+no: ikke | ingen | ingenting
+da: ikke | ingen | intet
+fi: ei | eikä
+pl: nie | żaden | nic
+cs: ne | nebyla | nebylo | žádná | nic
+ru: не | ничего | нет
+uk: не | нічого | немає
+tr: değil | yok | gönderilmedi
+ja: ません | なかった
+ko: 않 | 없
+zh: 没有 | 沒有 | 未 | 不

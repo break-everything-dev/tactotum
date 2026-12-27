@@ -318,7 +318,7 @@ impl World {
                 if let Some((index, key)) =
                     field.zip(field.and_then(|index| self.shown.keys.get(index)).cloned())
                 {
-                    if self.trouble.enter_breaks {
+                    if self.trouble.enter_breaks && key == "message" {
                         let text = format!("{}\n", self.shown.screen.nodes[index].text);
                         self.touch(Touch::Write(&key, &text), now);
                     } else {

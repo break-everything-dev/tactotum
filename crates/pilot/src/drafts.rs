@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use tactotum_core::{
     gesture::{Gesture, Key, Target},
-    guard::{field_of, is_same, is_same_field, stands_in},
+    guard::{Field, field_of, is_same, is_same_field, stands_in},
     route::{Looks, Route, RouteDeed, find},
     run::{Outcome, Source},
     screen::{Node, NodeId, Screen, tree::Tree},
@@ -46,7 +46,7 @@ pub struct OnItsWay {
 
 /// Who has written what stands in a field.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Whose {
+pub enum Whose {
     /// This run, and it is all there.
     Ours,
     /// This run, but it is not what was to be written.
@@ -137,7 +137,20 @@ impl Flight<'_> {
         if before.package != screen.package {
             return None;
         }
-        let ours = |screen: &Screen| self.our_draft(screen).map(|(_, text)| text);
+        // Whom it is for may go on standing there, and says nothing about the message.
+        let ours = |screen: &Screen| {
+            let filled = self.guard.filled(screen).into_iter();
+            let mut ours = filled
+                .map(|(id, node)| (self.guard.field(screen, id), id, node))
+                .filter(|(field, id, node)| {
+                    *field != Field::Recipient
+                        && self.whose(node) != Whose::Theirs
+                        && self.guard.goes_to_somebody(screen, *id)
+                })
+                .collect::<Vec<_>>();
+            ours.sort_by_key(|(field, ..)| *field != Field::Message);
+            ours.first().map(|(_, _, node)| node.text.clone())
+        };
         let (was, is) = (ours(before)?, ours(screen)?);
         let copies = |screen: &Screen| {
             screen.nodes.iter().filter(|node| !node.editable && is_same(node.says(), &was)).count()
@@ -324,7 +337,8 @@ impl Flight<'_> {
         self.trace.iter().enumerate().skip(since).filter(is_message).map(|(_, deed)| deed).collect()
     }
 
-    fn whose(&self, node: &Node) -> Whose {
+    /// Who has written what stands in this field.
+    pub fn whose(&self, node: &Node) -> Whose {
         let wrote = |text: &str| {
             self.trace.iter().any(|deed| match &deed.what {
                 RouteDeed::Write { text: ours, .. } => is_same(ours, text),
@@ -514,5 +528,23 @@ mod tests {
         let search = page(&[("Search messages", "Mum"), ("Message", "")], &["Send"]);
         assert_eq!(writes(&search, "Search messages", "Robin").await, Ok(()));
         assert_eq!(sends(Vec::new(), &search).await, Ok(None));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn for_whom_it_was_may_go_on_standing_there() {
+        let empty = page(&[("To", ""), ("Message", "")], &["Send"]);
+        let to = page(&[("To", "Robin"), ("Message", "")], &["Send"]);
+        let full = page(&[("To", "Robin"), ("Message", "See you")], &["Send"]);
+        let (phone, models, guard) = (FakePhone::default(), Models::default(), Guard::default());
+        let mut flight = Flight::new(job(), &phone, &models, &guard, &Alone);
+        flight.trace = vec![wrote(&empty, &to, "To", "Robin"), wrote(&to, &full, "Message", "See you")];
+        let send =
+            |after: &Screen| Deed { sends: true, ..deed(RouteDeed::Tap(Looks::default()), &full, after) };
+        flight.trace.push(send(&to));
+        assert_eq!(flight.still_stands(&to, 2), None, "it has gone");
+        assert_eq!(flight.still_stands(&full, 2), Some(false), "it has not");
+        let tap = Gesture::Tap(Target::Node(NodeId(3)));
+        let what = flight.sending(&full, &tap, "Tap “Send”").await.unwrap().unwrap();
+        assert!(what.starts_with("Send “See you”"), "{what}");
     }
 }

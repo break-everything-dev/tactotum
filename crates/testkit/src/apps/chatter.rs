@@ -15,6 +15,19 @@ pub struct Chatter {
     open: Option<usize>,
     writing: bool,
     attaching: bool,
+    /// A new conversation is begun.
+    new: Option<New>,
+    /// What went to somebody who is in no chat, with whom it was sent to.
+    elsewhere: Vec<(String, String)>,
+}
+
+/// The page on which a conversation is begun: whom it is for, and then the message.
+#[derive(Default)]
+struct New {
+    to: String,
+    /// Whoever is written there has been taken as a recipient, so the message can be written.
+    chosen: bool,
+    draft: String,
 }
 
 struct Chat {
@@ -41,6 +54,8 @@ impl Default for Chatter {
             open: None,
             writing: false,
             attaching: false,
+            new: None,
+            elsewhere: Vec::new(),
         }
     }
 }
@@ -59,9 +74,26 @@ impl App for Chatter {
     }
 
     fn page(&self) -> Page {
+        if let Some(new) = &self.new {
+            let mut page = Page::new(self.package(), "NewChatActivity", self.colour());
+            page.bar("New conversation", true).action("confirm", "Confirm participants");
+            page.field("to", "To", &new.to);
+            if new.chosen {
+                page.field("message", "Write a message", &new.draft);
+                if !new.draft.is_empty() {
+                    page.button("send", "Send");
+                }
+            } else {
+                for chat in &self.chats {
+                    page.row(&format!("for:{}", chat.with), chat.with, "In Chatter");
+                }
+            }
+            page.focus(Some(if new.chosen && self.writing { "message" } else { "to" }));
+            return page;
+        }
         let Some(chat) = self.open.and_then(|index| self.chats.get(index)) else {
             let mut page = Page::new(self.package(), "ChatsActivity", self.colour());
-            page.bar("Chats", false).action("search", "Search");
+            page.bar("Chats", false).action("search", "Search").action("new", "Start new conversation");
             for chat in &self.chats {
                 let last = chat.messages.last().map_or("", |(text, _)| text);
                 page.row(&format!("chat:{}", chat.with), chat.with, last);
@@ -85,7 +117,12 @@ impl App for Chatter {
     }
 
     fn touched(&mut self, touch: Touch<'_>, _around: &mut Around) {
+        if self.new.is_some() {
+            self.begin(touch);
+            return;
+        }
         match touch {
+            Touch::Tap("new") => self.new = Some(New::default()),
             Touch::Tap(key) if key.starts_with("chat:") => {
                 self.open = self.chats.iter().position(|chat| key.ends_with(chat.with));
             }
@@ -111,6 +148,10 @@ impl App for Chatter {
     }
 
     fn back(&mut self) -> bool {
+        if self.new.take().is_some() {
+            self.writing = false;
+            return true;
+        }
         if self.writing {
             self.writing = false;
             return true;
@@ -127,6 +168,40 @@ impl App for Chatter {
         });
         let drafts = self.chats.iter().map(|chat| (chat.with.to_owned(), json!(chat.draft)));
         let drafts = ("drafts".to_owned(), Value::Object(drafts.collect()));
-        Value::Object(chats.chain([drafts]).collect())
+        let elsewhere = ("elsewhere".to_owned(), json!(self.elsewhere));
+        Value::Object(chats.chain([drafts, elsewhere]).collect())
+    }
+}
+
+impl Chatter {
+    /// A touch on the page for a new conversation.
+    fn begin(&mut self, touch: Touch<'_>) {
+        let Some(new) = &mut self.new else { return };
+        match touch {
+            Touch::Tap(key) if key.starts_with("for:") => {
+                (new.to, new.chosen) = (key.trim_start_matches("for:").to_owned(), true);
+            }
+            Touch::Write("to", text) => (new.to, new.chosen) = (text.to_owned(), false),
+            // Whatever stands there is taken for somebody, even if it is a message.
+            Touch::Enter("to") | Touch::Tap("confirm") => new.chosen = !new.to.trim().is_empty(),
+            Touch::Tap("to") => self.writing = false,
+            Touch::Tap("message") => self.writing = true,
+            Touch::Write("message", text) => {
+                text.clone_into(&mut new.draft);
+                self.writing = true;
+            }
+            Touch::Tap("send") => {
+                let (to, text) = (new.to.trim().to_owned(), new.draft.clone());
+                match self.chats.iter_mut().find(|chat| chat.with == to) {
+                    Some(chat) => chat.messages.push((text, true)),
+                    None => self.elsewhere.push((to, text)),
+                }
+                (self.new, self.writing) = (None, false);
+            }
+            Touch::Tap("back") => {
+                self.back();
+            }
+            Touch::Tap(_) | Touch::Hold(_) | Touch::Write(..) | Touch::Enter(_) => {}
+        }
     }
 }

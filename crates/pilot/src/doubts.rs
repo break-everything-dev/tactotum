@@ -55,6 +55,13 @@ impl Flight<'_> {
         screen: &Screen,
         print: u64,
     ) -> bool {
+        if let (Wish::Write { text, .. }, Some(node)) = (wish, node)
+            && let Some(doubt) = self.writes_to_nobody(screen, node, text)
+        {
+            tracing::debug!(reason = "that field is for who gets it", "not done");
+            self.note(&doubt);
+            return true;
+        }
         let Some(last) = self.trace.last().filter(|deed| !deed.was_in_vain() && !deed.aside) else {
             return false;
         };
@@ -120,6 +127,7 @@ impl Flight<'_> {
         let doubts = [
             self.steps.is_empty().then(|| ("nothing was done yet", IDLE.to_owned())),
             self.is_unsent(screen).then(|| ("a text is not sent yet", UNSENT.to_owned())),
+            self.nothing_is_sent().map(|doubt| ("nothing has been sent", doubt)),
             self.is_for_the_till().then(|| ("nothing was paid", NOT_PAID.to_owned())),
             self.unseen(say, screen).map(|words| {
                 let where_to = self.untouched(screen).map_or_else(

@@ -21,6 +21,7 @@ mod obstacles;
 mod opening;
 mod prompt;
 mod reach;
+mod sent;
 mod stop;
 mod trace;
 mod view;
