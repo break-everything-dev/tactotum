@@ -7,10 +7,13 @@ use async_trait::async_trait;
 use jiff::tz::TimeZone;
 use jiff::{SignedDuration, Timestamp};
 use serde_json::json;
-use tactotum_core::gesture::Gesture;
+use tactotum_core::gesture::{Gesture, Target};
+use tactotum_core::guard::Guard;
 use tactotum_core::memory::Notebook;
 use tactotum_core::phone::PhoneId;
+use tactotum_core::ports::Phone as _;
 use tactotum_core::run::{Outcome, Run, RunId};
+use tactotum_core::screen::{Node, Screen};
 use tactotum_core::settings::{ModelChoice, ModelService, ModelSet, Provider, Settings};
 use tactotum_core::task::{Allowed, Memory, Task, TaskId, WhenInUse};
 use tactotum_protocol::{News, Reply, Request, Skip};
@@ -44,16 +47,16 @@ impl Clock for TestClock {
     }
 }
 
-struct House {
-    _home: tempfile::TempDir,
-    desk: Arc<Desk>,
-    phones: Arc<PretendPhones>,
+pub struct House {
+    home: tempfile::TempDir,
+    pub desk: Arc<Desk>,
+    pub phones: Arc<PretendPhones>,
     news: broadcast::Receiver<News>,
 }
 
 impl House {
     /// Sunday, 27 December 2026, 19:00 in Paris.
-    fn new() -> Self {
+    pub fn new() -> Self {
         Self::with(|world| world)
     }
 
@@ -65,19 +68,27 @@ impl House {
         let world = change(World { clock: Arc::new(clock), ..world_with(phones.clone()) });
         let desk = Desk::open(world, Store::open(&Folders::in_one(home.path())).unwrap()).unwrap();
         tokio::spawn(clockwork::run(desk.clone()));
-        Self { _home: home, news: desk.listen(), desk, phones }
+        Self { home, news: desk.listen(), desk, phones }
     }
 
-    async fn ask(&self, request: Request) -> Reply {
+    /// The service ends, and a new one begins with what is on the disk.
+    pub fn restart(&mut self) {
+        let world = self.desk.world.clone();
+        self.desk = Desk::open(world, Store::open(&Folders::in_one(self.home.path())).unwrap()).unwrap();
+        tokio::spawn(clockwork::run(self.desk.clone()));
+        self.news = self.desk.listen();
+    }
+
+    pub async fn ask(&self, request: Request) -> Reply {
         self.desk.ask(request).await.unwrap()
     }
 
-    async fn save(&self, task: Task) -> TaskId {
+    pub async fn save(&self, task: Task) -> TaskId {
         let Reply::Task(card) = self.ask(Request::SaveTask(task)).await else { panic!("no task") };
         card.task.id
     }
 
-    async fn run_now(&self, task: &TaskId) -> RunId {
+    pub async fn run_now(&self, task: &TaskId) -> RunId {
         let Reply::Started(run) = self.ask(Request::RunNow { task: task.clone() }).await else {
             panic!("no run")
         };
@@ -96,11 +107,11 @@ impl House {
         tokio::time::timeout(Duration::from_hours(48), hear).await.expect("nobody has heard of it")
     }
 
-    async fn ended(&mut self) -> Run {
+    pub async fn ended(&mut self) -> Run {
         self.hear(|news| if let News::Ended(run) = news { Some(*run) } else { None }).await
     }
 
-    async fn busy_with(&mut self, words: &str) {
+    pub async fn busy_with(&mut self, words: &str) {
         self.hear(
             |news| if let News::Busy { what, .. } = news { what.contains(words).then_some(()) } else { None },
         )
@@ -134,11 +145,11 @@ fn task(title: &str, when: &str, instructions: &str) -> Task {
     }
 }
 
-fn lights(when: &str) -> Task {
+pub fn lights(when: &str) -> Task {
     task("Lights", when, "Open Lumen and switch on the ceiling lamp in the living room.")
 }
 
-fn done(run: &Run) -> bool {
+pub fn done(run: &Run) -> bool {
     matches!(run.outcome, Some(Outcome::Done(_)))
 }
 
@@ -329,6 +340,32 @@ async fn whoever_wants_no_film_gets_no_pictures_either() {
         let picture = house.desk.ask(Request::StepPicture { run: run.clone(), step: 1 }).await;
         assert_eq!((picture.is_ok(), house.desk.store.films.runs().contains(&run)), (film, film));
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_till_is_not_shown_to_anybody_not_even_as_a_picture() {
+    let house = House::new();
+    let phone = PhoneId("made-up".into());
+    house.ask(Request::Wake { phone: phone.clone() }).await;
+    let look = || house.desk.ask(Request::Look { phone: phone.clone(), picture: Some(600) });
+    let gesture = Gesture::Open { package: "com.example.bazaar".into() };
+    house.ask(Request::Touch { phone: phone.clone(), gesture, seen: None, look: None, allowed: None }).await;
+    assert!(look().await.is_ok(), "a shop may be looked at");
+    // Its owner goes to the till by hand. So the guard is asked about a page that says nothing.
+    let fake = house.phones.in_hand().fake();
+    for label in ["Teapot, blue", "Add to basket", "Basket", "Go to checkout"] {
+        let screen = fake.look().await.unwrap();
+        let button = screen.nodes.iter().find(|node| node.says() == label).unwrap().bounds.centre();
+        let nodes = screen.nodes.iter();
+        let nodes = nodes.map(|node| Node { bounds: node.bounds, parent: node.parent, ..Node::default() });
+        let page = Screen { nodes: nodes.collect(), ..screen.clone() };
+        let tap = Gesture::Tap(Target::Point(button));
+        fake.act(&Guard::default().clear(&page, tap, &Allowed::default()).unwrap()).await.unwrap();
+        tokio::time::sleep(Duration::from_secs(3)).await;
+    }
+    assert!(Guard::default().about_money(&fake.look().await.unwrap()).is_some(), "it has to be a till");
+    let refused = look().await.expect_err("a till was shown");
+    assert!(!refused.what.contains('£'), "{refused}");
 }
 
 #[tokio::test(start_paused = true)]

@@ -80,7 +80,9 @@ impl Desk {
                     advice,
                 ));
             }
-            if !has_code {
+            if let Some(refusal) = self.refusal(&phone.id) {
+                findings.push(failed(Health::Fair, refusal));
+            } else if !has_code {
                 let advice = "That is fine if it stays unlocked at home (Extend Unlock) or has no code. Otherwise: \
                               “tactotum unlock-code set”.";
                 findings.push(wrong(Health::Fair, format!("no code is known to unlock {name}"), advice));

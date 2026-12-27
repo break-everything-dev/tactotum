@@ -6,7 +6,7 @@ use tactotum_core::run::{Outcome, Run, RunId};
 use tactotum_core::text::plain;
 use tactotum_device::{Answer, Notice};
 use tactotum_pilot::Models;
-use tactotum_protocol::{Due, News, Skip};
+use tactotum_protocol::{Due, Failure, News, Skip};
 
 use crate::desk::Desk;
 use crate::runner::Wish;
@@ -78,7 +78,7 @@ pub async fn soon(desk: Arc<Desk>, due: Due) {
     }
 }
 
-fn start_now(desk: &Arc<Desk>, due: &Due) -> Result<(), tactotum_protocol::Failure> {
+fn start_now(desk: &Arc<Desk>, due: &Due) -> Result<(), Failure> {
     let known = desk.task(&due.task)?;
     let zone = desk.world.clock.zone();
     if !desk.state().agenda.started_by_hand(&due.task, &zone) {
@@ -165,6 +165,23 @@ pub async fn please_unlock(desk: &Desk, title: &str) -> Option<Box<dyn OnDesktop
         stays: true,
     };
     desk.world.desktop.notice(notice).await
+}
+
+/// Tells the owner that their phone has not accepted its code. Once, since the code is not sent again.
+pub fn code_was_refused(desk: &Arc<Desk>, why: &Failure) {
+    let text = format!("{} {}", why.what, why.hint.as_deref().unwrap_or_default());
+    let notice = DesktopNotice {
+        title: "Your phone is still locked".to_owned(),
+        text: text.trim_end().to_owned(),
+        buttons: Vec::new(),
+        stays: true,
+    };
+    let desk = desk.clone();
+    tokio::spawn(async move {
+        if let Some(notice) = desk.world.desktop.notice(notice).await {
+            notice.leave();
+        }
+    });
 }
 
 /// Asks the owner whether a run may do something. The answer goes to the desk.

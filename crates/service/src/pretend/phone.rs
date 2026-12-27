@@ -106,8 +106,27 @@ struct Around {
     in_call: bool,
 }
 
+/// What the lock screen says to a code.
+#[derive(Clone, Default)]
+#[cfg_attr(not(test), expect(dead_code, reason = "only in tests does it refuse a code"))]
+pub enum Verdict {
+    #[default]
+    Right,
+    Locked(Locked),
+    /// Nobody hears of it any more.
+    Silence,
+}
+
+#[derive(Default)]
+struct LockScreen {
+    verdict: Verdict,
+    /// So many codes have been sent.
+    codes: u32,
+}
+
 /// The made-up phone.
 pub struct PretendHandset {
+    lock_screen: Mutex<LockScreen>,
     phone: FakePhone,
     around: Mutex<Around>,
     news: broadcast::Sender<News>,
@@ -121,6 +140,7 @@ impl PretendHandset {
     fn new() -> Self {
         let around = Around { awake: false, locked: true, needs_code: false, touched: None, in_call: false };
         Self {
+            lock_screen: Mutex::default(),
             phone: FakePhone::default(),
             around: Mutex::new(around),
             news: broadcast::Sender::new(16),
@@ -165,6 +185,16 @@ impl PretendHandset {
 
     pub fn ring(&self, in_call: bool) {
         self.change(|around| around.in_call = in_call);
+    }
+
+    /// What it says to codes from now on.
+    pub fn says_to_codes(&self, verdict: Verdict) {
+        self.lock_screen.lock().unwrap_or_else(PoisonError::into_inner).verdict = verdict;
+    }
+
+    /// How many codes were sent to it.
+    pub fn codes(&self) -> u32 {
+        self.lock_screen.lock().unwrap_or_else(PoisonError::into_inner).codes
     }
 
     pub fn needs_code(&self) {
@@ -277,8 +307,20 @@ impl Handset for PretendHandset {
     async fn unlock(&self, code: Option<&Code>) -> Result<(), Locked> {
         tokio::time::sleep(Duration::from_millis(500)).await;
         let around = self.around();
-        if around.locked && around.needs_code && code.is_none() {
-            return Err(Locked::NoCode { wanted: None });
+        if around.locked && around.needs_code {
+            if code.is_none() {
+                return Err(Locked::NoCode { wanted: None });
+            }
+            let verdict = {
+                let mut lock = self.lock_screen.lock().unwrap_or_else(PoisonError::into_inner);
+                lock.codes += 1;
+                lock.verdict.clone()
+            };
+            match verdict {
+                Verdict::Right => {}
+                Verdict::Locked(locked) => return Err(locked),
+                Verdict::Silence => std::future::pending().await,
+            }
         }
         self.change(|around| (around.awake, around.locked) = (true, false));
         Ok(())

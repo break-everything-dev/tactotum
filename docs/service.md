@@ -44,7 +44,8 @@ stays closed until you log in, so a phone with a code cannot be unlocked then.
 | Films, pictures and the log | `~/.local/state/tactotum/` |
 | Codes of phones and keys of model services | the keyring of your desktop, never a file |
 
-Only you can read any of it. `TACTOTUM_HOME` puts everything into one folder, for trying things out.
+Only you can read any of it. `TACTOTUM_HOME` puts everything into one folder, for trying things out. A folder that is there
+already keeps its rights, and one in which everybody may write is refused.
 
 Films and pictures are thrown away after three days (`tactotum settings keep_days 7` for a week), unless you
 `tactotum keep` a run. If the disk is nearly full, the oldest films go first.
@@ -52,6 +53,10 @@ Films and pictures are thrown away after three days (`tactotum settings keep_day
 `tactotum uninstall` lists all of this and deletes it if you say so.
 
 ## If something goes wrong
+
+**The phone stays locked after you have changed its PIN.** Tactotum sends a code that was refused no more, so that the phone
+does not lock you out or erase itself. `tactotum doctor` and `tactotum phones` say so. Tell it the new one:
+`tactotum unlock-code set`. Until then, tasks wait for you to unlock the phone.
 
 The log is `~/.local/state/tactotum/tactotum.log`. It never grows beyond a megabyte and never holds codes or keys. For more
 of it:

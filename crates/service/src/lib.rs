@@ -23,6 +23,8 @@ mod start;
 mod store;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod unlocking_tests;
 mod watch;
 mod words;
 mod world;

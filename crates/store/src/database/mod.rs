@@ -1,6 +1,7 @@
 //! What is remembered but not meant to be edited: runs and their steps, journals, earlier versions of notebooks,
 //! routes, and what the clock has to know after a restart.
 
+mod codes;
 mod journal;
 mod marks;
 mod notebooks;
@@ -15,6 +16,7 @@ use rusqlite::Connection;
 
 use crate::{StoreError, files};
 
+pub use codes::Refused;
 pub use journal::NewEntry;
 pub use marks::{Marks, Postponed};
 pub use notebooks::NotebookState;

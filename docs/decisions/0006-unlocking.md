@@ -17,5 +17,11 @@ encryption (the old `adb tcpip`). It does not appear in logs, films or pictures:
 model ever sees it. A wrong code is tried **once**, then the task fails and says so, because phones lock
 themselves or erase their contents after too many attempts. Afterwards the phone is locked again.
 
+"Once" holds for everybody who wants the phone unlocked, and across restarts: that a code is about to be sent is written to
+the disk first, and the mark goes only if the phone took the code or did not get it at all. So a code also counts as
+refused if nobody has heard the answer. It is sent again when it was set anew. If its owner unlocks the phone by hand, it
+gets one more try, but only one for each code: whoever unlocks with a finger does not make the phone forget how many wrong
+codes it has seen.
+
 **Consequences.** Whoever can open the keyring can unlock the phone. The keyring has to be open, so somebody must
 have logged in on the laptop.

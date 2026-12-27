@@ -27,6 +27,8 @@ use mind::PretendModel;
 
 pub use ollama::serve_model;
 pub use phone::PretendPhones;
+#[cfg(test)]
+pub use phone::Verdict;
 
 /// The model of whoever has not chosen one.
 const USUAL: &str = "made-up-vl:8b";
@@ -136,6 +138,8 @@ impl Keyring for PretendKeyring {
     }
 
     async fn get(&self, name: &str) -> Result<Option<Secret>, Failure> {
+        // A real one is asked over the bus.
+        tokio::time::sleep(std::time::Duration::from_millis(30)).await;
         Ok(self.0.lock().unwrap_or_else(PoisonError::into_inner).get(name).cloned())
     }
 

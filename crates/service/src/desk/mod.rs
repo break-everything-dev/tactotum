@@ -13,6 +13,7 @@ mod settings;
 mod showing;
 mod tasks;
 mod tidy;
+mod unlocking;
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -33,8 +34,8 @@ use crate::store::{Store, told};
 use crate::world::World;
 
 pub use memory::notebook_of;
-pub use phones::still_locked;
 pub use showing::Lessons;
+pub use unlocking::StillLocked;
 
 /// News that a client has not taken yet. One that is further behind is told to ask again.
 const NEWS: usize = 1024;
@@ -56,6 +57,7 @@ pub struct Desk {
     pub lessons: Lessons,
     looks: phones::Looks,
     limits: phones::Limits,
+    unlocking: unlocking::Unlocking,
 }
 
 /// How everything stands.
@@ -105,6 +107,7 @@ impl Desk {
             lessons: Lessons::default(),
             looks: phones::Looks::default(),
             limits: phones::Limits::default(),
+            unlocking: unlocking::Unlocking::default(),
         });
         desk.close_unfinished_runs()?;
         desk.read_tasks()?;

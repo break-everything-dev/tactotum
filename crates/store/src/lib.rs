@@ -14,7 +14,7 @@ mod notebooks;
 mod settings;
 mod tasks;
 
-pub use database::{Database, Kept, Marks, NewEntry, NotebookState, Postponed};
+pub use database::{Database, Kept, Marks, NewEntry, NotebookState, Postponed, Refused};
 pub use error::StoreError;
 pub use films::{Films, RunFolder};
 pub use folders::Folders;

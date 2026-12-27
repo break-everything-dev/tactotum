@@ -9,12 +9,12 @@ use tactotum_core::guard::Guard;
 use tactotum_core::phone::{Phone, PhoneId, Presence, Reach};
 use tactotum_core::run::Outcome;
 use tactotum_core::task::{Allowed, WhenInUse};
-use tactotum_device::{Locked, Work};
+use tactotum_device::Work;
 use tactotum_protocol::{Failure, News};
 use tokio::time::Instant;
 
 use super::{Result, Runner, Wish, failed};
-use crate::desk::still_locked;
+use crate::desk::StillLocked;
 use crate::notices;
 use crate::store::{failure, phone_trouble};
 use crate::world::{Camera, Film, Handset, Hold};
@@ -139,24 +139,15 @@ impl Runner {
     pub async fn open(&self, phone: &PhoneId, handset: &dyn Handset) -> Checked<Option<Box<dyn Camera>>> {
         let camera = self.camera(handset);
         self.busy("Unlocking the phone");
-        // A locked keyring is no reason to give up yet: the phone may be open.
-        let (code, keyring) = match self.desk.code(phone).await {
-            Ok(code) => (code, None),
-            Err(failure) => (None, Some(failure)),
-        };
-        let locked = match self.unless_stopped(handset.unlock(code.as_ref())).await? {
-            Ok(()) => return Ok(camera),
-            Err(locked) => locked,
-        };
-        drop(code);
-        let why = keyring
-            .filter(|_| matches!(locked, Locked::NoCode { .. }))
-            .unwrap_or_else(|| still_locked(&locked));
+        // Not to be interrupted: a code that was sent has to be heard of. A stop counts as soon as that is over.
+        let locked = self.desk.unlock(phone, handset).await.err();
+        self.unless_stopped(std::future::ready(())).await?;
+        let Some(StillLocked { why, wants_its_owner, .. }) = locked else { return Ok(camera) };
         let needs_you = || {
             let hint = why.hint.as_deref().unwrap_or_default();
             Outcome::NeedsYou(format!("{} {hint}", why.what).trim_end().to_owned())
         };
-        if !matches!(locked, Locked::NoCode { .. }) {
+        if !wants_its_owner {
             return Err(needs_you());
         }
         // That may take hours.
@@ -174,6 +165,7 @@ impl Runner {
             }
         };
         self.in_time(unlocked, needs_you).await?;
+        self.desk.was_unlocked_by_hand(phone).await;
         Ok(self.camera(handset))
     }
 
