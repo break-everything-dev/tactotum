@@ -5,7 +5,7 @@ use tactotum_protocol::{Finding, Health, Reply, Request};
 use super::{Done, confirm, strange};
 use crate::arguments::Service;
 use crate::client::{Client, Trouble};
-use crate::{show, unit};
+use crate::{program, show, unit};
 
 pub async fn service(command: Service, json: bool) -> Done {
     match command {
@@ -143,7 +143,8 @@ pub async fn doctor(json: bool) -> Done {
 pub async fn uninstall(yes: bool) -> Done {
     let leftovers =
         tactotum_service::leftovers().await.map_err(|error| Trouble::new(error.to_string(), None))?;
-    if leftovers.is_empty() && !unit::file().is_some_and(|file| file.exists()) {
+    let program = program::installed();
+    if leftovers.is_empty() && program.is_none() && !unit::file().is_some_and(|file| file.exists()) {
         show::line("There is nothing to delete.");
         return Ok(());
     }
@@ -157,13 +158,28 @@ pub async fn uninstall(yes: bool) -> Done {
     if let Some(file) = unit::file().filter(|file| file.exists()) {
         show::line(format!("  {}", file.display()));
     }
-    show::line("The program itself stays. Nothing is left on the phone.");
+    if let Some(program) = &program {
+        let (place, size) = (program.place.display(), show::how_large(program.bytes));
+        show::line(format!("  {place}, and its entries in the menu and the manual ({size})"));
+    }
+    show::line("This stays:");
+    if program.is_none() {
+        show::line("  the program itself, which did not come with install.sh");
+    }
+    show::line("  what others use too: adb with its key in ~/.android, and your models");
+    show::line(
+        "  USB or Wi-Fi debugging on the phone. Its developer options switch it off. Nothing else is left there.",
+    );
     if !yes && !confirm("Delete all of it? This cannot be undone.") {
         return Err(Trouble::new("Nothing was deleted.", "Add --yes if nobody is there to be asked."));
     }
+    program::close_windows();
     end().await?;
     unit::uninstall()?;
     leftovers.delete().await.map_err(|error| Trouble::new(error.to_string(), None))?;
+    if let Some(program) = program {
+        program.delete()?;
+    }
     show::line("Deleted.");
     Ok(())
 }

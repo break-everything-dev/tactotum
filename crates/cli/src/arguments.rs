@@ -272,7 +272,7 @@ pub enum Command {
         #[arg(long)]
         may_delete: bool,
     },
-    /// Delete everything that Tactotum has stored. Says first what that is, and asks.
+    /// Delete everything that Tactotum has stored, and the program. Says first what that is, and asks.
     Uninstall {
         /// Do not ask.
         #[arg(long)]

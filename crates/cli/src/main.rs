@@ -4,6 +4,7 @@ mod arguments;
 mod client;
 mod commands;
 mod mcp;
+mod program;
 mod show;
 mod unit;
 

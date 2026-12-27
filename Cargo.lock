@@ -2268,6 +2268,7 @@ dependencies = [
  "clap_mangen",
  "jiff",
  "rpassword",
+ "rustix",
  "serde",
  "serde_json",
  "tactotum-core",
