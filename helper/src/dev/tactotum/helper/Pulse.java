@@ -134,7 +134,7 @@ final class Pulse {
             generation = generationWhenActed;
         }
         Windows.Scene now = windows.now();
-        if (now.isBlank()) {
+        if (windows.isBlank(now)) {
             return true;
         }
         if (before == null || before.equals(now.top)) {

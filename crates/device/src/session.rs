@@ -174,7 +174,8 @@ impl Session {
     }
 
     /// Films the screen, with the phone's sound if wanted and possible. Comes back at once: the film begins with the
-    /// first picture, a moment later.
+    /// first picture, a moment later. Best called right before [`Session::unlock`]: then the camera is ready when the
+    /// phone is, and nothing of the unlocking is seen.
     pub fn film(self: &Arc<Self>, to: &Path, sound: bool) -> Filming {
         Filming::begin(self, to, sound)
     }

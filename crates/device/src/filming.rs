@@ -113,9 +113,17 @@ async fn film(
             .ok_or(Trouble::NotConnected)?;
         Ok::<_, Trouble>((viewer, first))
     };
+    tokio::pin!(first);
+    let mut is_over = false;
     let (mut viewer, first) = tokio::select! {
-        first = first => first?,
-        _ = &mut stop => return Err(Trouble::Other("it was over before the phone showed its screen".into())),
+        first = &mut first => first?,
+        // It was over quickly, or the phone is slow. A film of the end is better than none.
+        _ = &mut stop => {
+            is_over = true;
+            timeout(LAST_PICTURE, first)
+                .await
+                .map_err(|_| Trouble::Other("it was over before the phone showed its screen".into()))??
+        }
     };
     let (begun, zero) = (*begun.get_or_init(Instant::now), first.micros);
     let (pieces, received) = mpsc::channel(256);
@@ -124,16 +132,19 @@ async fn film(
         tokio::spawn(hear(session.device().clone(), pieces.clone()));
     }
     let writer = tokio::task::spawn_blocking(move || write(&path, zero, begun, received));
-    collect(&mut viewer, &pieces, stop).await;
+    if !is_over {
+        pass_on(&mut viewer, &pieces, stop).await;
+    }
+    end_well(&mut viewer, &pieces).await;
     let _ = pieces.send(Piece::End).await; // Otherwise the writer has given up already, and says why.
     writer.await.map_err(|error| Trouble::Other(format!("the film was lost: {error}")))?
 }
 
-/// Hands frames to the writer until somebody says stop, and then the last ones.
-async fn collect(viewer: &mut Viewer, pieces: &mpsc::Sender<Piece>, mut stop: oneshot::Receiver<()>) {
+/// Hands frames to the writer until somebody says stop.
+async fn pass_on(viewer: &mut Viewer, pieces: &mpsc::Sender<Piece>, mut stop: oneshot::Receiver<()>) {
     loop {
         tokio::select! {
-            _ = &mut stop => break,
+            _ = &mut stop => return,
             frame = viewer.next() => {
                 let Some(frame) = frame else { return };
                 if pieces.send(Piece::Frame(frame)).await.is_err() {
@@ -142,6 +153,10 @@ async fn collect(viewer: &mut Viewer, pieces: &mpsc::Sender<Piece>, mut stop: on
             }
         }
     }
+}
+
+/// Hands the last frames to the writer.
+async fn end_well(viewer: &mut Viewer, pieces: &mpsc::Sender<Piece>) {
     // The last picture is the one that people want to see: what came of it. A slow phone still has it.
     let present = viewer.want_present();
     let last = async {

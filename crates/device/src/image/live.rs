@@ -247,12 +247,14 @@ impl Pump {
 
     /// Passes on video until it ends, and tells why it did.
     async fn video(&mut self) -> String {
+        let begun = Instant::now();
         let want = Want::Pictures { longest: self.longest };
         let mut scrcpy = match Scrcpy::start(&self.device, want).await {
             Ok(scrcpy) => scrcpy,
             Err(error) => return error.to_string(),
         };
         let Some(orders) = scrcpy.orders() else { return "it takes no orders".into() };
+        tracing::info!(after = ?begun.elapsed(), "the phone is about to show its screen");
         let shared = Arc::clone(&self.shared);
         let mut frames = Frames::default();
         let pictures = async {
@@ -273,6 +275,7 @@ impl Pump {
                         if let Some(frame) = frames.build(packet) {
                             self.shared.show(frame);
                             if let Some(ready) = self.ready.take() {
+                                tracing::info!(after = ?begun.elapsed(), "the first picture has come");
                                 let _ = ready.send(());
                             }
                         }

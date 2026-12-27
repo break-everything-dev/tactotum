@@ -97,6 +97,22 @@ async fn main() -> Result<(), Box<dyn Error>> {
     row("look, scroll, wait for quiet (0.1 s), look again", &scroll.await?);
     let question = times(30, || async { Ok(session.presence().await.map(drop)?) }).await?;
     row("ask whether the phone is awake and in use", &question);
+    let mut films = Vec::new();
+    for _ in 0..3 {
+        // An app starts meanwhile, as it does at the beginning of a task.
+        let path = std::env::temp_dir().join("tactotum-measure.mp4");
+        let begun = Instant::now();
+        let film = session.film(&path, false);
+        adb.shell("am force-stop com.android.settings; am start -a android.settings.SETTINGS").await?;
+        while film.position().is_zero() && begun.elapsed() < Duration::from_secs(20) {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+        films.push(begun.elapsed());
+        film.finish().await?;
+        std::fs::remove_file(&path)?;
+    }
+    films.sort();
+    row("the first picture of a film, while an app starts", &Times { middle: films[1], most: films[2] });
     println!("\nStarting the helper from nothing took {:.0} ms.", opened.as_secs_f64() * 1000.0);
 
     drop((session, phones));

@@ -117,12 +117,12 @@ final class Automation {
             return ui::clearCache;
         }
         Class<?> client = Hidden.type("android.view.accessibility.AccessibilityInteractionClient");
-        if (Hidden.has(client, "clearCache", int.class)) {
+        Method instance = Hidden.method(client, "getInstance");
+        if (Hidden.has(client, "clearCache", int.class)) { // Android 13
             Method clear = Hidden.method(client, "clearCache", int.class);
             Method id = Hidden.method(UiAutomation.class, "getConnectionId");
-            return () -> Hidden.call(clear, null, Hidden.call(id, ui));
+            return () -> Hidden.call(clear, Hidden.call(instance, null), Hidden.call(id, ui));
         }
-        Method instance = Hidden.method(client, "getInstance");
         Method clear = Hidden.method(client, "clearCache");
         return () -> Hidden.call(clear, Hidden.call(instance, null));
     }

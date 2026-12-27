@@ -65,9 +65,18 @@ final class Eyes {
         final List<Thing> things;
         /** The app forbids pictures of itself. */
         final boolean secret;
+        /** Nothing can be seen in front yet. */
+        final boolean blank;
 
-        Look(long number, long at, Windows.Scene scene, List<Thing> things, boolean secret) {
+        Look(
+                long number,
+                long at,
+                Windows.Scene scene,
+                List<Thing> things,
+                boolean secret,
+                boolean blank) {
             this.secret = secret;
+            this.blank = blank;
             this.number = number;
             this.at = at;
             this.scene = scene;
@@ -144,7 +153,13 @@ final class Eyes {
             }
             Windows.Scene after = windows.now();
             if (after.generation == scene.generation || attempt == 2) {
-                Look look = new Look(++number, at, after, things, isTrue(secret));
+                Look look = new Look(
+                                ++number,
+                                at,
+                                after,
+                                things,
+                                isTrue(secret),
+                                things.isEmpty() && windows.isBlank(after));
                 synchronized (looks) {
                     looks.put(look.number, look);
                 }

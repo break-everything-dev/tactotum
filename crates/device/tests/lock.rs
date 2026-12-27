@@ -69,7 +69,16 @@ async fn a_pin_is_tried_once_and_the_right_one_opens() {
     let other = Err(Locked::OtherKind { wanted: CodeKind::Pin, known: CodeKind::Pattern });
     assert_eq!(phone.session.unlock(Some(&Code::pattern("1478").unwrap())).await, other);
     assert_eq!(phone.session.unlock(Some(&Code::pin("9876").unwrap())).await, Err(Locked::WrongCode));
+    // The camera is started first and sees nothing of the unlocking.
+    let path = std::env::temp_dir().join("tactotum-film-after-unlocking.mp4");
+    let film = phone.session.film(&path, false);
+    let begun = Instant::now();
     unlock(&phone, &Code::pin("1234").unwrap()).await;
+    let (unlocked, filmed) = (begun.elapsed(), film.position());
+    println!("after {unlocked:?}, the film is {filmed:?} long");
+    assert!(filmed < unlocked / 2);
+    film.finish().await.unwrap();
+    std::fs::remove_file(&path).unwrap();
     // It is open already.
     unlock(&phone, &Code::pin("1234").unwrap()).await;
 }

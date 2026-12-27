@@ -113,12 +113,6 @@ final class Windows {
             return first;
         }
 
-        /** An app has been put in front, but its window does not hold anything yet. */
-        boolean isBlank() {
-            Window front = front();
-            return front == null || front.owner.isEmpty();
-        }
-
         /** The app in front. */
         String app() {
             Window front = front();
@@ -208,6 +202,19 @@ final class Windows {
         aside.removeAll(main);
         bystanders = aside;
         return new Scene(generation, windows, automation.topActivity(), screen, rotation);
+    }
+
+    /**
+     * There is nothing to be seen in front: a window has come but holds nothing yet, or the one before it is on its way
+     * out. An app that paints itself has a window with something visible in it, even if that says nothing.
+     */
+    boolean isBlank(Scene scene) {
+        Window front = scene.front();
+        if (front == null || front.owner.isEmpty()) {
+            return true;
+        }
+        AccessibilityNodeInfo root = automation.root(front.info);
+        return root == null || !root.isVisibleToUser();
     }
 
     /** What moves in this app concerns nobody at the moment: it only has a bar or the keyboard on the screen. */

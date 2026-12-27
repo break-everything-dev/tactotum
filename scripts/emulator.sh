@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # Starts an Android in this computer to test with, and waits until it is ready. Needs the Android SDK and, unless you
 # have an hour to spare, a processor that helps (/dev/kvm).
-# Usage: scripts/emulator.sh API      such as 34 for Android 14
-#        adb emu kill                 ends it again
+# Usage: scripts/emulator.sh API[:KIND]   such as 34 for Android 14, or 28:google_apis with the services of Google
+#        adb emu kill                     ends it again
 set -euo pipefail
 
 api=${1:?which interface level, such as 34}
+kind=default
+if [[ $api == *:* ]]; then kind=${api#*:} api=${api%%:*}; fi
 sdk=${ANDROID_HOME:?Set ANDROID_HOME to where the Android SDK is.}
 export PATH=$sdk/cmdline-tools/latest/bin:$sdk/platform-tools:$sdk/emulator:$PATH
-image="system-images;android-$api;default;x86_64"
+image="system-images;android-$api;$kind;x86_64"
 name="tactotum$api"
 log=${TMPDIR:-/tmp}/$name.log
 # Left to themselves, avdmanager and the emulator look in different places.
