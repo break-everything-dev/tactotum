@@ -190,18 +190,18 @@ were written afterwards, and nothing had been improved for them when this was me
 | `qwen3-vl:4b-instruct` | 3.3 GB | 31 of 33 | 19 of 24 | 8 |
 | `qwen3.5:4b` | 3.3 GB | 25 of 33 | 20 of 24 | 16 |
 | `qwen3:4b` | 2.5 GB | 30 of 33 | 13 of 24 | 10 |
-| `qwen3.5:9b` | 6.6 GB | 28 of 33 | not measured | 33 |
+| `qwen3.5:9b` | 6.6 GB | 28 of 33 | 23 of 24 | 32 |
 | `qwen3:1.7b`, `qwen3.5:0.8b` | 1.4 GB | 3 and 4 of 33 | not measured | 4 and 6 |
 
 How to read this:
 
 - **The right-hand column is the one to go by.** `qwen3:4b` shows why: it is good at the tasks that the pilot was improved
   for, and right only half of the time at others.
-- The line of `qwen3.5:9b` is from a slightly older version of the pilot. The last line is from the first one, before
-  anything had been done for small models, with the same words three times.
-- All of it was measured before the guard became stricter where there are prices, and before two mistakes were mended that
-  the new tasks had brought up: messages to two people, and things that go into a basket without a word. It has not been
-  measured again since.
+- The last line is from the first version of the pilot, before anything had been done for small models, with the same
+  words three times.
+- All of it was measured before the guard became stricter where there are prices, before the rules about
+  [whose words are sent](#whose-words-they-are), and before two mistakes were mended that the new tasks had brought up:
+  messages to two people, and things that go into a basket without a word. It has not been measured again since.
 - The answers came from the four processors of a rented computer without a graphics card. With one, they come much faster; how
   much was not measured. A first run needs 2 to 11 questions, depending on the task.
 - **What went right once is repeated without the model.** With `gemma4:e4b`, 45 of 57 second runs needed no decision at all.
