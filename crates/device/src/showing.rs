@@ -25,12 +25,12 @@ impl Showing {
     }
 
     /// Waits for the next thing that the person does. `None` if the phone is lost.
-    pub async fn next(&mut self) -> Option<&Moment> {
+    pub async fn next(&mut self) -> Option<Moment> {
         loop {
             match self.news.recv().await {
                 Ok(Some(wire::News::Moment(moment))) => {
-                    self.moments.push(*moment);
-                    return self.moments.last();
+                    self.moments.push((*moment).clone());
+                    return Some(*moment);
                 }
                 Ok(None) | Err(RecvError::Closed) => return None,
                 Ok(Some(_)) | Err(RecvError::Lagged(_)) => {}

@@ -65,17 +65,18 @@ impl Posted {
         Self { session, answers }
     }
 
-    /// Waits until somebody has tapped a button. `None` if the connection is lost, and the notice with it.
-    pub async fn answer(&mut self) -> Option<Answer> {
+    /// Waits until somebody has tapped a button. Never returns if there are none, or if the connection is lost and the
+    /// notice with it.
+    pub async fn answer(&mut self) -> Answer {
         loop {
             match self.answers.recv().await {
                 Ok(Some(wire::News::Answer(word))) => {
                     if let Some(answer) = Answer::from_word(&word) {
-                        return Some(answer);
+                        return answer;
                     }
                 }
-                Ok(None) | Err(broadcast::error::RecvError::Closed) => return None,
-                Ok(Some(_)) | Err(broadcast::error::RecvError::Lagged(_)) => {}
+                Err(broadcast::error::RecvError::Closed) => std::future::pending().await,
+                Ok(_) | Err(broadcast::error::RecvError::Lagged(_)) => {}
             }
         }
     }

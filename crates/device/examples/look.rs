@@ -17,8 +17,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     let id =
         std::env::args().nth(1).map(PhoneId).or_else(|| phones.list().first().map(|phone| phone.id.clone()));
-    let session = phones.session(&id.ok_or("no phone")?)?;
-    println!("limits: {:?}", session.limits().await?);
+    let session = phones.session(&id.ok_or("no phone")?).await?;
+    println!("limits: {:?}", session.limits());
     println!("connected after {:?}", begun.elapsed());
     let mut screen = Screen::default();
     for _ in 0..5 {

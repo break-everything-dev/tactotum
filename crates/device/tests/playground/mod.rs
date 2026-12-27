@@ -36,7 +36,7 @@ impl Playground {
             .find(|phone| wanted.as_ref().is_none_or(|wanted| *wanted == phone.id.0));
         let id = ready.expect("no phone to test with").id;
         let adb = Server::open().await.unwrap().device(&id.0);
-        let session = phones.session(&id).unwrap();
+        let session = phones.session(&id).await.unwrap();
         let playground = Self { _phones: phones, session, adb };
         if !screen.is_empty() {
             playground.open(screen).await;

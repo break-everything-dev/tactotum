@@ -4,7 +4,7 @@ mod port;
 
 use std::{
     path::Path,
-    sync::{Arc, Mutex, PoisonError},
+    sync::{Arc, Mutex, PoisonError, Weak},
     time::Duration,
 };
 
@@ -44,6 +44,7 @@ pub enum News {
 /// The connection to one phone, for everything that is done with it.
 #[derive(Debug)]
 pub struct Session {
+    itself: Weak<Self>,
     phone: Phone,
     device: Device,
     helper: AsyncMutex<Option<Arc<Helper>>>,
@@ -56,13 +57,22 @@ pub struct Session {
     work: Mutex<Option<Work>>,
     used: Mutex<Instant>,
     studio: Arc<Studio>,
+    skills: Mutex<Skills>,
+}
+
+/// What we can do with this phone, as far as we know.
+#[derive(Debug, Clone, Copy)]
+struct Skills {
+    can_touch: bool,
+    feels_fingers: bool,
 }
 
 impl Session {
     /// A session with a phone. Nothing is asked of the phone before it is needed.
     pub(crate) fn new(phone: Phone, device: Device) -> Arc<Self> {
         let raw = broadcast::channel(256).0;
-        let session = Arc::new(Self {
+        let session = Arc::new_cyclic(|itself| Self {
+            itself: Weak::clone(itself),
             phone,
             studio: Studio::new(device.clone()),
             device,
@@ -72,6 +82,7 @@ impl Session {
             fingers: watch::channel(0).0,
             work: Mutex::default(),
             used: Mutex::new(Instant::now()),
+            skills: Mutex::new(Skills { can_touch: true, feels_fingers: true }),
         });
         tokio::spawn(pass_on(session.raw.subscribe(), session.news.clone(), session.fingers.clone()));
         tokio::spawn(send_home(Arc::downgrade(&session)));
@@ -88,11 +99,10 @@ impl Session {
     }
 
     /// What cannot be done with this phone, in words for people.
-    pub async fn limits(&self) -> Result<Vec<String>, Trouble> {
-        let helper = self.helper().await?;
-        let feels_fingers: bool = helper.ask("feels_fingers", json!({})).await?;
+    pub fn limits(&self) -> Vec<String> {
+        let skills = *lock(&self.skills);
         let mut limits = Vec::new();
-        if !helper.skills.can_touch {
+        if !skills.can_touch {
             limits.push(
                 "This phone does not let us touch its screen, so some things cannot be done. In its developer \
                  options, turn on “USB debugging (Security settings)”, then restart it."
@@ -102,13 +112,13 @@ impl Session {
         if self.phone.api < crate::filming::SOUND_SINCE {
             limits.push("Films of this phone have no sound. That needs Android 13 or newer.".to_owned());
         }
-        if !feels_fingers {
+        if !skills.feels_fingers {
             limits.push(
                 "This phone does not tell us when you touch it, so a task does not stop by itself."
                     .to_owned(),
             );
         }
-        Ok(limits)
+        limits
     }
 
     /// What happens on the phone from now on.
@@ -203,6 +213,16 @@ impl Session {
             helper.ask::<()>("begin", work.for_helper()).await?;
         }
         *place = Some(Arc::clone(&helper));
+        drop(place);
+        lock(&self.skills).can_touch = helper.skills.can_touch;
+        // The helper has to look for the glass first, and nobody has to wait for that.
+        let (session, asked) = (Weak::clone(&self.itself), Arc::clone(&helper));
+        tokio::spawn(async move {
+            let answer = asked.ask("feels_fingers", json!({})).await;
+            if let (Some(session), Ok(feels_fingers)) = (session.upgrade(), answer) {
+                lock(&session.skills).feels_fingers = feels_fingers;
+            }
+        });
         Ok(helper)
     }
 
@@ -248,7 +268,7 @@ async fn pass_on(
 }
 
 /// Lets the helper go when nobody has needed it for a while. Whoever holds on to it still does.
-async fn send_home(session: std::sync::Weak<Session>) {
+async fn send_home(session: Weak<Session>) {
     loop {
         tokio::time::sleep(IDLE / 3).await;
         let Some(session) = session.upgrade() else { return };

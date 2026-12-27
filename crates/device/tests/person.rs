@@ -75,7 +75,7 @@ async fn a_notice_shows_buttons_and_tells_which_was_tapped() {
     assert!(shade.nodes.iter().any(|node| node.text == notice.title));
     let later = shade.nodes.iter().find(|node| is_later(&node.text)).unwrap();
     phone.tap(&shade, &later.text.clone()).await.unwrap();
-    assert_eq!(timeout(LONG, posted.answer()).await, Ok(Some(Answer::Later)));
+    assert_eq!(timeout(LONG, posted.answer()).await, Ok(Answer::Later));
     drop(posted);
     phone.until("an empty shade", |screen| screen.nodes.iter().all(|node| node.text != notice.title)).await;
     let screen = phone.look().await;
@@ -83,7 +83,7 @@ async fn a_notice_shows_buttons_and_tells_which_was_tapped() {
 }
 
 async fn next(showing: &mut tactotum_device::Showing) -> Moment {
-    let moment = timeout(LONG, showing.next()).await.expect("nothing was noticed").unwrap().clone();
+    let moment = timeout(LONG, showing.next()).await.expect("nothing was noticed").unwrap();
     println!("{} ms: {:?}", moment.at_millis, moment.deed);
     moment
 }

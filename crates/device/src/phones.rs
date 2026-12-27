@@ -122,9 +122,15 @@ impl Phones {
         Ok(self.server.disconnect(&phone.0).await?)
     }
 
-    /// The session with a phone. Everybody who asks for the same phone gets the same one. It mends itself after a
-    /// hiccup of the connection.
-    pub fn session(&self, id: &PhoneId) -> Result<Arc<Session>, Trouble> {
+    /// The session with a phone, ready to be used. Everybody who asks for the same phone gets the same one. It mends
+    /// itself after a hiccup of the connection.
+    pub async fn session(&self, id: &PhoneId) -> Result<Arc<Session>, Trouble> {
+        let session = self.session_with(id)?;
+        session.helper().await?;
+        Ok(session)
+    }
+
+    fn session_with(&self, id: &PhoneId) -> Result<Arc<Session>, Trouble> {
         let phone = self.list().into_iter().find(|phone| phone.id == *id).ok_or(Trouble::NotConnected)?;
         match phone.reach {
             Reach::Ready if phone.api == 0 => return Err(Error::Offline.into()),
