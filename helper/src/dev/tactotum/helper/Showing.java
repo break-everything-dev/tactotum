@@ -109,8 +109,9 @@ final class Showing {
                         new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
                         PackageManager.MATCH_DEFAULT_ONLY);
         home = launcher == null ? "" : launcher.activityInfo.packageName;
+        // Whoever is told that we are watching may touch the phone at once, so the first look comes before.
+        latest = eyes.look();
         begun = SystemClock.uptimeMillis();
-        latest = null;
         pending = null;
         writing = null;
         down = null;
