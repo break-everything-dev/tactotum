@@ -13,6 +13,8 @@ pub struct Trouble {
     pub taken_over_at: Option<u32>,
     /// Every new page takes so many milliseconds to load.
     pub slow_millis: u64,
+    /// When an app is opened, its window is there so many milliseconds before anything is in it. Nothing moves meanwhile.
+    pub blank_millis: u64,
     /// In a hundred breaks of the game, so many are filled with an advertisement.
     pub adverts: u32,
     /// The lock screen is in front.

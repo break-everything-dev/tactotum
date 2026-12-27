@@ -57,6 +57,11 @@ pub fn is_loading(screen: &Screen) -> bool {
     turning && words <= 4
 }
 
+/// The list says nothing at all. Either the app paints everything itself, or its window is there before what is in it.
+pub fn is_blank(screen: &Screen) -> bool {
+    !screen.nodes.iter().any(|node| node.touchable() || !node.says().is_empty())
+}
+
 /// The phone is locked, so nothing can be done.
 pub fn is_locked(screen: &Screen) -> bool {
     screen.package == "com.android.systemui" && screen.activity.contains("Keyguard")

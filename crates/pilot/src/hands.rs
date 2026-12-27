@@ -16,7 +16,7 @@ use tokio::time::Instant;
 
 use crate::{
     flight::{Flight, Going, capital, lost},
-    obstacles::{is_loading, is_locked, needs_a_person, way_past},
+    obstacles::{is_blank, is_loading, is_locked, needs_a_person, way_past},
     trace::Deed,
 };
 
@@ -30,6 +30,9 @@ const NO_EFFECT: Duration = Duration::from_millis(1_200);
 const RESTLESS: Duration = Duration::from_millis(2_500);
 /// The longest that we wait for something that says it is loading.
 const LOADING: Duration = Duration::from_secs(12);
+/// The longest that we wait for a window to be filled. An app that paints everything itself looks the same, so this is
+/// done once for each app and never again.
+const BLANK: Duration = Duration::from_secs(3);
 
 /// Something to be done.
 #[derive(Debug, Clone)]
@@ -225,6 +228,12 @@ impl Flight<'_> {
             let waited = since.elapsed();
             if (is_loading(&screen) || self.is_opening(&screen)) && waited < LOADING {
                 continue;
+            }
+            if is_blank(&screen) && !self.blank.contains(&screen.package) {
+                if waited < BLANK {
+                    continue;
+                }
+                self.blank.insert(screen.package.clone());
             }
             // Before the first change we may still be looking at what was there before.
             let followed = before != Some(print) || waited >= NO_EFFECT;

@@ -37,6 +37,8 @@ pub struct World {
     gestures: u32,
     scrolled: i32,
     loads_until: Option<Instant>,
+    /// The window is there, and nothing is in it yet.
+    is_blank: bool,
     /// What can be seen, which lags behind the state of the apps.
     shown: Drawn,
     /// What the pilot saw last. Its numbers refer to that.
@@ -64,6 +66,7 @@ impl World {
             gestures: 0,
             scrolled: 0,
             loads_until: None,
+            is_blank: false,
             shown: Drawn::default(),
             seen: Drawn::default(),
             draws_at: None,
@@ -79,6 +82,7 @@ impl World {
     pub fn catch_up(&mut self, now: Instant) {
         if self.loads_until.is_some_and(|until| until <= now) {
             self.loads_until = None;
+            self.is_blank = false;
             self.draws_at = Some(self.draws_at.map_or(now, |at| at.min(now)));
         }
         let late = self.popup.as_ref().is_some_and(|(popup, since)| {
@@ -109,7 +113,7 @@ impl World {
     /// For how long nothing has moved, and when it is worth looking again.
     pub fn stillness(&self, now: Instant) -> (Duration, Option<Instant>) {
         let restless = self.popup.is_none()
-            && (self.loads_until.is_some()
+            && (self.loads_until.is_some() && !self.is_blank
                 || self.front.is_some_and(|index| self.apps[index].restless()) && self.draws_at.is_none());
         let last = if restless { now } else { self.changed.max(self.moves_until.min(now)) };
         (now.saturating_duration_since(last), self.next())
@@ -147,6 +151,9 @@ impl World {
             page.dark().icons(icons.collect());
             return page;
         };
+        if self.is_blank {
+            return Page::new(app.package(), "MainActivity", app.colour());
+        }
         if self.loads_until.is_some() {
             let mut page = Page::new(app.package(), "LoadingActivity", app.colour());
             page.progress();
@@ -354,6 +361,10 @@ impl World {
         let mut around = Around::default();
         self.apps[index].opened(&mut around);
         self.settle_around(around, true, now);
+        if self.trouble.blank_millis > 0 {
+            self.is_blank = true;
+            self.loads_until = Some(now + self.pace.lag + Duration::from_millis(self.trouble.blank_millis));
+        }
     }
 
     fn close_popup(&mut self) {

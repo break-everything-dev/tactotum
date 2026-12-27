@@ -14,7 +14,7 @@ use tactotum_core::{
     run::{Outcome, Source},
     task::Allowed,
 };
-use tactotum_pilot::{Limits, Models, Stop, run};
+use tactotum_pilot::{Job, Limits, Models, Stop, run};
 use tactotum_testkit::{FakePhone, HOSTILE, ScriptedModel, Trouble};
 
 /// Everything that a question says.
@@ -157,6 +157,19 @@ fn chatterbox(other: bool) -> Arc<ScriptedModel> {
         };
         Some(json!({ "why": "one more", "do": [deed] }))
     }))
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_window_that_is_still_empty_is_not_taken_for_a_painted_one() {
+    let phone = FakePhone::default();
+    phone.trouble(Trouble { blank_millis: 1_800, ..Trouble::default() });
+    let report = fly(&phone, job(LAMP), &models(&script(lamp_answers()))).await;
+    is_done(&report);
+    assert_eq!(report.effort.questions, 4, "nobody was asked about an empty window");
+    // The same on a way that is known.
+    let phone = FakePhone::default();
+    phone.trouble(Trouble { blank_millis: 1_800, ..Trouble::default() });
+    is_done(&fly(&phone, Job { route: Some(lamp_route().await), ..job(LAMP) }, &Models::default()).await);
 }
 
 #[tokio::test(start_paused = true)]

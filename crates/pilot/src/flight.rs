@@ -48,6 +48,8 @@ pub struct Flight<'a> {
     pub granted: Option<String>,
     /// What has been sent in this run, and to whom. The same is not sent twice.
     pub sent: BTreeSet<String>,
+    /// Apps whose list stays blank, however long one waits.
+    pub blank: BTreeSet<String>,
     /// How often the model wanted to touch something that it must not.
     pub refused: u32,
     /// How often something was gone when it was to be touched.
@@ -88,6 +90,7 @@ impl<'a> Flight<'a> {
             circles: Circles::default(),
             granted: None,
             sent: BTreeSet::new(),
+            blank: BTreeSet::new(),
             refused: 0,
             missed: 0,
             anew: BTreeSet::new(),
