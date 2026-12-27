@@ -295,6 +295,30 @@ async fn it_asks_before_it_sends_something_and_takes_silence_for_a_no() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_question_waits_for_a_quarter_of_an_hour_or_longer_and_that_does_not_count() {
+    let mut house = House::new();
+    for (minutes, answered_after, waits) in
+        [(1, Some(14), 14), (40, Some(35), 35), (1, None, 15), (40, None, 40)]
+    {
+        let greeting = task("Greeting", "", "Open Chatter and send Robin a good morning.");
+        let id = house.save(Task { minutes, ..greeting }).await;
+        let run = house.run_now(&id).await;
+        house.hear(|news| if let News::Asks(_) = news { Some(()) } else { None }).await;
+        if let Some(after) = answered_after {
+            tokio::time::sleep(Duration::from_mins(after)).await;
+            house.ask(Request::Answer { run, yes: true }).await;
+        }
+        let run = house.ended().await;
+        let took = run.ended.unwrap().duration_since(run.started).as_mins();
+        assert_eq!(took, waits, "{run:?}");
+        match answered_after {
+            Some(_) => assert!(done(&run), "{run:?}"),
+            None => assert!(matches!(run.outcome, Some(Outcome::NeedsYou(_))), "{run:?}"),
+        }
+    }
+}
+
+#[tokio::test(start_paused = true)]
 async fn a_bank_that_was_left_open_does_not_stop_a_task_that_has_nothing_to_do_with_it() {
     let mut house = House::new();
     let (phone, bank) = (PhoneId("made-up".into()), "com.example.examplebank");

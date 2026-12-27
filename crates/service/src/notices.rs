@@ -189,7 +189,7 @@ pub async fn question(desk: &Desk, run: &RunId, title: &str, what: &str) {
     let notice = DesktopNotice {
         title: format!("“{}” asks: may it?", plain(title, 60)),
         text: what.to_owned(),
-        buttons: vec![(Choice::Allow, "Allow"), (Choice::Refuse, "Do not")],
+        buttons: vec![(Choice::Allow, "Yes"), (Choice::Refuse, "No")],
         stays: true,
     };
     let Some(mut notice) = desk.world.desktop.notice(notice).await else { return };

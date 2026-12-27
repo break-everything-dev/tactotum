@@ -1,7 +1,7 @@
 //! Keeps the pilot company during a run: writes down what it does, takes pictures, and carries its questions to the
 //! owner.
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -19,8 +19,9 @@ use crate::desk::{Desk, notebook_of};
 use crate::notices;
 use crate::world::Handset;
 
-/// How long the owner has to answer. The phone waits meanwhile, and its screen stays on.
-const PATIENCE: Duration = Duration::from_mins(3);
+/// The owner has at least this long to answer, and longer if the task may take longer. The phone waits meanwhile, and its
+/// screen stays on.
+const PATIENCE: Duration = Duration::from_mins(15);
 /// Nobody waits longer than this for a picture of how it has ended.
 const LAST_PICTURE: Duration = Duration::from_secs(2);
 /// The longer side of the pictures of single steps.
@@ -28,12 +29,57 @@ const PICTURE: u32 = 960;
 /// So many entries of the journal are found at once.
 const FOUND: u32 = 5;
 
+/// How long a run has waited for its owner. That does not count towards the time that it may take.
+#[derive(Default)]
+pub struct Waiting(Mutex<Waited>);
+
+#[derive(Default)]
+struct Waited {
+    before: Duration,
+    since: Option<Instant>,
+}
+
+impl Waiting {
+    /// Returns when a run that has begun then has worked for longer than it may.
+    pub async fn out_of_time(&self, began: Instant, limit: Duration) {
+        loop {
+            let (left, waits) = {
+                let waited = self.waited();
+                let now = waited.since.map_or(Duration::ZERO, |since| since.elapsed());
+                ((limit + waited.before + now).saturating_sub(began.elapsed()), waited.since.is_some())
+            };
+            if left.is_zero() && !waits {
+                return;
+            }
+            // While it waits, the end moves away.
+            tokio::time::sleep(left.max(Duration::from_secs(1))).await;
+        }
+    }
+
+    fn begin(&self) {
+        self.waited().since = Some(Instant::now());
+    }
+
+    fn end(&self) {
+        let mut waited = self.waited();
+        let now = waited.since.take().map_or(Duration::ZERO, |since| since.elapsed());
+        waited.before += now;
+    }
+
+    fn waited(&self) -> MutexGuard<'_, Waited> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+}
+
 /// The company of one run.
 pub struct Companion {
     desk: Arc<Desk>,
     run: RunId,
     title: String,
     notebook: Option<String>,
+    /// How long the owner has to answer.
+    patience: Duration,
+    waiting: Arc<Waiting>,
     handset: Arc<dyn Handset>,
     /// When the pilot took over.
     began: Instant,
@@ -55,12 +101,18 @@ impl Companion {
             run: runner.id.clone(),
             title: if task.title.is_empty() { "What you wanted".to_owned() } else { task.title.clone() },
             notebook: notebook_of(task),
+            patience: PATIENCE.max(Duration::from_mins(u64::from(task.minutes))),
+            waiting: Arc::default(),
             handset,
             began,
             step_began: Mutex::default(),
             folder,
             picture: Arc::default(),
         }
+    }
+
+    pub fn waiting(&self) -> Arc<Waiting> {
+        self.waiting.clone()
     }
 
     /// Takes a picture on the side, for the step that comes next. If it is not ready by then, there is none: nobody
@@ -125,7 +177,7 @@ impl Company for Companion {
         let what = tactotum_core::text::plain(what, 200);
         let until = self.desk.now();
         let until =
-            until.checked_add(SignedDuration::try_from(PATIENCE).unwrap_or_default()).unwrap_or(until);
+            until.checked_add(SignedDuration::try_from(self.patience).unwrap_or_default()).unwrap_or(until);
         let question = Question { run: self.run.clone(), what: what.clone(), until };
         let (answer, mut answered) = oneshot::channel();
         if let Some(running) = self.desk.state().running.get_mut(&self.run) {
@@ -141,7 +193,9 @@ impl Company for Companion {
             }
             answered.await
         };
-        let answer = tokio::time::timeout(PATIENCE, asked).await;
+        self.waiting.begin();
+        let answer = tokio::time::timeout(self.patience, asked).await;
+        self.waiting.end();
         if answer.is_err() {
             if let Some(running) = self.desk.state().running.get_mut(&self.run) {
                 running.question = None;

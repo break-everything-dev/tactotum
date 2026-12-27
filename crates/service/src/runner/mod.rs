@@ -190,6 +190,7 @@ impl Runner {
         let pilot_began = Instant::now();
         let companion = Companion::new(self, handset.clone(), pilot_began);
         companion.look_ahead();
+        let waiting = companion.waiting();
 
         let limit = job.limits.time + GRACE;
         let work = tokio::spawn({
@@ -201,14 +202,15 @@ impl Runner {
             tokio::pin!(work);
             loop {
                 tokio::select! {
-                    report = &mut work => return report,
+                    report = &mut work => return Some(report),
+                    () = waiting.out_of_time(pilot_began, limit) => return None,
                     _ = hold.taken_over(), if self.stop.reason().is_none() => {
                         self.stop.now("Somebody touched the phone.");
                     }
                 }
             }
         };
-        let done = tokio::time::timeout(limit, done).await;
+        let done = done.await;
         abort.abort();
         took("the pilot has ended");
         if let Some(film) = film {
@@ -217,13 +219,13 @@ impl Runner {
         hold.end().await;
         took("the phone is let go");
         match done {
-            Ok(Ok(report)) => Ok(Result { outcome: report.outcome.clone(), report: Some(report) }),
-            Ok(Err(stumbled)) => {
+            Some(Ok(report)) => Ok(Result { outcome: report.outcome.clone(), report: Some(report) }),
+            Some(Err(stumbled)) => {
                 // What it says about itself may quote a screen. The place is in the log already.
                 tracing::error!(panicked = stumbled.is_panic(), "the pilot has stumbled");
                 Err(Outcome::Failed("Tactotum has stumbled over a mistake of its own.".to_owned()))
             }
-            Err(_) => {
+            None => {
                 Err(Outcome::Failed(format!("It took longer than {} minutes.", self.wish.task().minutes)))
             }
         }

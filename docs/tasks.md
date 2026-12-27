@@ -51,8 +51,8 @@ If a line makes no sense, the task does not run, and `tactotum list` says which 
 - **Money is out of bounds**, always. Banks, wallets, tills and buttons that pay are refused, and no line changes that. In
   shops, rides and wherever else money could be spent, only what is known to be harmless is touched. This is a filter and
   no guarantee; [the guard](guard.md) says how good it is and what a careful owner does besides.
-- **Sending and deleting** needs you. The run asks on the desktop and in the window, and waits three minutes. No answer is a
-  no. `may: send` allows it for this task once and for all.
+- **Sending and deleting** needs you. The run asks on the desktop and in the window, and waits for a quarter of an hour, or
+  for as long as the task may take if that is longer. No answer is a no. `may: send` allows it for this task once and for all.
 - **Passwords, codes and captchas** are yours. The run ends and says that it needs you.
 - **Your finger comes first.** Whoever touches the phone stops the run, and the phone stays as it is.
 
