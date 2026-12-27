@@ -229,7 +229,8 @@ final class Lock {
                 "lock at once",
                 () -> Hidden.call(Hidden.method(manager.getClass(), "lockNow", Bundle.class), manager, (Object) null));
         fingers.key(KeyEvent.KEYCODE_SLEEP);
-        return until(PATIENCE_MILLIS, () -> !state.isAwake());
+        // The lock follows the dark a moment later.
+        return until(PATIENCE_MILLIS, () -> !state.isAwake() && (state.isLocked() || !state.hasCode()));
     }
 
     private interface Condition {

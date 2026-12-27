@@ -18,8 +18,11 @@ use ports::Phone as _;
 
 pub const APP: &str = "dev.tactotum.testapp";
 
-/// An emulator without help from the processor is twenty times slower than a phone.
-const PATIENCE: Duration = Duration::from_secs(60);
+/// Long enough for a runner of GitHub. `PATIENCE` in seconds, for an emulator without help from the processor.
+fn patience() -> Duration {
+    let given = std::env::var("PATIENCE").ok().and_then(|seconds| seconds.parse().ok());
+    Duration::from_secs(given.unwrap_or(20))
+}
 
 pub struct Playground {
     /// Keeps the list up to date for as long as it is there.
@@ -42,7 +45,7 @@ impl Playground {
         let is_it =
             |phone: &Phone| phone.api > 0 && wanted.as_ref().is_none_or(|wanted| *wanted == phone.id.0);
         let mut list = phones.watch();
-        let there = tokio::time::timeout(PATIENCE, list.wait_for(|list| list.iter().any(is_it))).await;
+        let there = tokio::time::timeout(patience(), list.wait_for(|list| list.iter().any(is_it))).await;
         let id = there
             .expect("no phone to test with")
             .unwrap()
@@ -65,7 +68,7 @@ impl Playground {
     }
 
     pub async fn open(&self, screen: &str) {
-        self.shell("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard").await;
+        self.shell("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; cmd statusbar collapse").await;
         // As its icon does it, and with nothing left of the time before.
         let icon = "-a android.intent.action.MAIN -c android.intent.category.LAUNCHER";
         let start = format!("am start -W {icon} -n {APP}/.MainActivity --es screen {screen}");
@@ -82,7 +85,7 @@ impl Playground {
 
     /// Looks until something can be seen.
     pub async fn until(&self, what: &str, seen: impl Fn(&Screen) -> bool) -> Screen {
-        let end = tokio::time::Instant::now() + PATIENCE;
+        let end = tokio::time::Instant::now() + patience();
         loop {
             let screen = self.look().await;
             if seen(&screen) {

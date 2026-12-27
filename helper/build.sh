@@ -24,18 +24,15 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export LC_ALL=C
 
-mapfile -t stubs < <(find stubs -name '*.java' | sort)
 mapfile -t sources < <(find src -name '*.java' | sort)
 java_options=(-encoding UTF-8 --release 11 '-g:source,lines' -proc:none)
-mkdir "$work/stubs" "$work/classes"
-javac "${java_options[@]}" -cp "$library" -d "$work/stubs" "${stubs[@]}"
-# The stubs stand before the library: they describe what the phone has and the library keeps quiet about.
+mkdir "$work/classes"
 javac "${java_options[@]}" -Xlint:all,-options,-deprecation,-classfile,-serial -Werror \
-    -cp "$work/stubs:$library" -d "$work/classes" "${sources[@]}"
+    -cp "$library" -d "$work/classes" "${sources[@]}"
 
 mapfile -t classes < <(find "$work/classes" -name '*.class' | sort)
 java -cp "$d8" com.android.tools.r8.D8 --release --min-api 28 \
-    --lib "$library" --classpath "$work/stubs" --output "$work" "${classes[@]}"
+    --lib "$library" --output "$work" "${classes[@]}"
 # Not compressed, because every computer compresses a little differently.
 jar --create --file "$work/helper.jar" --no-manifest --no-compress --date 1980-01-01T00:00:02Z -C "$work" classes.dex
 

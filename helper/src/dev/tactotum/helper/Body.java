@@ -27,7 +27,7 @@ final class Body {
     private final Pictures pictures;
     private final Lock lock;
     /** Only made when it is needed: a phone without notices can still do everything else. */
-    private Notices notices;
+    private volatile Notices notices;
     private final Showing showing;
 
     /** For whom we work, show a notice, and watch. When they hang up, that is over. */
@@ -50,6 +50,9 @@ final class Body {
                             }
                             if (watching[0] != null) {
                                 watching[0].hear(event);
+                            }
+                            if (notices != null) {
+                                notices.hear(event);
                             }
                         });
         windows = new Windows(automation);
@@ -187,22 +190,21 @@ final class Body {
             names[i] = buttons.getJSONObject(i).getString("name");
         }
         if (notices == null) {
-            notices = new Notices();
+            notices = new Notices(answer -> news.accept("{\"answer\":" + JSONObject.quote(answer) + "}"));
         }
         notifier = client;
         notices.show(
                 request.getString("title"),
                 request.getString("text"),
                 answers,
-                names,
-                answer -> news.accept("{\"answer\":" + JSONObject.quote(answer) + "}"));
+                names);
         return String.valueOf(notices.isShown());
     }
 
     private synchronized void removeNotice(Client client) {
         if (notifier == client) {
             notifier = null;
-            notices.forget();
+            notices.remove();
         }
     }
 
@@ -229,7 +231,7 @@ final class Body {
     void close() {
         synchronized (this) {
             if (notifier != null) {
-                notices.forget();
+                notices.remove();
             }
         }
         automation.close();

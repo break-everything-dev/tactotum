@@ -4,21 +4,20 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
-import android.content.IIntentReceiver;
-import android.content.IIntentSender;
 import android.content.Intent;
 import android.graphics.drawable.Icon;
-import android.os.Bundle;
-import android.os.IBinder;
 import android.os.SystemClock;
 import android.service.notification.StatusBarNotification;
+import android.view.accessibility.AccessibilityEvent;
+import java.security.SecureRandom;
+import java.util.function.Consumer;
 
 /**
  * Shows a notice with buttons.
  *
- * <p>Buttons need somebody who is told when they are tapped. Usually this is an app, and we are none. But what a
- * button holds on to is just an interface, and Android passes the tap on to whoever has made it, even if that is
- * our own process.
+ * <p>Usually an app is told when one of its buttons is tapped, and we are none. But we hear of every tap on the phone,
+ * as a screen reader does. So that a button of ours can be told from one of somebody else with the same word on it,
+ * there are a few letters without width behind the word, others for each notice.
  */
 final class Notices {
     private static final String CHANNEL = "tactotum";
@@ -26,32 +25,24 @@ final class Notices {
     private static final int ID = 1;
     private static final long PATIENCE_MILLIS = 3000;
 
-    /** Somebody has tapped a button. */
-    interface Listener {
-        void answered(String answer);
-    }
+    /** Who shows notices. Android vouches for the name of the package in an event. */
+    private static final String SHADE = "com.android.systemui";
+
+    /** Nobody can see these, and no program has a reason to put a row of them behind a word. */
+    private static final char[] INVISIBLE = {'\u2060', '\u2061', '\u2062', '\u2063'};
+
+    private static final int MARK_LENGTH = 16;
 
     private final NotificationManager manager = Shell.get().manager(NotificationManager.class);
+    private final Consumer<String> answered;
 
-    /** Takes the tap. */
-    private static final class Button extends IIntentSender.Stub {
-        private final Runnable tapped;
+    /** What the buttons are called to us, and in the same order what is written on them. */
+    private String[] answers = {};
 
-        Button(Runnable tapped) {
-            this.tapped = tapped;
-        }
+    private String[] labels = {};
 
-        @Override
-        public void send(
-                int code,
-                Intent intent,
-                String resolvedType,
-                IBinder token,
-                IIntentReceiver finished,
-                String permission,
-                Bundle options) {
-            tapped.run();
-        }
+    Notices(Consumer<String> answered) {
+        this.answered = answered;
     }
 
     /**
@@ -59,7 +50,7 @@ final class Notices {
      *
      * @param answers what the buttons are called to us, and in the same order what they are called to people
      */
-    void show(String title, String text, String[] answers, String[] names, Listener listener) {
+    void show(String title, String text, String[] answers, String[] names) {
         NotificationChannel channel =
                 new NotificationChannel(CHANNEL, "Tactotum", NotificationManager.IMPORTANCE_HIGH);
         channel.setDescription("Tells you before a task begins");
@@ -74,24 +65,62 @@ final class Notices {
                         .setCategory(Notification.CATEGORY_REMINDER)
                         .setOnlyAlertOnce(true)
                         .setShowWhen(false);
-        for (int i = 0; i < answers.length; i++) {
-            String answer = answers[i];
-            Button button = new Button(() -> listener.answered(answer));
-            PendingIntent tap =
-                    (PendingIntent)
-                            Hidden.make(Hidden.constructor(PendingIntent.class, IIntentSender.class), button);
-            notice.addAction(new Notification.Action.Builder(icon, names[i], tap).build());
+        String[] labels = new String[names.length];
+        for (int i = 0; i < names.length; i++) {
+            labels[i] = names[i] + mark();
+            notice.addAction(new Notification.Action.Builder(icon, labels[i], nothing(i)).build());
+        }
+        synchronized (this) {
+            this.answers = answers;
+            this.labels = labels;
         }
         manager.notify(TAG, ID, notice.build());
     }
 
-    void remove() {
-        manager.cancel(TAG, ID);
+    private static String mark() {
+        SecureRandom random = new SecureRandom();
+        StringBuilder mark = new StringBuilder();
+        for (int i = 0; i < MARK_LENGTH; i++) {
+            mark.append(INVISIBLE[random.nextInt(INVISIBLE.length)]);
+        }
+        return mark.toString();
     }
 
-    /** Leaves nothing behind in the settings of the phone either. */
-    void forget() {
-        remove();
+    /** A button has to do something, or Android does not show it. This reaches nobody. */
+    private static PendingIntent nothing(int number) {
+        Intent intent = new Intent("dev.tactotum.TAPPED").setPackage(Shell.PACKAGE);
+        return PendingIntent.getBroadcast(Shell.get(), number, intent, PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Android says that something has happened. */
+    void hear(AccessibilityEvent event) {
+        if (event.getEventType() != AccessibilityEvent.TYPE_VIEW_CLICKED
+                || !SHADE.contentEquals(String.valueOf(event.getPackageName()))) {
+            return;
+        }
+        String answer = null;
+        synchronized (this) {
+            for (CharSequence text : event.getText()) {
+                for (int i = 0; i < labels.length; i++) {
+                    // Some phones write everything in capitals. The mark stays as it is.
+                    if (labels[i].equalsIgnoreCase(String.valueOf(text))) {
+                        answer = answers[i];
+                    }
+                }
+            }
+        }
+        if (answer != null) {
+            answered.accept(answer);
+        }
+    }
+
+    /** Takes the notice away and leaves nothing behind in the settings of the phone either. */
+    void remove() {
+        synchronized (this) {
+            answers = new String[0];
+            labels = new String[0];
+        }
+        manager.cancel(TAG, ID);
         manager.deleteNotificationChannel(CHANNEL);
     }
 

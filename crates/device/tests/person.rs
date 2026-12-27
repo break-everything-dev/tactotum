@@ -69,7 +69,8 @@ async fn a_notice_shows_buttons_and_tells_which_was_tapped() {
     let mut posted = phone.session.notice(&notice).await.unwrap();
     let screen = phone.look().await;
     phone.act(&screen, Gesture::Press(Key::Notifications)).await.unwrap();
-    let is_later = |text: &str| text.eq_ignore_ascii_case("later");
+    // Behind the word there are letters that nobody sees, by which the helper knows its button.
+    let is_later = |text: &str| text.to_lowercase().starts_with("later");
     let shade =
         phone.until("the buttons", |screen| screen.nodes.iter().any(|node| is_later(&node.text))).await;
     assert!(shade.nodes.iter().any(|node| node.text == notice.title));

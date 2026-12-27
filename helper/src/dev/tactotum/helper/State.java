@@ -85,6 +85,11 @@ final class State {
         return keyguard.isKeyguardLocked() && keyguard.isDeviceLocked();
     }
 
+    /** The owner has set a code. */
+    boolean hasCode() {
+        return keyguard.isDeviceSecure();
+    }
+
     /** What happens now is not a person. */
     void acted() {
         acted = SystemClock.uptimeMillis();
