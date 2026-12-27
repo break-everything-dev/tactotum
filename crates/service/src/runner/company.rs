@@ -19,8 +19,8 @@ use crate::desk::{Desk, notebook_of};
 use crate::notices;
 use crate::world::Handset;
 
-/// The owner has at least this long to answer, and longer if the task may take longer. The phone waits meanwhile, and its
-/// screen stays on.
+/// How long the owner has to answer, however long the task may take: the phone lies there meanwhile, unlocked and with its
+/// screen on.
 const PATIENCE: Duration = Duration::from_mins(15);
 /// Nobody waits longer than this for a picture of how it has ended.
 const LAST_PICTURE: Duration = Duration::from_secs(2);
@@ -77,8 +77,6 @@ pub struct Companion {
     run: RunId,
     title: String,
     notebook: Option<String>,
-    /// How long the owner has to answer.
-    patience: Duration,
     waiting: Arc<Waiting>,
     handset: Arc<dyn Handset>,
     /// When the pilot took over.
@@ -101,7 +99,6 @@ impl Companion {
             run: runner.id.clone(),
             title: if task.title.is_empty() { "What you wanted".to_owned() } else { task.title.clone() },
             notebook: notebook_of(task),
-            patience: PATIENCE.max(Duration::from_mins(u64::from(task.minutes))),
             waiting: Arc::default(),
             handset,
             began,
@@ -177,7 +174,7 @@ impl Company for Companion {
         let what = tactotum_core::text::plain(what, 200);
         let until = self.desk.now();
         let until =
-            until.checked_add(SignedDuration::try_from(self.patience).unwrap_or_default()).unwrap_or(until);
+            until.checked_add(SignedDuration::try_from(PATIENCE).unwrap_or_default()).unwrap_or(until);
         let question = Question { run: self.run.clone(), what: what.clone(), until };
         let (answer, mut answered) = oneshot::channel();
         if let Some(running) = self.desk.state().running.get_mut(&self.run) {
@@ -194,7 +191,7 @@ impl Company for Companion {
             answered.await
         };
         self.waiting.begin();
-        let answer = tokio::time::timeout(self.patience, asked).await;
+        let answer = tokio::time::timeout(PATIENCE, asked).await;
         self.waiting.end();
         if answer.is_err() {
             if let Some(running) = self.desk.state().running.get_mut(&self.run) {

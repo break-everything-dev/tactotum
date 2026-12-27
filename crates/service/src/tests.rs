@@ -299,10 +299,10 @@ async fn it_asks_before_it_sends_something_and_takes_silence_for_a_no() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_question_waits_for_a_quarter_of_an_hour_or_longer_and_that_does_not_count() {
+async fn a_question_waits_for_a_quarter_of_an_hour_and_that_does_not_count() {
     let mut house = House::new();
     for (minutes, answered_after, waits) in
-        [(1, Some(14), 14), (40, Some(35), 35), (1, None, 15), (40, None, 40)]
+        [(1, Some(14), 14), (40, Some(14), 14), (1, None, 15), (40, None, 15)]
     {
         let greeting = task("Greeting", "", "Open Chatter and send Robin a good morning.");
         let id = house.save(Task { minutes, ..greeting }).await;
