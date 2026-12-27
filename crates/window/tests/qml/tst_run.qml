@@ -1,4 +1,5 @@
 import QtQuick
+import Tactotum
 
 Item {
     width: 100
@@ -17,6 +18,25 @@ Item {
             compare(lastAsked("step_picture").step, 3);
             keyClick(Qt.Key_Right);
             compare(lastAsked("step_picture").step, 4);
+        }
+
+        function test_a_film_is_played_and_its_steps_are_places_in_it() {
+            begin("quiet");
+            main.window.go("run", "0770", "");
+            see("0:00 of 0:07");
+            verify(asked("step_picture").length === 0, "The film shows everything.");
+            const glass = all(main.window.contentItem).find(item => item instanceof PhoneGlass).glass;
+            press("3. Switched on “Ceiling lamp”");
+            tryCompare(glass, "position", 2600);
+            press("Speed: 1 times");
+            press("Speed: 2 times");
+            press("Speed: 4 times");
+            press("Play");
+            tryVerify(() => glass.playing);
+            tryCompare(glass, "position", 7000, 3000);
+            verify(!glass.playing, "At the end it stands still.");
+            const chosen = all(main.window.contentItem).find(item => item instanceof StepCard && item.chosen);
+            compare(chosen.row.number, 4, "The step that is being done is marked.");
         }
 
         function test_what_went_wrong_begins_at_the_end() {

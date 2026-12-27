@@ -101,7 +101,7 @@ pub fn say(why: &Failure) -> String {
 }
 
 /// With a capital at the beginning and a full stop at the end.
-fn sentence(words: &str) -> String {
+pub fn sentence(words: &str) -> String {
     let words = words.trim();
     let mut letters = words.chars();
     let Some(first) = letters.next() else { return String::new() };

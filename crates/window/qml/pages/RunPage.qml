@@ -22,10 +22,19 @@ Page {
     Accessible.name: log.view.title
 
     function look(index: int) {
-        chosen = Math.max(0, Math.min(steps.length - 1, index));
-        const wanted = steps[chosen];
-        if (wanted && wanted.picture && !log.view.live)
-            phone.glass.showStep(run, wanted.number);
+        const place = Math.max(0, Math.min(steps.length - 1, index));
+        const wanted = steps[place];
+        if (!wanted || log.view.live)
+            return;
+        if (bar.film) {
+            // A step is noted down when it begins, and what it touches is best seen at that moment.
+            phone.glass.play(0);
+            phone.glass.seek(wanted.at);
+        } else {
+            if (wanted.picture)
+                phone.glass.showStep(run, wanted.number);
+        }
+        chosen = place;
     }
 
     Component.onCompleted: {
@@ -46,8 +55,35 @@ Page {
             if (looked || !view.loaded || view.live || page.steps.length === 0)
                 return;
             looked = true;
-            // Of what went wrong, the end is what one wants to see.
+            if (view.film !== "")
+                phone.glass.openFilm(view.film);
+            else
+                begin();
+        }
+
+        // Of what went wrong, the end is what one wants to see.
+        function begin() {
             page.look(view.bad ? page.steps.length - 1 : 0);
+        }
+    }
+
+    Connections {
+        target: phone.glass
+
+        function onLengthChanged() {
+            log.begin();
+        }
+
+        // Without a decoder, or without the film, there are still the pictures.
+        function onTroubleChanged() {
+            if (phone.glass.trouble !== "" && !bar.film && log.looked)
+                log.begin();
+        }
+
+        // While it plays, the step that is being done is the one that is looked at.
+        function onPositionChanged() {
+            if (phone.glass.playing)
+                page.chosen = page.steps.filter(step => step.at <= phone.glass.position).length - 1;
         }
     }
 
@@ -126,7 +162,8 @@ Page {
             phone: log.view.live && page.Window.window?.visible ? log.view.phone : ""
 
             TouchedSpot {
-                spot: log.view.live ? null : page.step?.spot ?? null
+                // In a film the finger is only there for a moment.
+                spot: log.view.live || bar.film && Math.abs(phone.glass.position - (page.step?.at ?? 0)) > 700 ? null : page.step?.spot ?? null
             }
 
             Words {
@@ -172,12 +209,14 @@ Page {
         }
     }
 
-    TimeLine {
+    FilmBar {
+        id: bar
+
         width: page.room
-        visible: page.steps.length > 1 && !log.view.live
+        visible: (page.steps.length > 1 || film) && !log.view.live
         steps: page.steps
+        glass: phone.glass
         chosen: page.chosen
-        share: page.step?.share ?? 0
         onStepAsked: index => page.look(index)
     }
 
@@ -226,6 +265,13 @@ Page {
         }
 
         Button {
+            visible: log.view.film_url !== "" && !log.view.live
+            symbol: "external-link"
+            text: "Open the film elsewhere"
+            onClicked: Qt.openUrlExternally(log.view.film_url)
+        }
+
+        Button {
             visible: !log.view.live
             look: "quiet"
             symbol: "trash-2"
@@ -266,4 +312,6 @@ Page {
 
     Keys.onLeftPressed: look(chosen - 1)
     Keys.onRightPressed: look(chosen + 1)
+    Keys.onSpacePressed: if (bar.film)
+        bar.toggle()
 }

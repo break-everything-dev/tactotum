@@ -51,7 +51,7 @@ the same things. Nothing is installed on the phone: the helper and scrcpy's serv
 | `protocol` | what the service and its clients say to each other | how any of it is done |
 | `service` | puts these together: the clock, notices, the queue of each phone, the socket | drawing |
 | `cli` | the program `tactotum` | anything but the protocol and how to start the service |
-| `window` | the program `tactotum-window`. Needs Qt | anything but the protocol |
+| `window` | the program `tactotum-window`. Needs Qt | anything but the protocol, and `film` to show one |
 | `testkit` | a made-up phone with made-up apps, and a model with a script, for tests and for trying things out | |
 
 `core`, `adb` and `film` depend on none of the others. `device`, `models`, `pilot` and `store` depend only on `core`

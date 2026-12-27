@@ -4,11 +4,13 @@
 //! than the phone, those in between are left out.
 
 mod decode;
+mod film;
 mod live;
 
 use std::sync::{Arc, Mutex, PoisonError};
 
 pub use decode::available;
+pub use film::{Played, Player};
 pub use live::{Live, Seen};
 
 /// One picture.

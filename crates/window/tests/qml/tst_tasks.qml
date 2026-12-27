@@ -59,6 +59,17 @@ Item {
             tryVerify(() => !find("Save").enabled);
         }
 
+        function test_a_model_is_asked_what_somebody_means() {
+            begin("quiet");
+            main.window.go("task", "", "Air the cellar");
+            write("When?", "each working morning, halfish seven");
+            press("Ask a model what I mean");
+            see("Do you mean: Every weekday at 07:30?");
+            press("Yes");
+            compare(find("When?").text, "Every weekday at 07:30");
+            tryVerify(() => find("Save").enabled);
+        }
+
         function test_nothing_written_is_lost_without_a_question() {
             begin("quiet");
             main.window.go("task", "evening-lights", "");

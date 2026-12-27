@@ -282,5 +282,5 @@ impl qobject::Handset {
 
 /// What a person does themselves, on whatever the phone shows now.
 fn by_hand(phone: PhoneId, gesture: Gesture) -> Request {
-    Request::Touch { phone, gesture, seen: None, allowed: None }
+    Request::Touch { phone, gesture, seen: None, look: None, allowed: None }
 }

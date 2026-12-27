@@ -7,8 +7,8 @@ use tactotum_core::screen::Size;
 use tactotum_core::settings::Settings;
 use tactotum_core::task::{Memory, TaskId};
 use tactotum_protocol::{
-    AppCard, Due, Failure, ModelCard, NearbyPhone, News, NotebookVersion, PhoneCard, Question, Reply,
-    Request, RunCard, SettingsCard, Shown, Skip, Status, TaskCard, VERSION,
+    AppCard, Due, Failure, Finding, Health, ModelCard, NearbyPhone, News, NotebookVersion, PhoneCard,
+    Question, Reply, Request, RunCard, SettingsCard, Shown, Skip, Status, TaskCard, VERSION,
 };
 
 use super::made_up::{Book, PHONE};
@@ -186,6 +186,11 @@ impl State {
                 });
                 Reply::Journal(found.take(limit as usize).collect())
             }
+            Request::Examine => Reply::Findings(examined()),
+            Request::InterpretSchedule { when } if when.contains("cat") => {
+                return (missing("The model does not know either when that is."), vec![]);
+            }
+            Request::InterpretSchedule { .. } => Reply::Reading(reading("weekdays at 7:30", &self.now)),
             Request::Settings => Reply::Settings(Box::new(self.settings.clone())),
             Request::Models { service } if service == "ollama" => Reply::Models(ollama()),
             Request::Models { .. } => Reply::Models(vec![
@@ -425,6 +430,24 @@ fn ollama() -> Vec<ModelCard> {
         ),
         card("qwen3:4b", false, 2.6, Some("Very quick, but cannot see pictures.")),
         card("gemma3:12b", true, 8.1, None),
+    ]
+}
+
+fn examined() -> Vec<Finding> {
+    let found = |what: &str, health, advice: Option<&str>| Finding {
+        what: what.into(),
+        health,
+        advice: advice.map(Into::into),
+    };
+    vec![
+        found("Pixel 9 is connected by cable", Health::Good, None),
+        found("The keyring is open", Health::Good, None),
+        found("qwen3-vl:8b answers in 1.2 s and can see pictures", Health::Good, None),
+        found(
+            "The service does not start when you log in",
+            Health::Fair,
+            Some("“tactotum service install” has systemd start it"),
+        ),
     ]
 }
 

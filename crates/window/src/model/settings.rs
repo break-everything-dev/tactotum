@@ -4,11 +4,12 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 use tactotum_core::settings::{Settings, Theme};
-use tactotum_protocol::{AppCard, ModelCard};
+use tactotum_protocol::{AppCard, Finding, Health, ModelCard};
 
 use super::bounds::{Bounds, bounds};
 use super::known::Known;
 use super::models::{Models, models};
+use super::shell::sentence;
 use super::time::{counted, lasts};
 
 /// What only this page knows.
@@ -24,6 +25,9 @@ pub struct Asked {
     pub trying: String,
     /// The set that is looked at. Empty: the usual one.
     pub set: String,
+    /// Somebody looks whether everything is there, and what they have found.
+    pub examining: bool,
+    pub findings: Vec<Finding>,
 }
 
 /// What the page shows.
@@ -37,6 +41,18 @@ pub struct View {
     pub keyring: bool,
     pub folder: String,
     pub films: String,
+    pub examining: bool,
+    pub findings: Vec<Found>,
+}
+
+/// Something that is there, or is not.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Found {
+    pub key: String,
+    /// The sign: `done`, `out` or `failed`.
+    pub touched: &'static str,
+    pub what: String,
+    pub advice: String,
 }
 
 /// Something to choose.
@@ -80,6 +96,21 @@ pub fn view(known: &Known, asked: &Asked) -> View {
         keyring: card.is_none_or(|card| card.keyring),
         folder: card.map(|card| card.tasks_folder.clone()).unwrap_or_default(),
         films: card.map(|card| size(card.films_bytes)).unwrap_or_default(),
+        examining: asked.examining,
+        findings: asked.findings.iter().enumerate().map(|(place, found)| found_out(place, found)).collect(),
+    }
+}
+
+fn found_out(place: usize, finding: &Finding) -> Found {
+    Found {
+        key: format!("{place}"),
+        touched: match finding.health {
+            Health::Good => "done",
+            Health::Fair => "out",
+            Health::Bad => "failed",
+        },
+        what: sentence(&finding.what),
+        advice: finding.advice.as_deref().map(sentence).unwrap_or_default(),
     }
 }
 
@@ -157,6 +188,14 @@ fn items(settings: &Settings) -> Vec<Item> {
             minutes(settings.late_minutes),
             (0, 720, 30),
         ),
+        switch(
+            "wake_computer",
+            "notices",
+            "Wake this computer for a task",
+            "Off at first, because a laptop in a bag should not wake up. It needs the service of systemd: “tactotum \
+             service install”.",
+            settings.wake_computer,
+        ),
         number(
             "in_use_seconds",
             "phone",
@@ -217,6 +256,7 @@ pub fn set_number(settings: &mut Settings, key: &str, number: u32) {
 pub fn set_switch(settings: &mut Settings, key: &str, on: bool) {
     match key {
         "notice_on_phone" => settings.notice_on_phone = on,
+        "wake_computer" => settings.wake_computer = on,
         "keep_dark" => settings.keep_dark = on,
         "lock_after" => settings.lock_after = on,
         "film_sound" => settings.film_sound = on,

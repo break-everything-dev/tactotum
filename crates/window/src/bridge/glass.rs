@@ -1,6 +1,7 @@
 //! The glass of a phone: what is on it now, or what was on it when a step was done.
 
 use core::pin::Pin;
+use std::time::Duration;
 
 use base64::Engine as _;
 use base64::prelude::BASE64_STANDARD;
@@ -12,7 +13,7 @@ use tactotum_protocol::{Reply, Request};
 
 use crate::hub::hub;
 use crate::model::shell::say;
-use crate::moving::{Content, Live, Newest, Picture, Seen};
+use crate::moving::{Content, Live, Newest, Picture, Played, Player, Seen};
 
 #[cxx_qt::bridge]
 pub mod qobject {
@@ -48,6 +49,9 @@ pub mod qobject {
         #[qproperty(f64, shape, READ, NOTIFY)]
         #[qproperty(bool, seen, READ, NOTIFY)]
         #[qproperty(QString, trouble, READ, NOTIFY)]
+        #[qproperty(f64, length, READ, NOTIFY)]
+        #[qproperty(f64, position, READ, NOTIFY)]
+        #[qproperty(bool, playing, READ, NOTIFY)]
         type Glass = super::GlassRust;
 
         /// Shows this phone from now on, or none.
@@ -58,6 +62,17 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "showStep"]
         fn show_step(self: Pin<&mut Glass>, run: &QString, step: i32);
+
+        /// Shows a film from its beginning. `length` becomes more than zero if it can be played.
+        #[qinvokable]
+        #[cxx_name = "openFilm"]
+        fn open_film(self: Pin<&mut Glass>, path: &QString);
+        /// Looks at another place of the film, in milliseconds.
+        #[qinvokable]
+        fn seek(self: &Glass, millis: f64);
+        /// Plays the film, so many times as fast as it was. Zero halts it.
+        #[qinvokable]
+        fn play(self: &Glass, speed: i32);
 
         #[cxx_override]
         unsafe fn paint(self: Pin<&mut Glass>, painter: *mut QPainter);
@@ -91,6 +106,11 @@ pub struct GlassRust {
     trouble: QString,
     image: QImage,
     live: Option<Live>,
+    film: Option<Player>,
+    /// How long the film is and where it stands, in milliseconds.
+    length: f64,
+    position: f64,
+    playing: bool,
     /// Which picture is wanted. An answer to an earlier wish comes too late.
     wish: u64,
 }
@@ -105,6 +125,10 @@ impl Default for GlassRust {
             trouble: QString::default(),
             image: QImage::default(),
             live: None,
+            film: None,
+            length: 0.0,
+            position: 0.0,
+            playing: false,
             wish: 0,
         }
     }
@@ -172,6 +196,7 @@ impl qobject::Glass {
         fields.wish += 1;
         let wish = fields.wish;
         fields.live = None;
+        fields.film = None;
         let thread = self.qt_thread();
         let request = Request::StepPicture { run: RunId(run.to_string()), step: step.unsigned_abs() };
         hub().ask(request, move |_, answer| {
@@ -189,6 +214,68 @@ impl qobject::Glass {
                 }
             });
         });
+    }
+
+    fn open_film(mut self: Pin<&mut Self>, path: &QString) {
+        let mut fields = self.as_mut().rust_mut();
+        fields.wish += 1;
+        let wish = fields.wish;
+        fields.live = None;
+        let (thread, newest) = (self.qt_thread(), Newest::default());
+        let film = Player::open(path.to_string().into(), move |played| {
+            if let Played::Picture(picture) = played {
+                if newest.put(picture) {
+                    let newest = newest.clone();
+                    let _ = thread.queue(move |glass| {
+                        if let Some(picture) = newest.take().filter(|_| glass.wish == wish) {
+                            glass.show(picture);
+                        }
+                    });
+                }
+            } else {
+                let _ = thread.queue(move |glass| {
+                    if glass.wish == wish {
+                        glass.follow(played);
+                    }
+                });
+            }
+        });
+        self.rust_mut().film = Some(film);
+    }
+
+    /// Takes in where the film stands.
+    fn follow(mut self: Pin<&mut Self>, played: Played) {
+        match played {
+            Played::Opened(length) => {
+                self.as_mut().rust_mut().length = length.as_millis() as f64;
+                self.length_changed();
+            }
+            Played::At(at, playing) => {
+                self.as_mut().rust_mut().position = at.as_millis() as f64;
+                self.as_mut().position_changed();
+                if self.playing != playing {
+                    self.as_mut().rust_mut().playing = playing;
+                    self.playing_changed();
+                }
+            }
+            Played::Broken(why) => {
+                self.as_mut().rust_mut().film = None;
+                self.complain(&why);
+            }
+            Played::Picture(_) => {}
+        }
+    }
+
+    fn seek(&self, millis: f64) {
+        if let Some(film) = &self.film {
+            film.seek(Duration::from_millis(millis.max(0.0) as u64));
+        }
+    }
+
+    fn play(&self, speed: i32) {
+        if let Some(film) = &self.film {
+            film.play(speed.unsigned_abs());
+        }
     }
 
     fn show(mut self: Pin<&mut Self>, picture: Picture) {

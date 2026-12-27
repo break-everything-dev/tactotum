@@ -6,7 +6,7 @@ use tactotum_protocol::{AppCard, Shown, just_once};
 
 use super::day::went;
 use super::known::Known;
-use super::schedule::reading;
+use super::schedule::{is_worth_asking, reading};
 use super::tasks::next_times;
 use super::time::lasts;
 
@@ -32,6 +32,22 @@ pub struct Draft {
     pub trouble: String,
     /// It is on its way.
     pub saving: bool,
+    /// What a model thinks that the time means.
+    pub guess: Guess,
+}
+
+/// What a model thinks that somebody means.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum Guess {
+    /// Nobody has asked it.
+    #[default]
+    None,
+    /// It is thinking about these words.
+    Asked(String),
+    /// In our words: `Every weekday at 07:30`.
+    Means(String),
+    /// It does not know either, or could not be asked.
+    Unknown(String),
 }
 
 impl Draft {
@@ -67,6 +83,7 @@ impl Draft {
             shown: Vec::new(),
             trouble: String::new(),
             saving: false,
+            guess: Guess::None,
         }
     }
 
@@ -82,7 +99,10 @@ impl Draft {
         match field {
             "title" => words.clone_into(&mut task.title),
             "instructions" => words.clone_into(&mut task.instructions),
-            "when" => words.clone_into(&mut task.when),
+            "when" => {
+                words.clone_into(&mut task.when);
+                self.guess = Guess::None;
+            }
             "memory" => {
                 task.memory = match words {
                     "own" => Memory::Own,
@@ -186,6 +206,12 @@ pub struct View {
     pub understood: &'static str,
     pub next: String,
     pub notes: Vec<String>,
+    /// A model could be asked what is meant.
+    pub askable: bool,
+    pub asking: bool,
+    /// What a model thinks that is meant, or why it does not know.
+    pub means: String,
+    pub unknown: String,
     pub enabled: bool,
     pub send: bool,
     pub delete: bool,
@@ -282,6 +308,13 @@ pub fn view(draft: &Draft, known: &Known, apps: &[AppCard]) -> View {
             }
         }),
         notes: reading.notes,
+        askable: draft.guess == Guess::None
+            && !known.settings().models.is_empty()
+            && !task.when.trim().is_empty()
+            && is_worth_asking(&task.when, &known.now),
+        asking: matches!(draft.guess, Guess::Asked(_)),
+        means: if let Guess::Means(plain) = &draft.guess { plain.clone() } else { String::new() },
+        unknown: if let Guess::Unknown(why) = &draft.guess { why.clone() } else { String::new() },
         enabled: task.enabled,
         send: task.allowed.send,
         delete: task.allowed.delete,

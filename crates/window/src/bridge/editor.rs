@@ -9,7 +9,7 @@ use tactotum_protocol::{AppCard, Reply, Request};
 
 use super::shows_a_view;
 use crate::hub::{Answer, hub};
-use crate::model::editor::{Draft, View, view};
+use crate::model::editor::{Draft, Guess, View, view};
 use crate::model::shell::say;
 
 #[cxx_qt::bridge]
@@ -44,6 +44,10 @@ pub mod qobject {
         /// Takes over what stands in a field: `title`, `when`, `memory` and so on.
         #[qinvokable]
         fn write(self: Pin<&mut Editor>, field: &QString, words: &QString);
+        /// Asks a model what somebody means with the time that stands there.
+        #[qinvokable]
+        #[cxx_name = "askWhen"]
+        fn ask_when(self: Pin<&mut Editor>);
         /// Takes over a switch: `send`, `delete`, `film` or `enabled`.
         #[qinvokable]
         #[cxx_name = "switchTo"]
@@ -111,6 +115,27 @@ impl qobject::Editor {
 
     fn write(self: Pin<&mut Self>, field: &QString, words: &QString) {
         self.change(|draft| draft.write(&field.to_string(), &words.to_string()));
+    }
+
+    fn ask_when(self: Pin<&mut Self>) {
+        let (thread, when) = (self.qt_thread(), self.draft.task.when.clone());
+        self.change(|draft| draft.guess = Guess::Asked(when.clone()));
+        hub().ask(Request::InterpretSchedule { when: when.clone() }, move |_, answer| {
+            let guess = match answer {
+                Ok(Reply::Reading(reading)) => match reading.problem {
+                    None => Guess::Means(reading.plain),
+                    Some(why) => Guess::Unknown(why),
+                },
+                Ok(_) => Guess::None,
+                Err(why) => Guess::Unknown(say(&why)),
+            };
+            let _ = thread.queue(move |editor| {
+                // Somebody may have gone on writing meanwhile.
+                if editor.draft.guess == Guess::Asked(when) {
+                    editor.change(|draft| draft.guess = guess);
+                }
+            });
+        });
     }
 
     fn switch_to(self: Pin<&mut Self>, field: &QString, on: bool) {

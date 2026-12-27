@@ -113,7 +113,7 @@ Item {
         }
 
         function test_run_data() {
-            return looks(["done", "failed", "live"]).filter(look => wanted("run-" + look.tag));
+            return looks(["done", "failed", "live", "film"]).filter(look => wanted("run-" + look.tag));
         }
 
         function test_run(look) {
@@ -122,11 +122,17 @@ Item {
             main.window.go("run", {
                 "done": "0810",
                 "failed": "0820",
+                "film": "0770",
                 "live": "0900"
             }[look.scene], "");
             if (look.scene === "done") {
                 see("Read the forecast");
                 click(all(main.window.contentItem).find(item => item instanceof StepCard && item.row.number === 2));
+            }
+            if (look.scene === "film") {
+                see("0:00 of 0:07");
+                click(all(main.window.contentItem).find(item => item instanceof StepCard && item.row.number === 3));
+                see("0:02 of 0:07");
             }
             takeAll("run-" + look.tag);
         }

@@ -55,6 +55,13 @@ Item {
             compare(lastAsked("save_settings").harmless[0], "com.example.coins");
         }
 
+        function test_looking_whether_everything_is_there() {
+            open("quiet");
+            press("Look whether everything is there");
+            see("The keyring is open.");
+            see("“tactotum service install” has systemd start it.");
+        }
+
         function test_numbers_and_switches() {
             open("quiet");
             press("Throw films and pictures away after: more");

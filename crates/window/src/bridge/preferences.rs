@@ -6,7 +6,7 @@ use cxx_qt::{CxxQtType as _, Threading as _};
 use cxx_qt_lib::{QString, QVariant};
 use serde::Serialize;
 use tactotum_core::settings::Settings;
-use tactotum_protocol::{News, Reply, Request, Secret};
+use tactotum_protocol::{Finding, Health, News, Reply, Request, Secret};
 
 use super::renews;
 use crate::hub::{Happening, hub};
@@ -100,6 +100,10 @@ pub mod qobject {
         /// Out of bounds or not: `add`, `remove`, `harmless` or `suspect`.
         #[qinvokable]
         fn bound(self: Pin<&mut Preferences>, package: &QString, act: &QString);
+
+        /// Looks whether everything that is needed is there.
+        #[qinvokable]
+        fn examine(self: Pin<&mut Preferences>);
 
         /// How large the letters are, in percent.
         #[qinvokable]
@@ -316,6 +320,21 @@ impl qobject::Preferences {
         self.change(|all| bounds::bound(all, &package.to_string(), &act.to_string()));
         // Only the service knows whether an app is still suspected.
         self.find_apps();
+    }
+
+    fn examine(self: Pin<&mut Self>) {
+        let thread = self.qt_thread();
+        self.look(|asked| (asked.examining, asked.findings) = (true, Vec::new()));
+        hub().ask(Request::Examine, move |_, answer| {
+            let findings = match answer {
+                Ok(Reply::Findings(findings)) => findings,
+                Ok(_) => Vec::new(),
+                Err(why) => vec![Finding { what: why.what, health: Health::Bad, advice: why.hint }],
+            };
+            let _ = thread.queue(move |this| {
+                this.look(|asked| (asked.examining, asked.findings) = (false, findings));
+            });
+        });
     }
 
     // ---- the simple ones ----

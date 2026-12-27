@@ -1,5 +1,6 @@
 //! Pictures from the made-up phone.
 
+use std::path::Path;
 use std::sync::OnceLock;
 use std::time::Duration;
 
@@ -9,6 +10,7 @@ use tactotum_core::ports::{Phone as _, PhoneError};
 use tactotum_core::screen::{NodeId, Picture, Rect};
 use tactotum_core::settings::Settings;
 use tactotum_core::task::Allowed;
+use tactotum_film::{Frame, Packing, Writer};
 use tactotum_testkit::{FakePhone, Pace};
 
 const LUMEN: &str = "com.example.lumen";
@@ -60,4 +62,22 @@ async fn film() -> Result<Vec<Moment>, PhoneError> {
         phone.settle(Duration::from_millis(5), Duration::from_millis(200)).await?;
     }
     Ok(moments)
+}
+
+/// Writes these moments down as a film of seven seconds. The bytes of the pictures are PNG, which whoever shows them
+/// finds out by looking.
+pub fn write_film(path: &Path) -> Option<()> {
+    let mut writer = Writer::new(path);
+    for (moment, step) in moments().iter().zip(super::steps::lights()) {
+        let frame = Frame {
+            at: if step.number == 1 { Duration::ZERO } else { Duration::from_millis(step.at_millis - 300) },
+            packing: Packing::Jpeg,
+            key: true,
+            width: moment.picture.size.width.try_into().ok()?,
+            height: moment.picture.size.height.try_into().ok()?,
+            bytes: &moment.picture.bytes,
+        };
+        writer.frame(&frame).ok()?;
+    }
+    writer.finish(Duration::from_secs(7)).ok().map(drop)
 }

@@ -13,6 +13,8 @@ Item {
     property int chosen: -1
     // Whether every place on it can be looked at, or only the steps.
     property bool free: false
+    // How long all of it is, in milliseconds, if that is not what the shares of the steps were counted with.
+    property real length: 0
 
     signal stepAsked(int index)
     signal asked(real share)
@@ -57,8 +59,9 @@ Item {
 
             required property int index
             required property var modelData
+            readonly property real place: line.length > 0 ? Math.min(1, modelData.at / line.length) : modelData.share
 
-            x: tip.width / 2 + line.room * modelData.share - width / 2
+            x: tip.width / 2 + line.room * place - width / 2
             anchors.verticalCenter: parent.verticalCenter
             width: Theme.sized(26)
             height: width
@@ -72,9 +75,9 @@ Item {
                     width: Theme.sized(mark.hovered ? 22 : 18)
                     height: width
                     radius: width / 2
-                    color: mark.modelData.known ? (mark.modelData.share <= line.share ? Theme.trace : Theme.ahead) : Theme.ground
+                    color: mark.modelData.known ? (mark.place <= line.share + 0.0001 ? Theme.trace : Theme.ahead) : Theme.ground
                     border.width: 3
-                    border.color: mark.modelData.share <= line.share ? Theme.trace : Theme.edge
+                    border.color: mark.place <= line.share + 0.0001 ? Theme.trace : Theme.edge
                 }
             }
 

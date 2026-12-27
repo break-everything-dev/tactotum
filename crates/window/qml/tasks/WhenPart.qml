@@ -72,6 +72,33 @@ Part {
         }
     }
 
+    Button {
+        visible: part.view.askable || part.view.asking
+        symbol: "circle-question-mark"
+        text: part.view.asking ? "Thinking about it…" : "Ask a model what I mean"
+        enabled: part.view.askable
+        onClicked: part.editor.askWhen()
+    }
+
+    Message {
+        width: parent.width
+        visible: part.view.means !== ""
+        symbol: "circle-question-mark"
+        words: "Do you mean: " + part.view.means + "?"
+        button: "Yes"
+        onPressed: {
+            when.text = part.view.means;
+            part.editor.write("when", part.view.means);
+        }
+    }
+
+    Words {
+        width: parent.width
+        visible: text !== ""
+        text: part.view.unknown
+        color: Theme.soft
+    }
+
     Flow {
         width: parent.width
         spacing: Theme.gap2

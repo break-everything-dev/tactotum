@@ -14,7 +14,7 @@ use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use tactotum_core::run::{Outcome, RunId};
 use tactotum_protocol::mirror::{Header, Kind};
-use tactotum_protocol::{Call, Line, News, Reply, Request, address};
+use tactotum_protocol::{Call, Line, News, Reply, Request, address, home};
 
 use super::made_up::{Scene, state};
 use super::state::State;
@@ -140,10 +140,17 @@ impl Pretend {
                 return;
             }
             let quits = request == Request::Quit;
-            let (result, news) = match request {
+            let (mut result, news) = match request {
                 Request::StepPicture { step, .. } => (Ok(picture(step)), Vec::new()),
                 request => lock(&self.inside.state).react(request),
             };
+            if let Ok(Reply::Run(card)) = &mut result
+                && card.run.title == "Evening lights"
+            {
+                // The others have only pictures, as if this film had been thrown away or never made.
+                let film = home().join(format!("{}.mp4", card.run.id.0));
+                card.film = glass::write_film(&film).map(|()| film.to_string_lossy().into_owned());
+            }
             if (&**client).write_all(&written(&Line::Reply { id, result })).is_err() {
                 return;
             }

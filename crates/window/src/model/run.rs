@@ -1,5 +1,7 @@
 //! A run, looked at afterwards or while it goes on: every step, why it was done, and how long it took.
 
+use std::fmt::Write as _;
+
 use serde::Serialize;
 use tactotum_core::run::{Effort, Run, Source, Step};
 use tactotum_core::screen::Size;
@@ -37,6 +39,8 @@ pub struct View {
     /// How long all of it is, in milliseconds.
     pub length: f64,
     pub film: String,
+    /// The same as an address, for another player.
+    pub film_url: String,
     pub kept: bool,
     /// When it will be thrown away.
     pub until: String,
@@ -130,6 +134,7 @@ pub fn view(asked: &Asked, known: &Known) -> View {
         effort: effort(&run.effort, &run.models),
         length,
         film: card.film.clone().unwrap_or_default(),
+        film_url: card.film.as_deref().map(file_url).unwrap_or_default(),
         kept: card.kept,
         until: match card.until {
             _ if card.kept => "Kept until you delete it.".into(),
@@ -194,6 +199,19 @@ fn row(step: &Step, length: f64, above: bool, below: bool) -> StepRow {
         above,
         below,
     }
+}
+
+/// The path of a file as an address, in which only letters, digits and a few signs may stand as they are.
+fn file_url(path: &str) -> String {
+    let mut url = String::from("file://");
+    for byte in path.bytes() {
+        if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
+            url.push(byte.into());
+        } else {
+            let _ = write!(url, "%{byte:02X}");
+        }
+    }
+    url
 }
 
 /// `0:04`
@@ -268,6 +286,14 @@ mod tests {
         assert_eq!(clock(step.at_millis), "1:01");
         step.screen = Size::default();
         assert_eq!(super::spot(&step), None, "older runs do not say how large the screen was");
+    }
+
+    #[test]
+    fn a_film_can_lie_in_a_folder_with_any_name() {
+        assert_eq!(
+            file_url("/home/ada/my films/50%#ü.mp4"),
+            "file:///home/ada/my%20films/50%25%23%C3%BC.mp4"
+        );
     }
 
     #[test]

@@ -11,6 +11,11 @@ use super::time::Now;
 /// So many of the next times are looked up.
 const TIMES: usize = 5;
 
+/// Whether a model could know what somebody means whom we do not understand.
+pub fn is_worth_asking(when: &str, now: &Now) -> bool {
+    schedule::read(when, now.wall()).is_err_and(|why| !why.hopeless)
+}
+
 /// What a schedule in plain English means now.
 pub fn reading(when: &str, now: &Now) -> Reading {
     if when.trim().is_empty() {
