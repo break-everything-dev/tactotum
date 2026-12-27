@@ -1,6 +1,7 @@
 //! Notices on the desktop, and keeping the laptop awake while a task runs.
 
 use std::collections::HashMap;
+use std::time::Duration;
 
 use async_trait::async_trait;
 use tokio::sync::Mutex;
@@ -14,6 +15,8 @@ use crate::world::{Choice, Desktop, DesktopNotice, OnDesktop};
 const STAYS: i32 = 0;
 /// Goes when the desktop thinks that it should.
 const AS_USUAL: i32 = -1;
+/// A click and the end of its notice are told within this time, in whichever order they are heard.
+const AT_ONCE: Duration = Duration::from_millis(100);
 
 #[zbus::proxy(
     interface = "org.freedesktop.Notifications",
@@ -103,7 +106,8 @@ impl RealDesktop {
                         None => break None,
                     },
                     closing = next(&mut closings) => match closing.as_ref().map(NotificationClosed::args) {
-                        Some(Ok(closing)) if closing.id == id => break None,
+                        // Pressing a button closes the notice as well, and we may see that first.
+                        Some(Ok(closing)) if closing.id == id => break just_pressed(&mut clicks, id).await,
                         Some(_) => {}
                         None => break None,
                     },
@@ -114,6 +118,18 @@ impl RealDesktop {
         });
         Ok(RealNotice { id, notifications: Some(notifications), choice, listening: listening.abort_handle() })
     }
+}
+
+/// The button that was pressed at the moment when a notice was closed, if any was.
+async fn just_pressed(clicks: &mut ActionInvokedStream, id: u32) -> Option<Choice> {
+    while let Ok(Some(click)) = tokio::time::timeout(AT_ONCE, next(clicks)).await {
+        if let Ok(click) = click.args()
+            && click.id == id
+        {
+            return choice_of(&click.action_key);
+        }
+    }
+    None
 }
 
 /// The next thing in a stream, without a crate for this one line.
@@ -215,7 +231,6 @@ fn without_markup(text: &str) -> String {
 mod tests {
     use std::os::unix::net::UnixStream;
     use std::sync::{Arc, Mutex as StdMutex};
-    use std::time::Duration;
 
     use zbus::object_server::SignalEmitter;
 
@@ -248,6 +263,8 @@ mod tests {
             Self::action_invoked(&emitter, 6, "skip".into()).await.unwrap();
             if let Some(last) = actions.iter().rev().nth(1) {
                 Self::action_invoked(&emitter, 7, last.clone()).await.unwrap();
+                // Pressing a button closes a notice, says the specification.
+                Self::notification_closed(&emitter, 7, 2).await.unwrap();
             }
             7
         }
@@ -263,6 +280,9 @@ mod tests {
         #[zbus(signal)]
         async fn action_invoked(emitter: &SignalEmitter<'_>, id: u32, action_key: String)
         -> zbus::Result<()>;
+
+        #[zbus(signal)]
+        async fn notification_closed(emitter: &SignalEmitter<'_>, id: u32, reason: u32) -> zbus::Result<()>;
     }
 
     async fn desktop() -> (RealDesktop, MadeUp, Connection) {
@@ -301,6 +321,18 @@ mod tests {
                 "closed 7"
             ]
         );
+    }
+
+    #[tokio::test]
+    async fn a_button_counts_although_the_desktop_closes_the_notice_at_the_same_moment() {
+        let (desktop, _made_up, _served) = desktop().await;
+        // Which of the two is seen first is a matter of luck.
+        for time in 0..50 {
+            let buttons = vec![(Choice::Skip, "Skip")];
+            let notice = DesktopNotice { title: "Soon".into(), text: String::new(), buttons, stays: true };
+            let mut shown = desktop.notice(notice).await.unwrap();
+            assert_eq!(shown.choice().await, Some(Choice::Skip), "the {time}th time");
+        }
     }
 
     #[tokio::test]
