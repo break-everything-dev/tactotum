@@ -1,0 +1,230 @@
+[
+  {
+    "name": "phone_screen",
+    "title": "Look at the phone",
+    "description": "What is on the screen now, as a list. Lines that begin with a number can be touched. Ask for the picture only if the list says too little, as with games, maps and videos.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "phone": {"type": "string", "description": "Which phone. Not needed if there is only one."},
+        "picture": {"type": "boolean", "description": "Send a picture too."}
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": true}
+  },
+  {
+    "name": "phone_tap",
+    "title": "Tap",
+    "description": "Touch something on the screen, by its number in the list, or by its place in a picture. Answers with the new screen.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "how": {"type": "string", "enum": ["once", "twice", "hold"], "description": "Usually once."},
+        "on": {"type": "integer", "minimum": 0, "description": "The number in the list of phone_screen."},
+        "phone": {"type": "string", "description": "Which phone. Not needed if there is only one."},
+        "x": {"type": "integer", "description": "Without a number: from the left, in thousandths of the width."},
+        "y": {"type": "integer", "description": "Without a number: from the top, in thousandths of the height."}
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true, "openWorldHint": true}
+  },
+  {
+    "name": "phone_write",
+    "title": "Write",
+    "description": "Write into a field. Without a number, into the one that has the cursor. Never write passwords or codes.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "add": {"type": "boolean", "description": "Keep what is there and write behind it."},
+        "enter": {"type": "boolean", "description": "Press Enter afterwards, to search or to go on."},
+        "on": {"type": "integer", "minimum": 0, "description": "The number in the list of phone_screen."},
+        "phone": {"type": "string", "description": "Which phone. Not needed if there is only one."},
+        "text": {"type": "string"}
+      },
+      "required": ["text"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true, "openWorldHint": true}
+  },
+  {
+    "name": "phone_scroll",
+    "title": "Scroll",
+    "description": "Move a list by about one screen. Down shows what is further down.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "direction": {"type": "string", "enum": ["up", "down", "left", "right"]},
+        "on": {"type": "integer", "minimum": 0, "description": "The number in the list of phone_screen."},
+        "phone": {"type": "string", "description": "Which phone. Not needed if there is only one."}
+      },
+      "required": ["direction"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true, "openWorldHint": true}
+  },
+  {
+    "name": "phone_press",
+    "title": "Press a key",
+    "description": "Press a key that every phone has.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "enum": [
+            "back",
+            "home",
+            "recents",
+            "enter",
+            "backspace",
+            "notifications",
+            "quick_settings",
+            "volume_up",
+            "volume_down",
+            "play_pause"
+          ]
+        },
+        "phone": {"type": "string", "description": "Which phone. Not needed if there is only one."}
+      },
+      "required": ["key"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true, "openWorldHint": true}
+  },
+  {
+    "name": "phone_open",
+    "title": "Open an app",
+    "description": "Bring an app to the front, by the name under its icon or by its package.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "app": {"type": "string"},
+        "phone": {"type": "string", "description": "Which phone. Not needed if there is only one."}
+      },
+      "required": ["app"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true, "openWorldHint": true}
+  },
+  {
+    "name": "phone_apps",
+    "title": "List the apps",
+    "description": "The apps on the phone, and which of them are out of bounds because they deal with money.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {"phone": {"type": "string", "description": "Which phone. Not needed if there is only one."}},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": true}
+  },
+  {
+    "name": "phone_wake",
+    "title": "Wake the phone",
+    "description": "Turn the screen on and unlock it, if its owner has made that possible.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {"phone": {"type": "string", "description": "Which phone. Not needed if there is only one."}},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true, "openWorldHint": true}
+  },
+  {
+    "name": "phone_lock",
+    "title": "Lock the phone",
+    "description": "Turn the screen off. Do this when you have finished.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {"phone": {"type": "string", "description": "Which phone. Not needed if there is only one."}},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true, "openWorldHint": true}
+  },
+  {
+    "name": "do_task",
+    "title": "Have something done",
+    "description": "Have Tactotum do something by itself, just once, and wait until it is done. Quicker than single gestures if you know what you want. It is filmed, and its owner is asked before anything is sent or deleted.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instructions": {"type": "string", "description": "What to do, in plain English."},
+        "phone": {"type": "string", "description": "Which phone. Not needed if there is only one."}
+      },
+      "required": ["instructions"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true, "openWorldHint": true}
+  },
+  {
+    "name": "run_task",
+    "title": "Run a task",
+    "description": "Run one of the owner's tasks now and wait until it is done.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {"task": {"type": "string", "description": "Its name, as list_tasks gives it."}},
+      "required": ["task"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true, "openWorldHint": true}
+  },
+  {
+    "name": "list_tasks",
+    "title": "List the tasks",
+    "description": "The owner's tasks, and when each of them runs next.",
+    "inputSchema": {"type": "object", "properties": {}, "required": [], "additionalProperties": false},
+    "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": true}
+  },
+  {
+    "name": "add_task",
+    "title": "Add a task",
+    "description": "Add a task that runs by itself. It asks its owner before it sends or deletes anything.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "instructions": {"type": "string", "description": "What to do, in plain English."},
+        "remember": {
+          "type": "boolean",
+          "description": "Keep a notebook from one run to the next, for tasks that build on each other."
+        },
+        "title": {"type": "string", "description": "What to call it."},
+        "when": {
+          "type": "string",
+          "description": "When, in plain English: “weekdays at 7:30”, “every other Tuesday at noon”, “on 3 March 2027 at 10:00”. Leave it out for a task that is only started by hand."
+        }
+      },
+      "required": ["instructions"],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": false, "destructiveHint": true, "openWorldHint": true}
+  },
+  {
+    "name": "next",
+    "title": "What is due",
+    "description": "What is due in the days to come.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {"days": {"type": "integer", "minimum": 1, "maximum": 366, "description": "Usually 7."}},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": true}
+  },
+  {
+    "name": "run_log",
+    "title": "Look at a run",
+    "description": "What was done in a run, step by step. Without a name, the last few runs are listed.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {"run": {"type": "string", "description": "The name of a run."}},
+      "required": [],
+      "additionalProperties": false
+    },
+    "annotations": {"readOnlyHint": true, "destructiveHint": false, "openWorldHint": true}
+  }
+]

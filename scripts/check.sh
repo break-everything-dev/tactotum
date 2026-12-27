@@ -21,6 +21,11 @@ fi
 cargo fmt --all --check
 cargo clippy "${crates[@]}" --all-targets --locked -- -D warnings
 cargo test "${crates[@]}" --locked --quiet
+if [[ -z "${1:-}" ]]; then
+    # The program from end to end, with a made-up phone.
+    cargo clippy -p tactotum --all-targets --features pretend --locked -- -D warnings
+    cargo test -p tactotum --features pretend --test pretend --locked --quiet
+fi
 if [[ "${1:-}" == window ]]; then scripts/check-qml.sh; fi
 RUSTDOCFLAGS="-D warnings" cargo doc "${crates[@]}" --no-deps --document-private-items --locked --quiet
 if command -v shellcheck >/dev/null; then git ls-files '*.sh' | xargs -r shellcheck; fi

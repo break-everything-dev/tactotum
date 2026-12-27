@@ -1,0 +1,20 @@
+# The service of Tactotum, for `systemctl --user`. `tactotum service install` writes it for one user; packages put
+# it into /usr/lib/systemd/user.
+[Unit]
+Description=Tactotum, which does things on your Android phone while you are away
+Documentation=https://github.com/break-everything-dev/tactotum
+
+[Service]
+ExecStart=/usr/bin/tactotum service
+Restart=on-failure
+RestartSec=5
+# A running task gives the phone back first: locked, if it was locked.
+TimeoutStopSec=40
+# Only the service itself. ADB's server may have been started by it, and others use that too.
+KillMode=process
+NoNewPrivileges=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=default.target

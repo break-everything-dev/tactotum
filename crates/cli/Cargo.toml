@@ -13,8 +13,24 @@ authors.workspace = true
 pretend = ["tactotum-service/pretend"]
 
 [dependencies]
+tactotum-core.workspace = true
+tactotum-protocol.workspace = true
 tactotum-service.workspace = true
 clap = { version = "4.6", features = ["derive", "wrap_help"] }
+clap_complete = "4.6"
+clap_mangen = "0.3"
+jiff.workspace = true
+rpassword = "8"
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["io-std", "io-util", "macros", "net", "process", "rt", "signal", "sync", "time"] }
+zeroize.workspace = true
+
+[[test]]
+name = "pretend"
+required-features = ["pretend"]
 
 [lints]
 workspace = true
