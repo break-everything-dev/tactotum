@@ -10,17 +10,18 @@ use tactotum_core::{
     gesture::{Gesture, Key, Target},
     guard::{field_of, is_same, is_same_field, stands_in},
     route::{Looks, Route, RouteDeed, find},
-    run::Outcome,
+    run::{Outcome, Source},
     screen::{Node, NodeId, Screen, tree::Tree},
     task::Allowed,
+    words::quoted,
 };
 use tokio::time::Instant;
 
 use crate::{
-    asking::wants_it_unsent,
+    asking::{quoted_texts, wants_it_unsent},
     flight::{Flight, Going},
     hands::{Act, Did},
-    trace::Deed,
+    trace::{Deed, told},
     view::title,
     walk::route_act,
 };
@@ -29,8 +30,6 @@ use crate::{
 const TIDYING: Duration = Duration::from_secs(10);
 /// So many fields are emptied at most.
 const MOST_FIELDS: usize = 5;
-
-const WRITE_IT_YOURSELF: &str = "Nothing was sent, because what stands in the field was not written by you in this run, or not all of it. Write all of it into the field yourself, and then send it";
 
 /// After so long, a text that still stands in its field has not been sent. Some apps only empty it once it has gone.
 const GOING_OUT: Duration = Duration::from_secs(3);
@@ -92,7 +91,14 @@ impl Flight<'_> {
         if not_ours().any(|(_, node)| is_theirs(node)) {
             return Err(self.their_draft(page).await?);
         }
-        Ok(not_ours().next().map(|_| WRITE_IT_YOURSELF.to_owned()))
+        Ok(not_ours().next().map(|(_, node)| {
+            tracing::debug!(reason = "the text in the field was not written in this run", "not done");
+            let field = if node.hint.is_empty() { "the field".to_owned() } else { quoted(&node.hint) };
+            format!(
+                "Nothing was sent, because what stands in {field} was not written by you in this run, or not all of it. \
+                 First use \"write\" on {field} with all of the text, even if it says the same already. Then send it"
+            )
+        }))
     }
 
     /// Whether the last message has really gone. In many apps the enter key does not send, and in some it begins a new
@@ -119,6 +125,7 @@ impl Flight<'_> {
             // A key that does not send is no step of a route either.
             deed.aside |= deed.what == RouteDeed::Press(Key::Enter);
         }
+        tracing::debug!(at, "nothing has been sent: the text still stands in its field");
         self.note("(Nothing has been sent by that: the text still stands in its field)");
         Ok(false)
     }
@@ -166,6 +173,33 @@ impl Flight<'_> {
         self.straightened.insert(text);
         let act = Act { aside: true, ..route_act(gesture, deed, None) };
         self.perform(&cleared, screen, act, false).await?;
+        self.arrive().await?;
+        Ok(true)
+    }
+
+    /// The very words of the task stand in the field already, left over from a run that was cut off. Writes them once more,
+    /// so that they are ours. Says whether anything was done.
+    pub async fn take_over(&mut self, screen: &Screen, source: Source) -> Going<bool> {
+        let wanted = quoted_texts(&self.job.instructions);
+        let left = self.guard.filled(screen).into_iter().find_map(|(id, node)| {
+            let text = wanted.iter().find(|text| is_same(text, &node.text))?;
+            (self.whose(node) == Whose::Theirs).then(|| (id, (*text).to_owned()))
+        });
+        let Some((id, text)) = left else { return Ok(false) };
+        let Some(field) = Looks::of(&Tree::new(screen), id) else { return Ok(false) };
+        let gesture = Gesture::Write { target: Some(Target::Node(id)), text: text.clone(), replace: true };
+        let Ok(cleared) = self.guard.clear(screen, gesture.clone(), &self.job.allowed) else {
+            return Ok(false);
+        };
+        self.landed(screen);
+        let deed = RouteDeed::Write { field, text, replace: true };
+        let words = told(&deed);
+        // This is a step like any other: on another day the field will be empty.
+        let act = Act { source, ..route_act(gesture, deed, None) };
+        if self.perform(&cleared, screen, act, false).await? != Did::Yes {
+            return Ok(false);
+        }
+        self.note(&words);
         self.arrive().await?;
         Ok(true)
     }

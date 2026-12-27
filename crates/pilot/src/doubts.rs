@@ -68,6 +68,7 @@ impl Flight<'_> {
                 let has_sent = self.sent.values().any(|at| at + 1 == self.trace.len());
                 if !insists && !has_sent && (self.asked_to_stay.is_none() || self.left.contains(&print)) {
                     self.asked_to_stay = Some(self.trace.len());
+                    tracing::debug!(reason = "it would leave the page that has just come up", "not done");
                     self.note(LEAVING);
                     return true;
                 }
@@ -79,6 +80,7 @@ impl Flight<'_> {
                 if self.circles.trying(print, "undo") > 0 {
                     return false;
                 }
+                tracing::debug!(reason = "it would undo what was just done", "not done");
                 self.note(&format!("You wanted to touch something again that {state}. {OWN_WORK}"));
                 true
             }
@@ -116,18 +118,23 @@ impl Flight<'_> {
     /// Whether to believe that the goal is reached.
     pub fn accept_done(&mut self, say: &str, screen: &Screen) -> Option<Asked> {
         let doubts = [
-            self.steps.is_empty().then(|| IDLE.to_owned()),
-            self.is_unsent(screen).then(|| UNSENT.to_owned()),
-            self.is_for_the_till().then(|| NOT_PAID.to_owned()),
+            self.steps.is_empty().then(|| ("nothing was done yet", IDLE.to_owned())),
+            self.is_unsent(screen).then(|| ("a text is not sent yet", UNSENT.to_owned())),
+            self.is_for_the_till().then(|| ("nothing was paid", NOT_PAID.to_owned())),
             self.unseen(say, screen).map(|words| {
                 let where_to = self.untouched(screen).map_or_else(
                     || "Look for them: scroll, or open the part of the app where they are".to_owned(),
                     |label| format!("Touch {label} and look there"),
                 );
-                format!("{UNSEEN} {words}. {where_to}. Only if that makes no sense, say \"done\" again")
+                let doubt =
+                    format!("{UNSEEN} {words}. {where_to}. Only if that makes no sense, say \"done\" again");
+                ("nobody has seen what it speaks of", doubt)
             }),
             self.untouched(screen).map(|label| {
-                format!("{UNTOUCHED} {label}. If the task needs it, touch it now. If not, say \"done\" again")
+                let doubt = format!(
+                    "{UNTOUCHED} {label}. If the task needs it, touch it now. If not, say \"done\" again"
+                );
+                ("something that the task speaks of was not touched", doubt)
             }),
         ];
         // Each doubt is told once, whatever words it is about.
@@ -135,7 +142,8 @@ impl Flight<'_> {
             let begin: String = doubt.chars().take(75).collect();
             self.history.iter().any(|line| line.contains(&begin))
         };
-        if let Some(doubt) = doubts.into_iter().flatten().find(|doubt| !told(doubt)) {
+        if let Some((reason, doubt)) = doubts.into_iter().flatten().find(|(_, doubt)| !told(doubt)) {
+            tracing::debug!(reason, "it does not count as done yet");
             self.note(&doubt);
             return None;
         }

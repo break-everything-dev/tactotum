@@ -69,6 +69,7 @@ impl Flight<'_> {
         };
         for (index, (wish, mut node, looks)) in planned.into_iter().enumerate() {
             if let Some(on) = number_of(&wish).filter(|_| looks.is_none()) {
+                tracing::debug!(on, reason = "there is no such number", "not done");
                 self.note(&format!("There was no [{on}] on the screen. Only use numbers that are there"));
                 break;
             }
@@ -103,6 +104,7 @@ impl Flight<'_> {
                 let words = told(&deed);
                 let first = index == 0 && position == 0;
                 if first && self.circles.trying(print, &words) >= 2 {
+                    tracing::debug!(reason = "it was wanted here twice already", "not done");
                     self.note(&format!(
                         "{words}: tried here twice already, and it did not help. Try something else"
                     ));
@@ -125,6 +127,7 @@ impl Flight<'_> {
                 match self.act(&screen, act).await? {
                     Did::Yes => self.note(&words),
                     Did::TooLate => {
+                        tracing::debug!(reason = "the screen has changed before that", "not done");
                         self.note(&format!(
                             "{words}: the screen changed before that, so nothing was touched"
                         ));

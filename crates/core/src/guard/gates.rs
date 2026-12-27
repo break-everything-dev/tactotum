@@ -1,6 +1,7 @@
 //! What needs the permission of the owner, and what nobody but the owner may do.
 
 use super::{
+    drafts::stands_beside_a_message,
     kinds::{Kind, is_texting},
     numbers,
     page::{Page, split_name},
@@ -278,6 +279,7 @@ impl<'a, 'b> Touching<'a, 'b> {
             || self.is_button() && self.any(|text| text.length() <= 6 && VOCABULARY.sends_first.begins(text))
             || name.is_some_and(|name| VOCABULARY.sends_first.inside(&name).is_some())
             || telephone()
+            || stands_beside_a_message(self.page, self.id)
             || self.agrees_to(|text| is_label(text) && VOCABULARY.sends_first.begins(text));
         sends.then(|| self.label())
     }

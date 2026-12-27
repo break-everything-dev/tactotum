@@ -23,6 +23,9 @@ pub struct Trouble {
     pub adverts: u32,
     /// Tabs do not say which of them is open. It can only be seen by its colour.
     pub mute_tabs: bool,
+    /// Messengers send by a picture beside the field that says nothing about itself. Before anything is written, there is
+    /// the picture of somebody at its place.
+    pub wordless_send: bool,
     /// The enter key begins a new line in every field.
     pub enter_breaks: bool,
     /// The key "back" does nothing, as in many games.

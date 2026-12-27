@@ -50,6 +50,17 @@ pub enum Wish {
     AskOwner(String),
 }
 
+/// Wishes without the texts that are to be written: those are for somebody else than who reads a log.
+pub fn for_the_log(wishes: &[Wish]) -> String {
+    let words = wishes.iter().map(|wish| match wish {
+        Wish::Write { on, text, enter } => {
+            format!("Write {{ on: {on}, letters: {}, enter: {enter} }}", text.chars().count())
+        }
+        other => format!("{other:?}"),
+    });
+    words.collect::<Vec<_>>().join(", ")
+}
+
 /// What a model has decided.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Decision {
@@ -179,6 +190,13 @@ fn read_wish(wish: &Value) -> Option<Wish> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_log_does_not_repeat_what_is_written_to_somebody() {
+        let write = Wish::Write { on: 2, text: "See you at six".into(), enter: true };
+        let log = for_the_log(&[write, Wish::Tap(3)]);
+        assert_eq!(log, "Write { on: 2, letters: 14, enter: true }, Tap(3)");
+    }
 
     #[test]
     fn a_decision_is_read_in_order_and_not_too_far_ahead() {

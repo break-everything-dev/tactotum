@@ -90,6 +90,8 @@ amount only makes the guard refuse what commits to something: *confirm*, *book*,
 
 - ***Enter*** presses whatever has the focus, so it is judged like a tap on that. In a form where money can be spent, or
   above a button that pays, it is refused; in a search field it is not.
+- **A picture without a word** beside a message that has been written is the button that sends it, in most messengers. It is
+  taken for one, unless its name in the app says something else.
 - **Assistants do what they are told.** Writing to one is sending, and an order or a payment is refused.
 - **A button in a notice** is judged by the whole notice: *Approve* below "Payment of £49.99" pays.
 - **The telephone network** moves money too: the menu of the SIM card is out of bounds, dialogues after a code such as `*123#`

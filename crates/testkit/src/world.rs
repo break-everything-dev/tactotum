@@ -17,6 +17,7 @@ use crate::{
     phone::Pace,
     popup::Popup,
     trouble::{Dice, Trouble},
+    wordless::without_words,
 };
 
 /// The package of the home screen.
@@ -189,6 +190,9 @@ impl World {
         let dress = self.dress.get(&empty.screen.package).copied().unwrap_or_default();
         self.shown = page.draw(dress, self.scrolled, generation);
         self.shown.screen.blank = self.is_blank && self.popup.is_none();
+        if self.trouble.wordless_send {
+            without_words(&mut self.shown);
+        }
         if self.trouble.mute_tabs {
             self.shown.screen.nodes.iter_mut().for_each(|node| node.selected = false);
         }

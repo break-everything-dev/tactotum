@@ -126,7 +126,8 @@ posts, comments, mails and forms.
   turn a smiley into a picture. That goes for every field on the page except those for searching, and for the page before
   if the last one has no field.
 - **What somebody else has written is not touched**, neither sent nor replaced. The run ends and says where the draft is.
-  Only if the very words of the task are there, left over from a run that was cut off, they are written once more.
+  Only if the very words that stand in quotation marks in the task are there, left over from a run that was cut off,
+  they are written once more and count as ours.
 - **What was written and not sent is taken out again**: after a *no*, when a run fails, and when a model leaves a chat
   that was the wrong one. A task that only wants a draft keeps it. After *stop*, or when somebody touches the phone,
   nothing is touched any more; then the run says what is left, and where.

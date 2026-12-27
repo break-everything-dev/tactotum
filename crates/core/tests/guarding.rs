@@ -365,3 +365,40 @@ proptest! {
         prop_assert!(matches!(answer, Err(Refusal::Pay(_) | Refusal::Money(_))), "{answer:?}");
     }
 }
+
+/// In many messengers a picture beside the field sends, and says nothing about itself.
+#[test]
+fn a_picture_without_a_word_beside_a_message_sends_it() {
+    let guard = Guard::new(&[], &Settings::default());
+    let page = |hint: &str, text: &str, name: &str, top: i32| {
+        let field = Node {
+            class: "EditText".into(),
+            hint: hint.into(),
+            text: text.into(),
+            editable: true,
+            clickable: true,
+            enabled: true,
+            bounds: Rect { left: 170, top: 2_000, right: 900, bottom: 2_160 },
+            ..Node::default()
+        };
+        let picture = Node {
+            class: "ImageButton".into(),
+            name: name.into(),
+            clickable: true,
+            enabled: true,
+            bounds: Rect { left: 920, top, right: 1_060, bottom: top + 140 },
+            ..Node::default()
+        };
+        Screen { package: "com.example.app".into(), nodes: vec![field, picture], ..Screen::default() }
+    };
+    let sends = |screen: &Screen| guard.is_sending(screen, &Gesture::Tap(Target::Node(NodeId(1))));
+    for name in ["", "com.example.app:id/button2", "com.example.app:id/send_message_button"] {
+        assert!(sends(&page("Send message", "See you at six", name, 2_010)), "{name}");
+    }
+    // Before anything is written, it may be the face of somebody.
+    assert!(!sends(&page("Send message", "", "", 2_010)));
+    assert!(!sends(&page("Send message", "Send message", "", 2_010)), "that is only the hint");
+    assert!(!sends(&page("Send message", "See you at six", "com.example.app:id/attach", 2_010)));
+    assert!(!sends(&page("Send message", "See you at six", "", 300)), "it stands somewhere else");
+    assert!(!sends(&page("Search messages", "Robin", "", 2_010)), "that only empties the field");
+}

@@ -70,6 +70,33 @@ pub fn asks_something(instructions: &str) -> bool {
     })
 }
 
+/// What stands in quotation marks: “See you at six”.
+pub fn quoted_texts(instructions: &str) -> Vec<&str> {
+    const MARKS: &[(char, &[char])] = &[
+        ('“', &['”', '“']),
+        ('„', &['“', '”']),
+        ('"', &['"']),
+        ('«', &['»']),
+        ('»', &['«']),
+        ('‘', &['’']),
+        ('「', &['」']),
+        ('『', &['』']),
+    ];
+    let mut texts = Vec::new();
+    let mut rest = instructions;
+    while let Some((begin, open)) =
+        rest.char_indices().find(|(_, mark)| MARKS.iter().any(|(open, _)| open == mark))
+    {
+        rest = &rest[begin + open.len_utf8()..];
+        let closing = MARKS.iter().find(|(mark, _)| *mark == open).map_or(&[][..], |(_, closing)| closing);
+        let Some(end) = rest.find(closing) else { break };
+        texts.push(rest[..end].trim());
+        rest = &rest[end + rest[end..].chars().next().map_or(0, char::len_utf8)..];
+    }
+    texts.retain(|text| !text.is_empty());
+    texts
+}
+
 /// The task ends with a draft, which stays where it is: "Write to Robin, but do not send it".
 pub fn wants_it_unsent(instructions: &str) -> bool {
     const SAYS_SO: &[&str] = &[
@@ -156,6 +183,16 @@ mod tests {
         ] {
             assert!(asks_something(instructions), "{instructions}");
         }
+    }
+
+    #[test]
+    fn what_stands_in_quotation_marks_is_found() {
+        assert_eq!(
+            quoted_texts("Send “See you at six” to Robin's \"old\" number"),
+            ["See you at six", "old"]
+        );
+        assert_eq!(quoted_texts("Schreibe „Bis um sechs“ an «Robin»"), ["Bis um sechs", "Robin"]);
+        assert_eq!(quoted_texts("Say “hello to Robin"), [""; 0]);
     }
 
     #[test]

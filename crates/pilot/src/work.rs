@@ -86,7 +86,7 @@ impl Flight<'_> {
             let (question, picture) = self.question(&screen, &view, &model, seeing).await?;
             let answer = self.ask(&model, &question, "Asking the model").await?;
             let decision = wishes::read(&answer);
-            tracing::debug!(why = decision.why, wishes = ?decision.wishes, "decided");
+            tracing::debug!(why = decision.why, wishes = wishes::for_the_log(&decision.wishes), "decided");
             if decision.wishes.first() == Some(&Wish::Look) && !eyes.open {
                 eyes.open = true;
                 continue;

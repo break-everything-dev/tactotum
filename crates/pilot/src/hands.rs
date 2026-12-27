@@ -120,18 +120,21 @@ impl Flight<'_> {
         let (cleared, sending) = loop {
             self.spare_their_draft(&screen, &act.gesture).await?;
             let sending = self.sending(&screen, &act.gesture, &words).await?;
-            if let Some(what) = &sending
-                && let Some(why) = self.why_not_send(&screen, what).await?
-            {
-                return Ok(Did::MustNot(why));
-            }
             let writes = matches!(act.gesture, Gesture::Write { .. });
-            if sending.is_some() && !writes && self.straighten(&screen).await? {
+            if sending.is_some()
+                && !writes
+                && (self.take_over(&screen, act.source).await? || self.straighten(&screen).await?)
+            {
                 let Some((now, gesture)) = self.look_again(&screen, &act.gesture).await? else {
                     return Ok(Did::TooLate);
                 };
                 (screen, act.gesture) = (Cow::Owned(now), gesture);
                 continue;
+            }
+            if let Some(what) = &sending
+                && let Some(why) = self.why_not_send(&screen, what).await?
+            {
+                return Ok(Did::MustNot(why));
             }
             // Whoever has said yes to one text has not said yes to another that has come into the field meanwhile.
             allowed.send =
@@ -140,10 +143,11 @@ impl Flight<'_> {
                 Ok(cleared) => break (cleared, sending),
                 Err(refusal) => refusal,
             };
-            // What is on the screen belongs into the log only if somebody asks for all of it.
-            tracing::debug!(%refusal, words, "the guard has said no");
+            // What is on the screen does not belong into a log, and what is written to somebody even less.
+            tracing::debug!(reason = refusal.kind(), gesture = kind(&act.gesture), "the guard has said no");
             match &refusal {
                 Refusal::Send(_) if !allowed.send && self.answers_in_the_wrong_place(act.source) => {
+                    tracing::debug!(reason = "the task does not ask for anything to be sent", "not done");
                     return Ok(Did::MustNot(NO_ANSWER.to_owned()));
                 }
                 Refusal::Send(_) if !allowed.send => {
@@ -203,6 +207,7 @@ impl Flight<'_> {
             self.granted = Some(what.to_owned());
         }
         if self.sent.contains_key(what) {
+            tracing::debug!(reason = "it has been sent in this run already", "not done");
             // One "yes" and one task are good for one message, however sure the model is that it needs another.
             return Ok(Some(format!(
                 "{what}: this has been done already in this run, and is not done twice"
@@ -431,6 +436,20 @@ fn touched(
 }
 
 /// `Tap “Play”` becomes `Tapped “Play”`.
+fn kind(gesture: &Gesture) -> &'static str {
+    match gesture {
+        Gesture::Open { .. } => "open",
+        Gesture::Tap(_) => "tap",
+        Gesture::DoubleTap(_) => "double tap",
+        Gesture::Hold(_) => "hold",
+        Gesture::Swipe { .. } => "swipe",
+        Gesture::Scroll { .. } => "scroll",
+        Gesture::Write { .. } => "write",
+        Gesture::Press(Key::Enter) => "enter",
+        Gesture::Press(_) => "key",
+    }
+}
+
 fn done(deed: &RouteDeed) -> String {
     if let RouteDeed::Write { field, text, .. } = deed
         && text.is_empty()

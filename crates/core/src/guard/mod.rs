@@ -30,7 +30,7 @@ use crate::{
     words::{comparable, quoted},
 };
 use care::Care;
-pub use drafts::{field_of, is_same, is_same_field, stands_in};
+pub use drafts::{field_of, is_beside_a_message, is_same, is_same_field, stands_in};
 pub use fields::Field;
 use gates::Touching;
 use hosts::Address;
@@ -83,6 +83,22 @@ pub enum Refusal {
     /// The task may not use this app.
     #[error("the task may not use {0}")]
     NotThisApp(String),
+}
+
+impl Refusal {
+    /// What kind of refusal this is, for a log that must not repeat what is on the screen.
+    pub fn kind(&self) -> &'static str {
+        match self {
+            Self::App { .. } => "an app for money",
+            Self::Money(_) => "a page about money",
+            Self::Pay(_) => "could spend money",
+            Self::Blind(_) => "nobody can tell what it does",
+            Self::OnlyYou(_) => "only the owner may do it",
+            Self::Send(_) => "would send something",
+            Self::Delete(_) => "would delete something",
+            Self::NotThisApp(_) => "not an app of this task",
+        }
+    }
 }
 
 /// Why an app is out of bounds.

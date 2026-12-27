@@ -10,6 +10,7 @@
 use std::{collections::BTreeMap, fmt::Write};
 
 use tactotum_core::{
+    guard::is_beside_a_message,
     route::{Looks, Place},
     screen::{Node, NodeId, Screen, tree::Tree},
     text::plain,
@@ -124,7 +125,10 @@ impl View {
         } else {
             name
         };
-        if said.is_empty() {
+        if texts.is_empty() && !node.editable && is_beside_a_message(tree.screen(), id) {
+            // What stands near it by chance, such as the last message, would only lead astray.
+            line.push_str(" without a word, beside your text: it probably sends it");
+        } else if said.is_empty() {
             let looks = Looks::of(tree, id)?;
             let named = node.short_name().replace(['_', '-'], " ");
             if named.is_empty() {
@@ -134,6 +138,11 @@ impl View {
             }
         } else {
             let _ = write!(line, " \"{}\"", data(said, LONGEST_LABEL));
+            // The text only stands near it, and its name knows better.
+            let named = node.short_name().replace(['_', '-'], " ");
+            if texts.is_empty() && !node.editable && named.split(' ').any(|word| word == "send") {
+                let _ = write!(line, " named \"{}\"", data(&named, LONGEST_LABEL));
+            }
         }
         if node.editable {
             if node.password {

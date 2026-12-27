@@ -61,7 +61,9 @@ impl Flight<'_> {
                     Taken::Lost(why) => why,
                 }
             };
-            tracing::debug!(step = at, why, "the route does not say how to go on");
+            // What stands in quotation marks is from the screen, and may be a message to somebody.
+            let reason = why.split('“').next().unwrap_or_default();
+            tracing::debug!(step = at, reason, "the route does not say how to go on");
             alone = false;
             match self.get_help(route, at, &why).await? {
                 Helped::Resume(next) => at = next,

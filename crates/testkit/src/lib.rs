@@ -14,6 +14,7 @@ mod paint;
 mod phone;
 mod popup;
 mod trouble;
+mod wordless;
 mod world;
 
 pub use apps::chatter::HOSTILE;

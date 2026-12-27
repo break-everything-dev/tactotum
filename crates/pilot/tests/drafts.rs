@@ -65,7 +65,8 @@ async fn owner_writes(phone: &FakePhone, to: &str, text: &str) {
     for step in ["open", to, "Write a message"] {
         let screen = phone.look().await.unwrap();
         let found = || {
-            let said = |node: &tactotum_core::screen::Node| node.says() == step || node.hint == step;
+            let hint = |node: &tactotum_core::screen::Node| node.editable && step == "Write a message";
+            let said = |node: &tactotum_core::screen::Node| node.says() == step || hint(node);
             let tree = tactotum_core::screen::tree::Tree::new(&screen);
             let (id, _) = screen.iter().filter(|(_, node)| said(node)).last().unwrap();
             Target::Node(tree.touched(id).unwrap())
@@ -163,12 +164,8 @@ async fn a_model_cannot_send_a_draft_of_the_owner_either() {
 async fn the_right_words_from_another_day_are_written_once_more() {
     let phone = FakePhone::default();
     owner_writes(&phone, "Robin", "Have a nice weekend!").await;
-    let model = script([
-        tap("\"Send\""),
-        write("Have a nice weekend!"),
-        tap("\"Send\""),
-        done("Robin has the message."),
-    ]);
+    // Whoever decides only sees that the text is there, and wants to send it.
+    let model = script([tap("\"Send\""), done("Robin has the message.")]);
     let report = fly(&phone, may_send(WEEKEND, None), &models(&model)).await;
     is_done(&report);
     assert_eq!(sent(&phone, "Robin"), json!(["Have a nice weekend!"]));
@@ -326,4 +323,61 @@ async fn a_route_does_not_say_that_a_message_has_gone_if_it_has_not() {
     let report = fly(&phone, may_send(WEEKEND, Some(route)), &Models::default()).await;
     is_done(&report);
     assert_eq!(sent(&phone, "Robin"), json!([EXACTLY]), "{:?}", what(&report));
+}
+
+/// The messenger that Android brings along: a picture says nothing about itself, and is a face until something is written.
+fn plain_messenger() -> FakePhone {
+    let phone = FakePhone::default();
+    phone.trouble(Trouble { wordless_send: true, enter_breaks: true, ..Trouble::default() });
+    phone
+}
+
+fn weekend_in_the_plain_messenger() -> Vec<Value> {
+    let write = json!([{ "act": "write", "on": "Send message", "text": EXACTLY, "enter": true }]);
+    vec![chatter(), tap("Robin"), write, tap("beside your text"), done("Robin has the message.")]
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_message_goes_out_by_a_picture_without_a_word() {
+    let phone = plain_messenger();
+    let yes = Listener { says_yes: true, ..Listener::default() };
+    let answers = script(weekend_in_the_plain_messenger());
+    let report = fly_with(&phone, job(WEEKEND), &models(&answers), &yes).await;
+    is_done(&report);
+    assert_eq!((sent(&phone, "Robin"), draft(&phone, "Robin")), (json!([EXACTLY]), String::new()));
+    assert_eq!(*yes.questions.lock().unwrap(), ["Send “Have a nice weekend!” in Chatter (Robin)"]);
+    let route = learned(&report);
+
+    let phone = plain_messenger();
+    is_done(&fly(&phone, may_send(WEEKEND, Some(route)), &Models::default()).await);
+    assert_eq!((sent(&phone, "Robin"), draft(&phone, "Robin")), (json!([EXACTLY]), String::new()));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_picture_without_a_word_does_not_send_without_a_yes() {
+    let phone = plain_messenger();
+    let no = Listener::default();
+    let mut answers = weekend_in_the_plain_messenger();
+    // This one does not use the enter key, so the picture is the first that could send.
+    answers[2] = json!([{ "act": "write", "on": "Send message", "text": EXACTLY }]);
+    let report = fly_with(&phone, job(WEEKEND), &models(&script(answers)), &no).await;
+    assert!(matches!(report.outcome, Outcome::Declined(_)), "{:?}", report.outcome);
+    assert_eq!((sent(&phone, "Robin"), draft(&phone, "Robin")), (json!([]), String::new()));
+}
+
+#[tokio::test(start_paused = true)]
+async fn words_that_were_left_there_with_a_new_line_are_sent_without_it() {
+    let phone = plain_messenger();
+    owner_writes(&phone, "Robin", "Have a nice weekend!\n").await;
+    let model = script([tap("beside your text"), done("Robin has the message.")]);
+    let report = fly(&phone, may_send(WEEKEND, None), &models(&model)).await;
+    is_done(&report);
+    assert_eq!(sent(&phone, "Robin"), json!([EXACTLY]));
+    // The face of somebody is not the arrow: with nothing written, nothing is asked and nothing goes out.
+    let phone = plain_messenger();
+    let look =
+        script([chatter(), tap("Robin"), tap("button ("), done("Seen."), done("Seen."), done("Seen.")]);
+    let listener = Listener::default();
+    fly_with(&phone, job("Look at the chat with Robin in Chatter"), &models(&look), &listener).await;
+    assert_eq!((listener.questions.lock().unwrap().len(), sent(&phone, "Robin")), (0, json!([])));
 }
