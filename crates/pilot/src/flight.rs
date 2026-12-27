@@ -1,7 +1,7 @@
 //! A run from its beginning to its end, and everything that it knows on the way.
 
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     sync::Arc,
     time::{Duration, Instant as RealInstant},
 };
@@ -46,8 +46,8 @@ pub struct Flight<'a> {
     pub circles: Circles,
     /// What the owner has just permitted. It is good for one gesture, and used up by it.
     pub granted: Option<String>,
-    /// What has been sent in this run, and to whom. The same is not sent twice.
-    pub sent: BTreeSet<String>,
+    /// What has been sent in this run and to whom, with the place in the trace. The same is not sent twice.
+    pub sent: BTreeMap<String, usize>,
     /// After so many steps the model was asked not to leave a page that it had just reached.
     pub asked_to_stay: Option<usize>,
     /// Pages that it has left like that.
@@ -91,7 +91,7 @@ impl<'a> Flight<'a> {
             history: Vec::new(),
             circles: Circles::default(),
             granted: None,
-            sent: BTreeSet::new(),
+            sent: BTreeMap::new(),
             asked_to_stay: None,
             left: BTreeSet::new(),
             refused: 0,

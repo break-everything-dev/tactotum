@@ -66,7 +66,13 @@ impl Flight<'_> {
         let words = act.deed.in_words();
         let mut allowed = self.job.allowed.clone();
         let sending = self.sending(screen, &act.gesture, &words).await?;
-        if let Some(what) = sending.as_ref().filter(|what| self.sent.contains(*what)) {
+        if let Some(&at) = sending.as_ref().and_then(|what| self.sent.get(what))
+            // In many apps the enter key does not send. If nothing at all has come of it, the "yes" for it still counts.
+            && self.trace.get(at).is_some_and(Deed::was_in_vain)
+        {
+            self.granted = sending.as_ref().and_then(|what| self.sent.remove(what).map(|_| what.clone()));
+        }
+        if let Some(what) = sending.as_ref().filter(|what| self.sent.contains_key(*what)) {
             // One "yes" and one task are good for one message, however sure the model is that it needs another.
             return Ok(Did::MustNot(format!(
                 "{what}: this has been done already in this run, and is not done twice"
@@ -115,7 +121,8 @@ impl Flight<'_> {
         }
         // Now it is done, so nothing that was permitted for it is left.
         self.granted = None;
-        self.sent.extend(sending.filter(|what| what.starts_with("Send ")));
+        let at_the_end = self.trace.len();
+        self.sent.extend(sending.filter(|what| what.starts_with("Send ")).map(|what| (what, at_the_end)));
         let touched = touched(screen, &act.gesture);
         let step = Step {
             number,

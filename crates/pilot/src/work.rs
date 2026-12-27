@@ -4,7 +4,7 @@ use std::{fmt::Write, sync::Arc};
 
 use tactotum_core::{
     ports::{Message, Model, Part, Question, Speaker},
-    route::landmarks,
+    route::{RouteDeed, landmarks},
     run::Outcome,
     screen::{Picture, Screen},
     text::plain,
@@ -156,16 +156,32 @@ impl Flight<'_> {
         Ok((question, picture))
     }
 
-    /// Whether to believe that the goal is reached. A model that has done nothing yet is asked to think again, once.
-    pub fn accept_done(&mut self, say: &str) -> Option<Asked> {
-        const DOUBT: &str = "You said that it was done, but nothing has been done yet. If the screen shows that the task is \
-                             really done, say so again. Otherwise begin";
-        let idle = self.steps.is_empty() && !self.history.iter().any(|line| line.contains(DOUBT));
-        if idle {
-            self.note(DOUBT);
+    /// Whether to believe that the goal is reached. A model is asked to think again, once for each reason, if it has done
+    /// nothing yet, or if what it has written is still waiting to be sent.
+    pub fn accept_done(&mut self, say: &str, screen: &Screen) -> Option<Asked> {
+        const IDLE: &str = "You said that it was done, but nothing has been done yet. If the screen shows that the task is \
+                            really done, say so again. Otherwise begin";
+        const UNSENT: &str = "You said that it was done, but what you have written is still in its field, so it has not been \
+                              sent or saved. If it was to be, touch the button for that now. If not, say \"done\" again";
+        let mut doubts = [(self.steps.is_empty(), IDLE), (self.is_unsent(screen), UNSENT)].into_iter();
+        let told = |doubt: &str| self.history.iter().any(|line| line.contains(doubt));
+        if let Some((_, doubt)) = doubts.find(|(applies, doubt)| *applies && !told(doubt)) {
+            self.note(doubt);
             return None;
         }
         Some(Asked::Done(sentence(say, "Done.")))
+    }
+
+    /// The last thing that was written in this run can still be read in a field.
+    fn is_unsent(&self, screen: &Screen) -> bool {
+        let written = self.trace.iter().rev().find_map(|deed| match &deed.what {
+            RouteDeed::Write { text, .. } => Some(text.trim()),
+            _ => None,
+        });
+        written.is_some_and(|written| {
+            !written.is_empty()
+                && screen.nodes.iter().any(|node| node.editable && node.text.trim() == written)
+        })
     }
 
     /// Writes a line into what the model is told about the past.

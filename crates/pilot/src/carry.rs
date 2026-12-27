@@ -88,7 +88,7 @@ impl Flight<'_> {
             }
             let gestures = match self.what_is_meant(wish, node.zip(looks), &screen, picture).await? {
                 Meant::Gestures(gestures) => gestures,
-                Meant::Done(say) => match self.accept_done(&say) {
+                Meant::Done(say) => match self.accept_done(&say, &screen) {
                     Some(asked) => return Ok(asked),
                     None => break,
                 },

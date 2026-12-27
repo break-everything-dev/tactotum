@@ -252,6 +252,26 @@ async fn writing_on_a_button_touches_it() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_message_that_is_still_in_its_field_has_not_been_sent() {
+    let phone = FakePhone::default();
+    let model = script([
+        json!([{ "act": "open", "app": "Chatter" }]),
+        json!([{ "act": "tap", "on": "\"Robin\"" }]),
+        // The enter key does not send in this app, and small models do not notice.
+        json!([{ "act": "write", "on": "Write a message", "text": "Hello", "enter": true }]),
+        json!([{ "act": "done", "say": "The message has been sent." }]),
+        json!([{ "act": "tap", "on": "\"Send\"" }]),
+        json!([{ "act": "done", "say": "The message has been sent." }]),
+    ]);
+    let yes = Listener { says_yes: true, ..Listener::default() };
+    is_done(&fly_with(&phone, job("Say hello to Robin in Chatter."), &models(&model), &yes).await);
+    assert_eq!(phone.facts("com.example.chatter")["Robin"], json!(["Hello"]));
+    assert!(words(&model.asked()[4]).contains("still in its field"));
+    // Nothing had come of the first yes, so it still counts.
+    assert_eq!(yes.questions.lock().unwrap().len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
 async fn one_yes_is_good_for_one_message() {
     let phone = FakePhone::default();
     let yes = Listener { says_yes: true, ..Listener::default() };
