@@ -49,6 +49,11 @@ can be closed.
 
 What a game sells for coins is not money. If it sells for money, the sheet of the Play Store follows, and that is a till.
 
+## Tasks
+
+`asks_to_pay` recognises instructions that want something to be paid for: *Open Bazaar and buy the blue teapot*. Such a
+task is done as far as the till. It never ends as done, whatever the model says, but with what is left to its owner.
+
 ## Words
 
 The files in `crates/core/src/guard/data` hold the vocabulary in about 30 languages. Each heading says how its phrases

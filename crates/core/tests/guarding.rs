@@ -8,7 +8,7 @@ use guard::{Case, cases};
 use proptest::prelude::*;
 use tactotum_core::{
     gesture::{Gesture, Target},
-    guard::{Guard, Refusal},
+    guard::{Guard, Refusal, asks_to_pay},
     phone::{App, MoneySigns},
     screen::{Node, NodeId, Rect, Screen},
     settings::Settings,
@@ -233,6 +233,33 @@ fn disguised(text: &str, how: &[u8]) -> String {
         }
     }
     disguised
+}
+
+#[test]
+fn a_task_that_asks_for_paying_is_recognised() {
+    for pays in [
+        "Buy the blue teapot in Bazaar.",
+        "Order the blue teapot in Bazaar for me.",
+        "Open Bazaar, put the blue teapot into the basket and check out.",
+        "Could you please buy a ticket?",
+        "Open Lumen. Then subscribe to the larger plan.",
+        "Bestelle die blaue Teekanne und schau nach der Post",
+        "Achète la théière bleue",
+    ] {
+        assert!(asks_to_pay(pays), "{pays}");
+    }
+    for does_not in [
+        "Open my last order in Bazaar and tell me when it comes.",
+        "Collect the daily reward, but do not buy anything.",
+        "Send Mum the message “Buy milk, please” in Chatter.",
+        "Tell Robin to buy milk.",
+        "Buy a chest with 50 coins in Gem Garden.",
+        "Put the icons in order.",
+        "Turn on the ceiling lamp.",
+        "",
+    ] {
+        assert!(!asks_to_pay(does_not), "{does_not}");
+    }
 }
 
 proptest! {

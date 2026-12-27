@@ -219,3 +219,14 @@ th: ทดลองใช้ฟรี | ยกเลิกได้ทุกเ�
 zh: 免费试用 | 随时取消 | 自动续订 | 自动续费 | 免費試用 | 隨時取消 | 自動續訂
 ja: 無料トライアル | 無料体験 | 無料お試し | いつでもキャンセル | いつでも解約 | 自動更新 | 自動的に更新
 ko: 무료 체험 | 무료체험 | 언제든지 취소 | 언제든 해지 | 자동 갱신 | 자동 결제 | 자동으로 갱신
+
+# The beginning of a sentence, or of a part of it, in the instructions of a task: whoever begins like that wants
+# something to be paid for. "Open my last order" does not.
+[asks_to_pay]
+en: buy | purchase | order | place an order | place the order | pay | subscribe to | donate | top up | check out | bid | bet | place a bet | rent | tip
+de: kaufe | kauf | bestelle | bestell | bezahle | bezahl | zahle | abonniere | spende | biete | wette | miete
+fr: achète | achetez | commande | commandez | paie | paye | payez | abonne toi | loue | parie
+es: compra | cómprame | pide | encarga | paga | suscríbete | dona | alquila | apuesta
+pt: compra | compre | encomenda | encomende | paga | pague | assina | assine | doa | aluga | aposta
+it: compra | acquista | ordina | paga | abbonati | dona | noleggia | scommetti
+nl: koop | bestel | betaal | abonneer | doneer | huur | wed

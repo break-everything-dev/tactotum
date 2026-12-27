@@ -111,6 +111,13 @@ impl<'a> Flight<'a> {
         let outcome = match self.reach_the_goal().await {
             Ok(outcome) | Err(outcome) => outcome,
         };
+        let outcome = match outcome {
+            // Whatever a model says: nothing was bought, so this is not done.
+            Outcome::Done(say) if self.is_for_the_till() => {
+                Outcome::Money(format!("I do not pay for anything, so the rest is up to you. {say}"))
+            }
+            outcome => outcome,
+        };
         self.close_step();
         self.remember(&outcome).await;
         outcome

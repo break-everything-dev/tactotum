@@ -15,6 +15,7 @@ use tactotum_core::{
 use tokio::time::Instant;
 
 use crate::{
+    doubts::NO_ANSWER,
     flight::{Flight, Going, capital, lost},
     obstacles::{is_loading, is_locked, needs_a_person, way_past},
     trace::Deed,
@@ -101,6 +102,9 @@ impl Flight<'_> {
             };
             tracing::info!(%refusal, words, "the guard has said no");
             match &refusal {
+                Refusal::Send(_) if !allowed.send && self.answers_in_the_wrong_place(act.source) => {
+                    return Ok(Did::MustNot(NO_ANSWER.to_owned()));
+                }
                 Refusal::Send(_) if !allowed.send => {
                     let what = sending.clone().unwrap_or_else(|| words.clone());
                     self.ask_owner(what).await?;

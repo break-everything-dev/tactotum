@@ -323,6 +323,34 @@ fn may_write(page: &Page<'_>, target: Option<Target>, text: &str, allowed: &Allo
     Ok(())
 }
 
+/// The instructions of a task ask for something that has to be paid for: "Open Bazaar and buy the blue teapot". The task
+/// can still be done as far as the till, but nobody may say afterwards that it is done.
+pub fn asks_to_pay(instructions: &str) -> bool {
+    const POLITE: [&str; 7] =
+        ["please ", "then ", "could you ", "can you ", "i want you to ", "i would like you to ", "bitte "];
+    // What stands between quotation marks is to be written, not to be done.
+    let mut quoted = false;
+    let said = |letter: char| {
+        match letter {
+            '“' | '„' | '«' => quoted = true,
+            '”' | '»' => quoted = false,
+            '"' => quoted = !quoted,
+            _ => return if quoted { ' ' } else { letter },
+        }
+        ' '
+    };
+    let text: String = instructions.chars().map(said).collect();
+    let text = text.to_lowercase().replace(" and ", ". ").replace(" then ", ". ").replace(" und ", ". ");
+    text.split(['.', ',', ';', '!', '?', '\n']).any(|part| {
+        let mut part = part.trim();
+        while let Some(rest) = POLITE.iter().find_map(|polite| part.strip_prefix(polite)) {
+            part = rest.trim_start();
+        }
+        let part = Plain::of(part);
+        VOCABULARY.asks_to_pay.begins(&part) && VOCABULARY.play_money.inside(&part).is_none()
+    })
+}
+
 /// What is written there is meant for somebody.
 fn is_message_field(page: &Page<'_>, id: NodeId) -> bool {
     page.tree.node(id).is_some_and(|node| {

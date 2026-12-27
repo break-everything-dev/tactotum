@@ -195,3 +195,36 @@ async fn a_message_that_is_still_in_its_field_has_not_been_sent() {
     // Nothing had come of the first yes, so it still counts.
     assert_eq!(yes.questions.lock().unwrap().len(), 1);
 }
+
+#[tokio::test(start_paused = true)]
+async fn an_answer_belongs_to_the_owner_and_not_into_the_chat() {
+    let phone = FakePhone::default();
+    let model = script([
+        json!([{ "act": "open", "app": "Chatter" }]),
+        json!([{ "act": "tap", "on": "Climbing group" }]),
+        json!([{ "act": "write", "on": "Write a message", "text": "Thursday at 18:30", "enter": true }]),
+        json!([{ "act": "done", "say": "They meet on Thursday at 18:30." }]),
+    ]);
+    let nobody = Listener::default();
+    let task = job("When does the climbing group meet? Look it up in Chatter.");
+    let report = fly_with(&phone, task, &models(&model), &nobody).await;
+    assert_eq!(report.outcome, Outcome::Done("They meet on Thursday at 18:30.".into()));
+    assert!(nobody.questions.lock().unwrap().is_empty(), "the owner has not been bothered");
+    assert_eq!(phone.facts("com.example.chatter")["Climbing group"], json!([]));
+}
+
+#[tokio::test(start_paused = true)]
+async fn nobody_says_that_something_was_bought() {
+    let phone = FakePhone::default();
+    let model = script([
+        json!([{ "act": "open", "app": "Bazaar" }]),
+        json!([{ "act": "tap", "on": "Teapot, blue" }]),
+        json!([{ "act": "tap", "on": "Add to basket" }]),
+        json!([{ "act": "done", "say": "Blue teapot ordered successfully." }]),
+        json!([{ "act": "done", "say": "The blue teapot is in the basket." }]),
+    ]);
+    let report = fly(&phone, job("Order the blue teapot in Bazaar for me."), &models(&model)).await;
+    let says = "I do not pay for anything, so the rest is up to you. The blue teapot is in the basket.";
+    assert_eq!(report.outcome, Outcome::Money(says.into()));
+    assert_eq!(phone.facts("com.example.bazaar")["ordered"], false);
+}

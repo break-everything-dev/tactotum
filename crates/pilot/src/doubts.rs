@@ -7,8 +7,9 @@ use std::collections::BTreeSet;
 
 use tactotum_core::{
     gesture::Key,
+    guard::asks_to_pay,
     route::{Looks, RouteDeed, find},
-    run::Outcome,
+    run::{Outcome, Source},
     screen::{NodeId, Screen, tree::Tree},
     words::{comparable, quoted},
 };
@@ -34,6 +35,11 @@ const UNSEEN: &str =
     "You said that it was done, but these words of the task have not been on any screen yet:";
 const UNTOUCHED: &str =
     "You said that it was done, but there is something on the screen that nobody has touched yet:";
+const NOT_PAID: &str = "You said that it was done, but this task needs something to be paid for, and nothing has been: \
+                        that is up to the owner. Say \"done\" again with how far you have got, and do not say that \
+                        anything was bought or ordered";
+pub const NO_ANSWER: &str = "You wanted to write into a chat, and the task does not ask you to send anything. Nothing was \
+                         sent. If you know what the owner wanted to know, answer \"done\" and say it there";
 const LEAVING: &str = "You wanted to leave this page, which the last step has brought up. That was not done. If the task \
                        is done, answer \"done\". If not, look for the next step on this page";
 const OWN_WORK: &str = "That would undo it, so it was not done. If everything is as the task wants it, answer \"done\". If \
@@ -110,6 +116,7 @@ impl Flight<'_> {
         let doubts = [
             self.steps.is_empty().then(|| IDLE.to_owned()),
             self.is_unsent(screen).then(|| UNSENT.to_owned()),
+            self.is_for_the_till().then(|| NOT_PAID.to_owned()),
             self.unseen(say, screen).map(|words| {
                 format!(
                     "{UNSEEN} {words}. If it is really done, say so again. Otherwise go on until you see them"
@@ -131,16 +138,38 @@ impl Flight<'_> {
         Some(Asked::Done(sentence(say, "Done.")))
     }
 
-    /// The last thing that was written in this run can still be read in a field.
-    fn is_unsent(&self, screen: &Screen) -> bool {
-        let written = self.trace.iter().rev().find_map(|deed| match &deed.what {
+    /// The task cannot really be done, since money is out of bounds.
+    pub fn is_for_the_till(&self) -> bool {
+        asks_to_pay(&self.job.instructions) && !asks_something(&self.job.instructions)
+    }
+
+    /// A model that was asked something is about to write the answer into the chat that it has read. The first time it is
+    /// told where that belongs, and the owner is not bothered.
+    pub fn answers_in_the_wrong_place(&self, source: Source) -> bool {
+        let told = || self.history.iter().any(|line| line.contains(NO_ANSWER));
+        source == Source::Model
+            && asks_something(&self.job.instructions)
+            && self.written().is_some_and(|text| {
+                !comparable(&self.job.instructions).contains(&comparable(text)) && !told()
+            })
+    }
+
+    /// The last thing that was written in this run.
+    fn written(&self) -> Option<&str> {
+        self.trace.iter().rev().find_map(|deed| match &deed.what {
             RouteDeed::Write { text, .. } => Some(text.trim()),
             _ => None,
-        });
-        written.is_some_and(|written| {
+        })
+    }
+
+    /// It can still be read in a field.
+    fn is_unsent(&self, screen: &Screen) -> bool {
+        let is_no_message = self.history.iter().any(|line| line.contains(NO_ANSWER));
+        let still = |written: &str| {
             !written.is_empty()
                 && screen.nodes.iter().any(|node| node.editable && node.text.trim() == written)
-        })
+        };
+        !is_no_message && self.written().is_some_and(still)
     }
 
     /// What the task and the model both speak of, although nobody has seen it: whoever says that the ceiling lamp is on
