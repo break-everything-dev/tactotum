@@ -150,6 +150,83 @@ fn a_task_can_be_added_run_and_looked_at() {
 }
 
 #[test]
+fn a_time_in_the_sentence_becomes_the_schedule_and_is_not_done_now() {
+    let house = House::new();
+    let sentence = "Open Lumen and turn off all lights every day at 23:00";
+    let added = house.run(&["add", sentence]);
+    assert!(added.contains("“Open Lumen and turn off all lights” is saved"), "{added}");
+    assert!(added.contains("Every day at 23:00."), "{added}");
+    let card = house.json(&["show", "open"]);
+    assert_eq!(card["task"]["instructions"], "Open Lumen and turn off all lights");
+    let said = house.json(&["add", sentence, "--when", "", "--title", "By hand"]);
+    assert_eq!((&said["task"]["when"], &said["task"]["instructions"]), (&json!(""), &json!(sentence)));
+
+    let refused = house.try_run(&["do", sentence]);
+    let why = String::from_utf8_lossy(&refused.stderr).into_owned();
+    assert!(why.contains("I read a time in it: Every day at 23:00.") && why.contains("--now"), "{why}");
+    assert_eq!(refused.status.code(), Some(1));
+    let once = house.try_run(&["do", "Open Lumen and turn off all lights at 22:30"]);
+    let why = String::from_utf8_lossy(&once.stderr).into_owned();
+    assert!(why.starts_with("I read a time in it: On ") && why.contains("at 22:30."), "{why}");
+    // The example of the help does what it says.
+    assert!(house.run(&["do", "--now", sentence]).contains("All lights are off."));
+    house.run(&["keep", "last"]);
+}
+
+#[test]
+fn a_day_is_left_out_and_everything_pauses_until_a_day() {
+    let house = House::new();
+    house.run(&[
+        "add",
+        "Open Lumen and switch on the lamp",
+        "--when",
+        "every day at 12:00",
+        "--title",
+        "Lamp",
+    ]);
+    house.run(&["change", "lamp", "--title", "Noon light"]);
+    let left_out = || {
+        let next = house.run(&["next", "--days", "5"]);
+        let row = next.lines().find(|line| line.starts_with("tomorrow") && line.contains("Noon")).unwrap();
+        row.contains("left out")
+    };
+    let said = house.run(&["skip", "noon-light", "tomorrow"]);
+    assert!(said.starts_with("“Noon light” is left out tomorrow at 12:00."), "{said}");
+    assert!(left_out());
+    let again = house.try_run(&["skip", "Noon light", "tomorrow", "at", "12:00"]);
+    assert!(String::from_utf8_lossy(&again.stderr).contains("is left out already"), "{again:?}");
+    let wrong = house.try_run(&["skip", "noon", "tomorrow", "at", "12:01"]);
+    assert!(String::from_utf8_lossy(&wrong.stderr).contains("is not due tomorrow at 12:01"), "{wrong:?}");
+    house.run(&["unskip", "noon", "tomorrow"]);
+    assert!(!left_out());
+
+    let said = house.run(&["pause", "--until", "in", "2", "days"]);
+    assert!(said.starts_with("Nothing starts by itself until ") && said.contains(" at 00:00."), "{said}");
+    for command in [&["next"][..], &["list"], &["service", "status"]] {
+        assert!(house.run(command).contains("Everything is paused until"), "{command:?}");
+    }
+    assert!(left_out(), "it is within the pause");
+    assert_eq!(house.try_run(&["pause", "--until", "today"]).status.code(), Some(1));
+    house.run(&["resume"]);
+    assert!(!house.run(&["next"]).contains("paused"));
+}
+
+#[test]
+fn what_went_wrong_is_said_first_until_it_was_seen() {
+    let house = House::new();
+    assert_eq!(house.try_run(&["do", "Open the bank"]).status.code(), Some(4));
+    for command in [&["next"][..], &["list"]] {
+        let said = house.run(command);
+        assert!(said.starts_with("This went wrong, or needs you:"), "{said}");
+        assert!(said.contains("Open the bank") && said.contains("tactotum seen"), "{said}");
+    }
+    assert!(house.json(&["next"]).is_array(), "programs find it in the status");
+    assert_eq!(house.json(&["service", "status"])["attention"].as_array().unwrap().len(), 1);
+    house.run(&["seen"]);
+    assert!(!house.run(&["next"]).contains("went wrong"));
+}
+
+#[test]
 fn a_file_that_somebody_writes_is_in_force_at_once() {
     let house = House::new();
     let file = house.home.path().join("tasks/by-hand.md");

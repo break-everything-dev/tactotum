@@ -43,6 +43,11 @@ pub fn somebody_is_there() -> bool {
     io::stdin().is_terminal() && io::stderr().is_terminal()
 }
 
+/// Somebody sees what is printed. It does not go into a file or to another program.
+pub fn somebody_reads() -> bool {
+    io::stdout().is_terminal()
+}
+
 /// Prints rows with columns of the same width.
 pub fn table(rows: &[Vec<String>]) {
     let count = rows.iter().map(Vec::len).max().unwrap_or_default();
@@ -65,21 +70,27 @@ pub fn when(at: Timestamp) -> String {
     when_seen_from(at, zone.to_datetime(Timestamp::now()).date(), &zone)
 }
 
+/// `today`, `Friday`, `3 March 2027`
+pub fn day(day: Date) -> String {
+    day_seen_from(day, TimeZone::system().to_datetime(Timestamp::now()).date())
+}
+
 fn when_seen_from(at: Timestamp, today: Date, zone: &TimeZone) -> String {
     let at = zone.to_datetime(at);
-    let day = match at.date().duration_since(today).as_hours() / 24 {
+    format!("{} at {}", day_seen_from(at.date(), today), at.strftime("%H:%M"))
+}
+
+fn day_seen_from(day: Date, today: Date) -> String {
+    match day.duration_since(today).as_hours() / 24 {
         -1 => "yesterday".to_owned(),
         0 => "today".to_owned(),
         1 => "tomorrow".to_owned(),
-        2..=6 => at.strftime("%A").to_string(),
-        _ if at.year() == today.year()
-            || at.date() < today.saturating_add(3.months()) && at.date() > today =>
-        {
-            at.strftime("%-d %B").to_string()
+        2..=6 => day.strftime("%A").to_string(),
+        _ if day.year() == today.year() || day < today.saturating_add(3.months()) && day > today => {
+            day.strftime("%-d %B").to_string()
         }
-        _ => at.strftime("%-d %B %Y").to_string(),
-    };
-    format!("{day} at {}", at.strftime("%H:%M"))
+        _ => day.strftime("%-d %B %Y").to_string(),
+    }
 }
 
 /// `12 s`, `3 min`, `1 h 5 min`
@@ -123,7 +134,31 @@ pub fn outcome(outcome: Option<&Outcome>) -> (&'static str, String) {
 pub fn run_row(run: &Run) -> Vec<String> {
     let (word, why) = outcome(run.outcome.as_ref());
     let took = run.ended.map(|ended| how_long(ended.duration_since(run.started))).unwrap_or_default();
-    vec![run.id.0.clone(), when(run.started), plain(&run.title, 40), word.to_owned(), took, plain(&why, 70)]
+    vec![run.id.0.clone(), when(run.started), plain(&run.title, 50), word.to_owned(), took, plain(&why, 70)]
+}
+
+/// What went wrong and has not been seen yet. Returns whether there was anything.
+pub fn attention(runs: &[Run]) -> bool {
+    if runs.is_empty() {
+        return false;
+    }
+    line("This went wrong, or needs you:");
+    let row = |run: &Run| {
+        let (word, why) = outcome(run.outcome.as_ref());
+        vec!["!!".to_owned(), when(run.started), plain(&run.title, 50), word.to_owned(), plain(&why, 90)]
+    };
+    table(&runs.iter().map(row).collect::<Vec<_>>());
+    line("“tactotum log” and the name of the task say more. “tactotum seen” puts this away.");
+    true
+}
+
+/// Whether anything starts by itself. Returns whether it is paused.
+pub fn paused(paused: bool, until: Option<Timestamp>) -> bool {
+    if paused {
+        let until = until.map(|until| format!(" until {}", when(until))).unwrap_or_default();
+        line(format!("Everything is paused{until}: nothing starts by itself. “tactotum resume” ends this."));
+    }
+    paused
 }
 
 /// `3. Tapped “Play” (known, 0.4 s)`

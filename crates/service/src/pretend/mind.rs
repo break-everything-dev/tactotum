@@ -43,6 +43,15 @@ use Deed::{Done, Tap, Write};
 use When::{Did, Sees};
 
 const SKILLS: &[Skill] = &[
+    // The example in the help. It has to do what it says.
+    Skill {
+        word: "turn off all lights",
+        app: "Lumen",
+        rules: &[
+            (Did("Tap “All lights off”"), Done("All lights are off.")),
+            (Sees("button \"All lights off\""), Tap),
+        ],
+    },
     Skill {
         word: "lumen",
         app: "Lumen",

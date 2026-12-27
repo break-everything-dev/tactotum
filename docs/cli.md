@@ -9,7 +9,7 @@ Everything that the window can do, `tactotum` can do as well. `tactotum --help` 
 $ tactotum doctor                                        # what is missing, and what to do about it
 $ tactotum models choose ollama qwen3-vl:8b              # who decides about the steps
 $ tactotum do "Open Lumen and turn off all lights"       # try something, and watch it
-$ tactotum add "Open Lumen and turn off all lights" --when "every day at 23:00" --title "Good night"
+$ tactotum add "Open Lumen and turn off all lights every day at 23:00" --title "Good night"
 $ tactotum service install                               # be there tomorrow as well
 ```
 
@@ -31,7 +31,7 @@ by other programs and stay in the history of the shell.
 
 ## Tasks
 
-A task is named by the beginning of its name in `tactotum list`, as long as that fits only one.
+A task is named by the beginning of its name in `tactotum list`, or of its title, as long as that fits only one.
 
 ```console
 $ tactotum list
@@ -40,17 +40,23 @@ $ tactotum change evening --when "weekdays at 20:00" --may send
 $ tactotum edit evening                # its file, in your editor
 $ tactotum run evening                 # now, and watch it
 $ tactotum next --days 3
+$ tactotum skip evening tomorrow       # not tomorrow; “unskip” takes it back
 ```
 
 [Tasks](tasks.md) and [schedules](schedules.md) have pages of their own, and so has [memory](memory.md).
 
 ## What was done
 
+`tactotum next` and `tactotum list` begin with what went wrong or needs you, until you have seen it: in the terminal while it
+ran, with `tactotum log`, in the window, or because you say so with `tactotum seen`. In JSON it stands in
+`tactotum service status --json`, as `attention`.
+
 ```console
 $ tactotum log                         # the latest runs
 $ tactotum log last                    # the last one, step by step
 $ tactotum film last                   # watch it
 $ tactotum keep last                   # do not throw it away after a few days
+$ tactotum seen                        # what went wrong need not be shown again
 ```
 
 ## In scripts

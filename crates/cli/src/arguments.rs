@@ -27,13 +27,17 @@ pub enum Command {
         instructions: String,
         #[command(flatten)]
         how: How,
+        /// Do it now, even if a time stands in the sentence.
+        #[arg(long)]
+        now: bool,
         /// Do not wait until it is done.
         #[arg(long)]
         no_wait: bool,
     },
     /// Add a task.
     Add {
-        /// What to do, in plain English. `-` reads it from the standard input.
+        /// What to do, in plain English, and when: "Turn off the lamps every day at 23:00". `-` reads it from the
+        /// standard input.
         instructions: String,
         #[command(flatten)]
         what: What,
@@ -110,15 +114,15 @@ pub enum Command {
         #[arg(long, default_value_t = 7)]
         days: u32,
     },
-    /// Leave a task out: the next time, the next few times, or for today.
+    /// Leave a task out: the next time, the next few times, or on a day.
     Skip {
         /// The task: its name in `tactotum list`, or the beginning of it.
         task: String,
-        /// How many times.
-        #[arg(default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..=1000))]
-        times: u32,
+        /// A number (`3` for the next three times), a day (`tomorrow`, `friday`, `28 December`) or one time (`friday at
+        /// 7:30`). Without it, the next time.
+        which: Vec<String>,
         /// Whatever is due until midnight.
-        #[arg(long, conflicts_with = "times")]
+        #[arg(long, conflicts_with = "which")]
         today: bool,
     },
     /// Put the next time of a task off.
@@ -132,9 +136,15 @@ pub enum Command {
     Unskip {
         /// The task: its name in `tactotum list`, or the beginning of it.
         task: String,
+        /// Only on this day or at this time. Without it, all of it.
+        which: Vec<String>,
     },
     /// Start nothing by itself from now on.
-    Pause,
+    Pause {
+        /// Go on by itself then: `friday` (when the day begins), `18:00`, `2 January at noon`.
+        #[arg(long, value_name = "WHEN", num_args = 1..)]
+        until: Vec<String>,
+    },
     /// Start tasks by themselves again.
     Resume,
 
@@ -146,6 +156,11 @@ pub enum Command {
         #[arg(long, default_value_t = 20)]
         limit: u32,
     },
+    /// What went wrong was seen. `next` and `list` do not begin with it any more.
+    Seen {
+        /// The run: its name in `tactotum log`. Without it, all of them.
+        run: Option<String>,
+    },
     /// Watch the film of a run.
     Film {
         /// A run, or a task, whose last run is taken. Without it, the last run of all.
@@ -156,7 +171,7 @@ pub enum Command {
     },
     /// Do not throw a run away after a few days.
     Keep {
-        /// The run: its name in `tactotum log`.
+        /// The run: its name in `tactotum log`, or `last`.
         run: String,
         /// Throw it away when its time has come after all.
         #[arg(long)]
@@ -164,7 +179,7 @@ pub enum Command {
     },
     /// Throw a run away now, with its film.
     Discard {
-        /// The run: its name in `tactotum log`.
+        /// The run: its name in `tactotum log`, or `last`.
         run: String,
     },
     /// Forget how a task was done. The next run works it out again.

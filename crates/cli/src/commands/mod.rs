@@ -7,6 +7,7 @@ mod phones;
 mod runs;
 mod settings;
 mod tasks;
+mod times;
 
 use std::path::Path;
 use std::process::Command as Program;
@@ -41,7 +42,9 @@ pub async fn run(command: Command, json: bool) -> Done {
     }
     let mut desk = Desk { client: Client::call_or_start().await?, json };
     match command {
-        Command::Do { instructions, how, no_wait } => desk.do_once(instructions, how, no_wait).await,
+        Command::Do { instructions, how, now, no_wait } => {
+            desk.do_once(instructions, how, now, no_wait).await
+        }
         Command::Add { instructions, what } => desk.add(instructions, what).await,
         Command::Change { task, instructions, what } => desk.change(&task, instructions, what).await,
         Command::List => desk.list().await,
@@ -55,12 +58,15 @@ pub async fn run(command: Command, json: bool) -> Done {
         Command::Stop { run } => desk.stop(run).await,
         Command::Answer { answer, run } => desk.answer(answer, run).await,
         Command::Next { days } => desk.next(days).await,
-        Command::Skip { task, times, today } => desk.skip(&task, times, today).await,
+        Command::Skip { task, which, today } => {
+            desk.skip(&task, if today { "today".to_owned() } else { which.join(" ") }).await
+        }
         Command::Later { task, minutes } => desk.later(&task, minutes).await,
-        Command::Unskip { task } => desk.unskip(&task).await,
-        Command::Pause => desk.pause(true).await,
-        Command::Resume => desk.pause(false).await,
+        Command::Unskip { task, which } => desk.unskip(&task, &which.join(" ")).await,
+        Command::Pause { until } => desk.pause(&until.join(" ")).await,
+        Command::Resume => desk.resume().await,
         Command::Log { what, limit } => desk.log(what, limit).await,
+        Command::Seen { run } => desk.seen(run).await,
         Command::Film { what, path } => desk.film(what, path).await,
         Command::Keep { run, no } => desk.keep(&run, !no).await,
         Command::Discard { run } => desk.discard(&run).await,
@@ -124,19 +130,20 @@ impl Desk {
 }
 
 pub fn find_task(tasks: &[TaskCard], wanted: &str) -> Result<TaskCard, Trouble> {
-    let wanted = wanted.trim().to_lowercase();
+    let name = as_name(wanted);
     let matches = |fits: &dyn Fn(&str) -> bool| -> Vec<&TaskCard> {
         tasks
             .iter()
-            .filter(|card| fits(&card.task.id.0.to_lowercase()) || fits(&card.task.title.to_lowercase()))
+            .filter(|card| fits(&as_name(&card.task.id.0)) || fits(&as_name(&card.task.title)))
             .collect()
     };
-    let exact = matches(&|name| name == wanted);
-    let found = if exact.is_empty() { matches(&|name| name.starts_with(&wanted)) } else { exact };
+    let exact = matches(&|other| other == name);
+    let found =
+        if exact.is_empty() && !name.is_empty() { matches(&|other| other.starts_with(&name)) } else { exact };
     match found.as_slice() {
         [only] => Ok((*only).clone()),
         [] => Err(Trouble::new(
-            format!("There is no task called “{}”.", plain(&wanted, 60)),
+            format!("There is no task called “{}”.", plain(wanted, 60)),
             "“tactotum list” shows all of them.",
         )),
         several => {
@@ -147,6 +154,13 @@ pub fn find_task(tasks: &[TaskCard], wanted: &str) -> Result<TaskCard, Trouble> 
             ))
         }
     }
+}
+
+/// "Lamps off!" and `lamps-off` are the same. A task that was given another title is found by that as well.
+fn as_name(text: &str) -> String {
+    let letters = text.chars().flat_map(char::to_lowercase);
+    let letters: String = letters.map(|letter| if letter.is_alphanumeric() { letter } else { ' ' }).collect();
+    letters.split_whitespace().collect::<Vec<_>>().join("-")
 }
 
 pub fn find_phone(phones: Vec<Phone>, wanted: Option<&str>) -> Result<PhoneId, Trouble> {
@@ -174,6 +188,12 @@ pub fn confirm(question: &str) -> bool {
     }
     ask(&format!("{question} [y/N] "))
         .is_some_and(|answer| ["y", "yes"].contains(&answer.to_lowercase().as_str()))
+}
+
+/// The same for something that is most likely wanted: whoever just presses Enter agrees.
+pub fn agree(question: &str) -> bool {
+    ask(&format!("{question} [Y/n] "))
+        .is_some_and(|answer| ["", "y", "yes"].contains(&answer.to_lowercase().as_str()))
 }
 
 /// Asks for a line.

@@ -1,13 +1,14 @@
-//! Tasks and when they are due.
+//! Tasks: what they are and what is in them.
 
 use std::io::Read as _;
 use std::path::Path;
 
-use tactotum_core::task::{Allowed, Memory, Task, TaskId, WhenInUse};
+use jiff::tz::TimeZone;
+use tactotum_core::task::{Allowed, Memory, Task, WhenInUse};
 use tactotum_core::text::plain;
-use tactotum_protocol::{Reading, Reply, Request, Skip, TaskCard, just_once};
+use tactotum_protocol::{Reading, Reply, Request, TaskCard, Wish, just_once};
 
-use super::{Desk, Done, confirm, edit, strange};
+use super::{Desk, Done, agree, confirm, edit, strange};
 use crate::arguments::{How, InUse, May, What, YesNo};
 use crate::client::Trouble;
 use crate::show;
@@ -22,8 +23,37 @@ impl Desk {
             instructions
         };
         let mut task = Task { in_use: WhenInUse::Wait, ..just_once(&instructions, None) };
+        // Whoever says when, or that there is no schedule (--when ""), has said it.
+        if what.when.is_none()
+            && let Some(wish) = self.time_in(&instructions, false).await?
+        {
+            let take = "Take it as the schedule?";
+            if self.json || !show::somebody_is_there() || agree(take) {
+                (task.instructions, task.when) = (wish.instructions, wish.when);
+            }
+        }
         self.apply(&mut task, what).await?;
         self.save(task).await
+    }
+
+    /// Whether the sentence also says when, and says so on the side. If something is wanted just once, "at 22:30" is the
+    /// next time that it is half past ten, and not every day.
+    pub async fn time_in(&mut self, sentence: &str, once: bool) -> Result<Option<Wish>, Trouble> {
+        let read = Request::ReadWish { text: sentence.to_owned() };
+        let Reply::Wish(mut wish) = self.client.ask(read).await? else { return Err(strange()) };
+        if wish.when.is_empty() {
+            return Ok(None);
+        }
+        let no_day = wish.reading.notes.iter().any(|note| note.starts_with("No day was given"));
+        if let Some(next) = wish.reading.next.first().filter(|_| once && no_day) {
+            wish.when = TimeZone::system().to_datetime(*next).strftime("On %-d %B %Y at %H:%M").to_string();
+            wish.reading = self.understand(&wish.when).await?.0;
+        }
+        show::aside(format!("I read a time in it: {}.", wish.reading.plain));
+        for note in &wish.reading.notes {
+            show::aside(format!("  {note}"));
+        }
+        Ok(Some(wish))
     }
 
     pub async fn change(&mut self, task: &str, instructions: Option<String>, what: What) -> Done {
@@ -35,7 +65,7 @@ impl Desk {
         self.save(task).await
     }
 
-    async fn save(&mut self, task: Task) -> Done {
+    pub async fn save(&mut self, task: Task) -> Done {
         let Reply::Task(card) = self.client.ask(Request::SaveTask(task)).await? else {
             return Err(strange());
         };
@@ -101,7 +131,10 @@ impl Desk {
         let cards = self.tasks().await?;
         if self.json {
             show::json(&cards);
-        } else if cards.is_empty() {
+            return Ok(());
+        }
+        self.greet().await?;
+        if cards.is_empty() {
             show::line("There are no tasks yet. Add one:");
             show::line("  tactotum add \"Open Lumen and turn off all lights\" --when \"every day at 23:00\"");
         } else {
@@ -190,64 +223,6 @@ impl Desk {
         if reading.problem.is_some() { Err(Trouble::NotDone) } else { Ok(()) }
     }
 
-    pub async fn next(&mut self, days: u32) -> Done {
-        let Reply::Upcoming(due) = self.client.ask(Request::Upcoming { days }).await? else {
-            return Err(strange());
-        };
-        if self.json {
-            show::json(&due);
-        } else if due.is_empty() {
-            show::line(format!("Nothing is due within {days} days."));
-        } else {
-            show::table(&due.iter().map(show::due_row).collect::<Vec<_>>());
-        }
-        Ok(())
-    }
-
-    pub async fn skip(&mut self, task: &str, times: u32, today: bool) -> Done {
-        let task = self.task(task).await?.task;
-        let how = if today { Skip::Today } else { Skip::Next(times) };
-        self.client.ask(Request::Skip { task: task.id.clone(), how }).await?;
-        self.say_next(&task.id, &task.title).await
-    }
-
-    pub async fn later(&mut self, task: &str, minutes: Option<u32>) -> Done {
-        let task = self.task(task).await?.task;
-        self.client.ask(Request::Later { task: task.id.clone(), minutes }).await?;
-        self.say_next(&task.id, &task.title).await
-    }
-
-    pub async fn unskip(&mut self, task: &str) -> Done {
-        let task = self.task(task).await?.task;
-        self.client.ask(Request::Unskip { task: task.id.clone(), at: None }).await?;
-        self.say_next(&task.id, &task.title).await
-    }
-
-    /// When a task really runs next.
-    async fn say_next(&mut self, task: &TaskId, title: &str) -> Done {
-        let Reply::Upcoming(due) = self.client.ask(Request::Upcoming { days: 366 }).await? else {
-            return Err(strange());
-        };
-        let next = due.into_iter().find(|due| due.task == *task && !due.skipped);
-        if self.json {
-            show::json(&next);
-        } else if let Some(next) = next {
-            show::line(format!("“{title}” runs next {}.", show::when(next.at)));
-        } else {
-            show::line(format!("“{title}” does not run any more within a year."));
-        }
-        Ok(())
-    }
-
-    pub async fn pause(&mut self, paused: bool) -> Done {
-        let said = if paused {
-            "Nothing starts by itself any more. “tactotum resume” ends this."
-        } else {
-            "Tasks start by themselves again. What was due meanwhile is not made up for."
-        };
-        self.just_do(Request::Pause { paused, until: None }, said).await
-    }
-
     pub async fn forget(&mut self, task: &str) -> Done {
         let task = self.task(task).await?.task;
         let said = format!("The next run of “{}” works out anew how it is done.", task.title);
@@ -266,5 +241,5 @@ fn row(card: &TaskCard) -> Vec<String> {
     } else {
         "when you start it".to_owned()
     };
-    vec![task.id.0.clone(), plain(&task.title, 40), card.reading.plain.clone(), state]
+    vec![task.id.0.clone(), plain(&task.title, 50), card.reading.plain.clone(), state]
 }

@@ -56,8 +56,8 @@ async fn status(json: bool) -> Done {
         show::json(&status);
         return Ok(());
     }
-    let paused = if status.paused { " Nothing starts by itself: it is paused." } else { "" };
-    show::line(format!("The service is running.{paused}"));
+    show::line("The service is running.");
+    show::paused(status.paused, status.paused_until);
     if !unit::is_installed() {
         show::line("It does not start by itself after logging in. “tactotum service install” changes that.");
     }
@@ -74,6 +74,7 @@ async fn status(json: bool) -> Done {
         let hint = problem.hint.as_deref().unwrap_or_default();
         show::line(format!("!! {} {hint}", problem.what));
     }
+    show::attention(&status.attention);
     Ok(())
 }
 
@@ -144,6 +145,7 @@ pub async fn uninstall(yes: bool) -> Done {
     let leftovers =
         tactotum_service::leftovers().await.map_err(|error| Trouble::new(error.to_string(), None))?;
     let program = program::installed();
+    let by_hand = if program.is_none() { program::by_hand() } else { Vec::new() };
     if leftovers.is_empty() && program.is_none() && !unit::file().is_some_and(|file| file.exists()) {
         show::line("There is nothing to delete.");
         return Ok(());
@@ -164,7 +166,12 @@ pub async fn uninstall(yes: bool) -> Done {
     }
     show::line("This stays:");
     if program.is_none() {
-        show::line("  the program itself, which did not come with install.sh");
+        show::line(
+            "  the program itself, because it did not come with install.sh. Delete it yourself afterwards:",
+        );
+        for file in &by_hand {
+            show::line(format!("    {}", file.display()));
+        }
     }
     show::line("  what others use too: adb with its key in ~/.android, and your models");
     show::line(
@@ -181,5 +188,8 @@ pub async fn uninstall(yes: bool) -> Done {
         program.delete()?;
     }
     show::line("Deleted.");
+    if let [file, ..] = by_hand.as_slice() {
+        show::line(format!("Now the program itself can go: {}", file.display()));
+    }
     Ok(())
 }

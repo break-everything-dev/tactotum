@@ -14,7 +14,10 @@ What users notice. The format follows [Keep a Changelog](https://keepachangelog.
   done, of which a task is made; the notebooks with their earlier versions and journals; all settings; and a short way
   from the first start to the first success.
 - Schedules in plain English, from "weekdays at 7:30" to "the last Friday of the month at 5pm", understood without a model
-  and read back in clear words. Notices five minutes before, with *Skip* and *Later*.
+  and read back in clear words, also in the middle of the sentence that says what to do. Notices five minutes before, with
+  *Skip* and *Later*.
+- A task can be left out the next few times, on a day or at one time, and everything can pause until a day. What went wrong
+  is shown until you have seen it, also the next morning. A question to you waits for a quarter of an hour.
 - A service that keeps the time, does one thing at a time on each phone, makes up for what a sleeping laptop has missed, and
   gives the phone back as it was. Films and pictures are thrown away after three days.
 - A film of every run that is there even if the laptop loses its power in the middle, with the phone's sound from Android 13

@@ -1,18 +1,31 @@
 //! Running things, and what came of it.
 
 use tactotum_core::run::{Outcome, Run, RunId};
+use tactotum_core::task::{Task, WhenInUse};
 use tactotum_core::text::plain;
 use tactotum_protocol::{News, Question, Reply, Request, RunCard, just_once};
 
-use super::{Desk, Done, confirm, find_task, strange};
+use super::{Desk, Done, agree, confirm, find_task, strange};
 use crate::arguments::{How, YesNo};
 use crate::client::Trouble;
 use crate::show;
 
 impl Desk {
-    pub async fn do_once(&mut self, instructions: String, how: How, no_wait: bool) -> Done {
+    pub async fn do_once(&mut self, instructions: String, how: How, now: bool, no_wait: bool) -> Done {
         let mut task = just_once(&instructions, None);
         self.apply_how(&mut task, how).await?;
+        if !now && let Some(wish) = self.time_in(&instructions, true).await? {
+            if self.json || !show::somebody_is_there() {
+                return Err(Trouble::new(
+                    "“do” does things now, and this is for another time.",
+                    "Use “tactotum add”, or say --now.",
+                ));
+            }
+            if agree("Do it then, and not now?") {
+                let (instructions, when) = (wish.instructions, wish.when);
+                return self.save(Task { instructions, when, in_use: WhenInUse::Wait, ..task }).await;
+            }
+        }
         self.start(Request::Do { task }, no_wait).await
     }
 
@@ -64,7 +77,7 @@ impl Desk {
                     show::line(show::step(&step));
                 }
                 News::Asks(question) if question.run == *run => self.pass_on(&question).await?,
-                News::Ended(ended) if ended.id == *run => return self.report(&ended),
+                News::Ended(ended) if ended.id == *run => return self.report(&ended).await,
                 _ => {}
             }
         }
@@ -87,12 +100,29 @@ impl Desk {
         }
     }
 
-    fn report(&self, run: &Run) -> Done {
+    async fn report(&mut self, run: &Run) -> Done {
         if !self.json {
+            self.has_been_seen(run).await?;
             let (word, why) = show::outcome(run.outcome.as_ref());
             show::line(format!("{}{}. {why}", word[..1].to_uppercase(), &word[1..]));
         }
         if matches!(run.outcome, Some(Outcome::Done(_))) { Ok(()) } else { Err(Trouble::NotDone) }
+    }
+
+    /// Whoever has it before their eyes need not be told once more.
+    async fn has_been_seen(&mut self, run: &Run) -> Done {
+        if run.outcome.as_ref().is_some_and(Outcome::wants_attention) && show::somebody_reads() {
+            self.client.ask(Request::Seen { run: Some(run.id.clone()) }).await?;
+        }
+        Ok(())
+    }
+
+    pub async fn seen(&mut self, run: Option<String>) -> Done {
+        let run = match run {
+            Some(run) => Some(self.run_card(&run).await?.run.id),
+            None => None,
+        };
+        self.just_do(Request::Seen { run }, "It is not shown any more. “tactotum log” still has it.").await
     }
 
     pub async fn stop(&mut self, run: Option<String>) -> Done {
@@ -137,6 +167,7 @@ impl Desk {
                     show::json(&card);
                 } else {
                     show::run(&card);
+                    self.has_been_seen(&card.run).await?;
                 }
                 return Ok(());
             }
@@ -207,11 +238,13 @@ impl Desk {
         } else {
             "This run is thrown away when its time has come."
         };
-        self.just_do(Request::Keep { run: RunId(run.to_owned()), keep }, said).await
+        let run = self.run_card(run).await?.run.id;
+        self.just_do(Request::Keep { run, keep }, said).await
     }
 
     pub async fn discard(&mut self, run: &str) -> Done {
-        self.just_do(Request::DeleteRun { run: RunId(run.to_owned()) }, "Thrown away.").await
+        let run = self.run_card(run).await?.run.id;
+        self.just_do(Request::DeleteRun { run }, "Thrown away.").await
     }
 }
 

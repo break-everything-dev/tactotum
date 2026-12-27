@@ -56,11 +56,24 @@ If a line makes no sense, the task does not run, and `tactotum list` says which 
 - **Passwords, codes and captchas** are yours. The run ends and says that it needs you.
 - **Your finger comes first.** Whoever touches the phone stops the run, and the phone stays as it is.
 
+## Saying when in the same sentence
+
+```console
+$ tactotum add "Open Lumen and turn off all lights every day at 23:00"
+I read a time in it: Every day at 23:00.
+Take it as the schedule? [Y/n]
+```
+
+A time that belongs to the task itself stays in it: *Set the alarm to 7:00*, *Write to Robin that I come at 8*. If it is not
+clear, Tactotum finds none, and `--when` says it. `--when ""` means that there is no schedule, whatever the sentence says.
+
 ## Just once
 
 ```console
 $ tactotum do "Open Lumen and turn off all lights"
 ```
+
+This does it now. If there is a time in the sentence, it asks whether to do it then; `--now` does without the question.
 
 ## By showing it
 

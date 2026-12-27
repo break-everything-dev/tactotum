@@ -166,7 +166,7 @@ async fn a_schedule_that_was_written_by_hand_still_counts_from_the_day_on_which_
     let file = house.home().join("tasks/by-hand.md");
     std::fs::write(&file, "---\nwhen: in 3 days at 9:00\n---\nOpen Gems.\n").unwrap();
     // 26 December 2026, 11:00 in Paris.
-    let yesterday = std::time::UNIX_EPOCH + Duration::from_secs(1_798_279_200);
+    let yesterday = std::time::UNIX_EPOCH + Duration::from_hours(499_522);
     std::fs::File::options().write(true).open(&file).unwrap().set_modified(yesterday).unwrap();
     house.desk.read_tasks().unwrap();
     let id = TaskId("by-hand".into());

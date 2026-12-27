@@ -51,7 +51,7 @@ Films and pictures are thrown away after three days (`tactotum settings keep_day
 `tactotum keep` a run. If the disk is nearly full, the oldest films go first.
 
 `tactotum uninstall` lists all of this and deletes it if you say so, with the program if it was
-[installed](install.md) by `install.sh`.
+[installed](install.md) by `install.sh`. If it came in another way, it says which files you have to delete yourself.
 
 ## If something goes wrong
 

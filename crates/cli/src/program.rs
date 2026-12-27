@@ -27,6 +27,13 @@ pub fn installed() -> Option<Installed> {
     read(std::env::current_exe().ok()?.parent()?)
 }
 
+/// The files of a program that came in another way. Only whoever has put them there may delete them.
+pub fn by_hand() -> Vec<PathBuf> {
+    let Ok(own) = std::env::current_exe() else { return Vec::new() };
+    let window = own.with_file_name(WINDOW);
+    [own, window].into_iter().filter(|file| file.exists()).collect()
+}
+
 fn read(place: &Path) -> Option<Installed> {
     let list = fs::read_to_string(place.join(LIST)).ok()?;
     let ours = |line: &&str| {

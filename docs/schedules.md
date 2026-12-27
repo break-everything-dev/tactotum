@@ -58,18 +58,26 @@ $ tactotum when "every day at 9 or 10"
 If you have chosen a model, `tactotum when` and `tactotum add --when` ask it what you mean before they give up. It may only
 answer with one of the sentences above, which is shown to you and saved in the task, so no model is needed later on.
 
+What counts from today, such as `in 20 minutes` or `every other Tuesday`, is saved in the words of the right column, so that
+it still means the same tomorrow. In a file that you write yourself, it counts from the day on which you have changed it.
+
 A schedule follows the clock and the calendar. *When I get home*, *at sunset* and *if it rains* cannot be schedules. But a
 condition can stand in the instructions: *Every day at 7*, *“If the weather app says rain, …”*.
 
 ## Leaving out, putting off, pausing
 
 ```console
-$ tactotum skip evening 2          # the next two times
-$ tactotum skip evening --today    # whatever is due until midnight
-$ tactotum later evening 20        # the next time comes 20 minutes later
-$ tactotum unskip evening          # take all of that back
-$ tactotum off evening             # until you say “on”
-$ tactotum pause                   # nothing starts by itself, whichever task it is, until “resume”
+$ tactotum skip evening                      # the next time
+$ tactotum skip evening 2                    # the next two times
+$ tactotum skip evening --today              # whatever is due until midnight
+$ tactotum skip evening friday               # whatever is due on that day; “28 December” works as well
+$ tactotum skip evening friday at 20:00      # only that one time
+$ tactotum later evening 20                  # the next time comes 20 minutes later
+$ tactotum unskip evening friday             # do it on Friday after all
+$ tactotum unskip evening                    # take all of that back
+$ tactotum off evening                       # until you say “on”
+$ tactotum pause                             # nothing starts by itself, whichever task it is, until “resume”
+$ tactotum pause --until 2 January           # the same until that day begins; “18:00” works as well
 ```
 
 The notice that comes five minutes before a task has buttons for the same. Changing the schedule of a task takes back what
