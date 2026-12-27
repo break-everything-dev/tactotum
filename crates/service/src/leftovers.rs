@@ -12,8 +12,10 @@ use crate::store::{failure, told};
 
 /// Everything that Tactotum ever writes, by name. Its folders may be folders that somebody uses for other things
 /// too, if they come from `TACTOTUM_HOME`, so nothing goes that is not known.
-const IN_SETTINGS: [&str; 3] = ["settings.toml", "window.toml", "window.json"];
+const IN_SETTINGS: [&str; 3] = ["settings.toml", "window.json", "autostart.desktop"];
 const IN_DATA: [&str; 3] = ["tactotum.sqlite", "tactotum.sqlite-wal", "tactotum.sqlite-shm"];
+/// The window starts together with the desktop if its owner wants that. In the folder for the settings of all programs.
+const AUTOSTART: &str = "autostart/tactotum.desktop";
 const IN_STATE: [&str; 4] = ["runs", "tactotum.log", "tactotum.old.log", "lock"];
 
 /// What there is on this computer because of Tactotum, but for the program itself.
@@ -44,7 +46,10 @@ fn inside(folders: &Folders) -> (Vec<(PathBuf, u64)>, Vec<PathBuf>) {
     let texts = [folders.tasks(), folders.notebooks()].into_iter().flat_map(|folder| texts(&folder));
     let known =
         join(settings, &IN_SETTINGS).into_iter().chain(join(data, &IN_DATA)).chain(join(state, &IN_STATE));
-    let places = texts.chain(known).filter(|path| path.symlink_metadata().is_ok());
+    // With a home of its own, it lies among the settings.
+    let own_home = data.starts_with(settings);
+    let autostart = settings.parent().filter(|_| !own_home).map(|all| all.join(AUTOSTART));
+    let places = texts.chain(known).chain(autostart).filter(|path| path.symlink_metadata().is_ok());
     let places = places.map(|path| (path.clone(), size(&path))).collect();
     (
         places,
@@ -140,6 +145,22 @@ mod tests {
         fs::remove_file(ours.join("tasks/README")).unwrap();
         delete_files(&[], &all).unwrap();
         assert!(!ours.exists());
+    }
+
+    #[test]
+    fn the_window_does_not_start_any_more() {
+        let home = tempfile::tempdir().unwrap();
+        let file = home.path().join(AUTOSTART);
+        fs::create_dir(home.path().join("autostart")).unwrap();
+        fs::write(&file, "[Desktop Entry]").unwrap();
+        let usual = Folders::told_by(|name| match name {
+            "HOME" => Some(home.path().join("ada")),
+            "XDG_CONFIG_HOME" => Some(home.path().to_owned()),
+            _ => None,
+        });
+        assert_eq!(inside(&usual.unwrap()).0.first().map(|(path, _)| path), Some(&file));
+        // One with a home of its own has nothing to do with it, whatever that home is called.
+        assert_eq!(inside(&Folders::in_one(&home.path().join("tactotum"))).0, []);
     }
 
     #[test]

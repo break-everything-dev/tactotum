@@ -25,7 +25,8 @@ impl Folders {
         Self { settings: home.to_owned(), data: home.join("data"), state: home.join("state") }
     }
 
-    fn told_by(variable: impl Fn(&str) -> Option<PathBuf>) -> Result<Self, StoreError> {
+    /// The usual ones, if these are the variables of the environment.
+    pub fn told_by(variable: impl Fn(&str) -> Option<PathBuf>) -> Result<Self, StoreError> {
         if let Some(home) = variable("TACTOTUM_HOME").filter(|home| !home.as_os_str().is_empty()) {
             return Ok(Self::in_one(&std::path::absolute(&home).unwrap_or(home)));
         }
