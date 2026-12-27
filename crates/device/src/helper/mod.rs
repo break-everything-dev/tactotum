@@ -165,7 +165,7 @@ async fn listen(mut reader: ReadHalf<Stream>, waiting: Waiting, news: broadcast:
         };
         match wire::understand(&message.words) {
             Ok(Meaning::News(News::Log(line))) => {
-                tracing::debug!(target: "helper", "{}", line.escape_debug())
+                tracing::debug!(target: "helper", "{}", line.escape_debug());
             }
             Ok(Meaning::News(happened)) => {
                 let _ = news.send(Some(happened)); // Nobody has to listen.
