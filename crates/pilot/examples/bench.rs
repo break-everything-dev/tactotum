@@ -22,7 +22,7 @@ use tactotum_core::{
     guard::Guard,
     ports::{Model, Part, Phone, Question},
     route::Route,
-    screen::{NodeId, Screen},
+    screen::{Node, NodeId, Screen},
     settings::Settings,
     task::Allowed,
 };
@@ -166,7 +166,10 @@ fn questions_in_numbers(questions: &[Question]) {
     let screens: Vec<usize> = questions
         .iter()
         .map(words)
-        .filter_map(|text| text.rfind("<screen").map(|at| text[at..].chars().count().div_ceil(3)))
+        .filter_map(|text| {
+            let screen = &text[text.rfind("<screen")?..];
+            Some(screen[..screen.rfind("</screen>")?].chars().count().div_ceil(3))
+        })
         .collect();
     let (Some(least), Some(most)) = (screens.iter().min(), screens.iter().max()) else { return };
     let mean = screens.iter().sum::<usize>() / screens.len();
@@ -198,8 +201,11 @@ async fn guard_in_numbers() -> Result<(), Box<dyn Error>> {
             node
         }));
     }
+    // Where money can be spent, the guard has more to read.
+    let mut priced = large.clone();
+    priced.nodes.push(Node { text: "£24.00 a night".into(), class: "TextView".into(), ..Node::default() });
     println!();
-    for screen in [&small, &large] {
+    for (screen, what) in [(&small, ""), (&large, ""), (&priced, ", one of them a price")] {
         const TIMES: u32 = 500;
         let took = Mutex::new(Vec::new());
         for _ in 0..TIMES {
@@ -210,7 +216,7 @@ async fn guard_in_numbers() -> Result<(), Box<dyn Error>> {
         let mut took = took.into_inner().map_err(|_| "poisoned")?;
         took.sort();
         println!(
-            "The guard on a screen with {} things: {:.3} ms, the slowest of a hundred {:.3} ms.",
+            "The guard on a screen with {} things{what}: {:.3} ms, the slowest of a hundred {:.3} ms.",
             screen.nodes.len(),
             millis(took[took.len() / 2]),
             millis(took[took.len() * 99 / 100])

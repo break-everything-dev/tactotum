@@ -40,7 +40,7 @@ ko: 보내기 | 전송 | 지금 보내기 | 메시지 보내기 | 문자 보내�
 
 # The beginning of the text of a button: "Call Mum", "Send to Robin".
 [sends_first]
-en: send | call | video call | voice call | dial | share | share with | post to | reply to | forward to | invite
+en: send | submit | call | video call | voice call | dial | share | share with | post to | reply to | forward to | invite
 de: sende | sende an
 fr: envoyer | appeler | appel vidéo avec | partager avec | inviter
 es: enviar a | llamar a | compartir con | videollamada con | invitar a

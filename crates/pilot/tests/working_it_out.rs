@@ -301,7 +301,9 @@ async fn money_ends_the_run() {
     let model = script([
         json!([{ "act": "open", "app": "Bazaar" }]),
         json!([{ "act": "tap", "on": "Teapot, blue" }]),
+        json!([{ "act": "key", "name": "enter" }]),
         json!([{ "act": "tap", "on": "Buy now" }]),
+        json!([{ "act": "key", "name": "enter" }]),
         json!([{ "act": "tap", "on": "Buy now" }]),
     ]);
     let report = fly(&phone, job("Buy the blue teapot."), &models(&model)).await;
@@ -310,8 +312,11 @@ async fn money_ends_the_run() {
         "{:?}",
         report.outcome
     );
-    let told = words(&model.asked()[3]);
-    assert!(told.contains("“Buy now” costs money and was not touched"), "{told}");
+    let told = words(&model.asked()[4]);
+    assert!(told.contains("nobody can tell what this would do"), "{told}");
+    assert!(told.contains("Tap “Buy now” was not done: this could spend money"), "{told}");
+    // Whoever keeps trying is stopped.
+    assert_eq!((model.left(), report.steps.len()), (0, 2));
     assert_eq!(phone.facts("com.example.bazaar")["till"], false);
 }
 

@@ -21,3 +21,7 @@ The phone is asked again at the last moment: a gesture names the screen that it 
 refuses it if another window has come to the front since.
 
 **Consequences.** Some harmless screens will be refused. That is the right way round.
+
+**Later.** A review found gestures that got through because the guard refused only what it recognised, such as *Confirm UberX*
+beside a stored card. Where money can be spent, the rule is turned round since then: what is not known to be harmless is
+refused. It stays a filter; [the guard](../guard.md) gives its rates.

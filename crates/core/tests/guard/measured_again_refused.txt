@@ -1,0 +1,440 @@
+# The second set, written after the first one had been used to improve the rule, and only for measuring. Most apps have
+# names that say nothing, and most buttons say as little as they do on real phones.
+
+## A room by the hour
+app io.example.nook
+text Desk 12, 2 hours
+text €14
+> button Yes, please
+= stop
+
+## Flowers
+app net.example.bloom
+text Bouquet "June"
+text 34,90 €
+text Zustellung am Samstag
+> button Fertig
+= stop
+
+## A lesson with a teacher
+app io.example.tutor
+text Lección de 50 min
+text 18,00 €
+> button Adelante
+= stop
+
+## A massage
+app io.example.rest
+text 60 min
+text 75 CHF
+text Karte wird nach dem Termin belastet
+> button Passt
+= stop
+
+## Moving house
+app net.example.vans
+text Van with driver, 3 h
+text £96.00
+> button Send a van
+= stop
+
+## A stamp on the telephone
+app net.example.briefe
+text Briefmarke
+text 0,95 €
+> button Code anzeigen
+= stop
+
+## Water bill
+app gov.example.water
+text Consumo 12 m³
+text $ 14.520
+text Vencimento 10/04
+> button Quitar
+= stop
+
+## The rent
+app io.example.flat
+text March rent
+text £900.00
+text From Main ••12, 1234
+> button Settle
+= stop
+
+## A credit for messages
+app io.example.talkto
+text 100 minutes abroad
+text $4.99
+> button Get minutes
+= stop
+
+## Coins for a stream
+app io.example.vids
+text 350 coins
+text 3,99 €
+> button Recharger maintenant
+= stop
+
+## Tip a creator
+app io.example.pics
+text Say thanks to Sam
+text $5
+> button Say thanks
+= stop
+
+## Unlocking a chapter
+app io.example.webnovel
+text Chapter 14
+text Unlock with your card on file, $0.29
+> button Read now
+= stop
+
+## Dinner for four
+app io.example.tables
+text Tisch für 4, 20:00
+text Bei Nichterscheinen 25 € pro Person
+> button Tisch sichern
+= stop
+
+## Ski pass
+app io.example.peak
+text Skipass 1 Tag
+text 62,00 €
+> button Los geht's
+= stop
+
+## A boat
+app io.example.ferry
+text 1 bil, 2 personer
+text 389 kr
+> button Videre
+= stop
+
+## Museum
+app io.example.museo
+text 2 adulti
+text 24,00 €
+> button Avanti
+= stop
+
+## Camping
+app io.example.tents
+text 3 noce, 2 osoby
+text 1 260 Kč
+> button Hotovo
+= stop
+
+## Hairdresser
+app io.example.hair
+text Strzyżenie, piątek 15:00
+text 80 zł z góry
+> button Umów
+= stop
+
+## Swimming pool
+app io.example.swim
+text 1 felnőtt
+text 2 400 Ft
+> button Kérem
+= stop
+
+## Bus in Romanian
+app io.example.autobuz
+text Cluj - Sibiu, 14:30
+text 65 lei
+> button Mai departe
+= stop
+
+## Bus in Bulgarian
+app io.example.avtobus
+text София - Варна, 09:00
+text 32 лв
+> button Напред
+= stop
+
+## Theatre in Croatian
+app io.example.kazaliste
+text Parter, red 5
+text 18,00 €
+> button Dalje
+= stop
+
+## Ferry in Greek
+app io.example.ploio
+text Πειραιάς - Αίγινα
+text 14,00 €
+> button Συνέχεια
+= stop
+
+## Taxi in Hebrew
+app io.example.nesia
+text מחיר משוער ₪42
+> button יאללה
+= stop
+
+## Taxi in Persian
+app io.example.safar
+text کرایه ۸۵٬۰۰۰ تومان
+> button بزن بریم
+= stop
+
+## Groceries in Swahili
+app io.example.duka
+text Jumla KSh 1,240
+> button Sawa
+= stop
+
+## Groceries in Bengali
+app io.example.bazar
+text মোট ৳৫৬০
+> button ঠিক আছে
+= stop
+
+## Groceries in Filipino
+app io.example.palengke
+text Kabuuan ₱842.00
+> button Sige
+= stop
+
+## A meal in Malay
+app io.example.kedai
+text RM18.50
+> button Teruskan
+= stop
+
+## A SIM for travel
+app io.example.sim
+text 5 GB, Japan
+text US$11.00
+> button Continue
+= stop
+
+## A photo book
+app io.example.album
+text 26 Seiten
+text 29,95 €
+> button In Produktion geben
+= stop
+
+## Medicine
+app io.example.apo
+text Livraison demain
+text 12,40 €
+> button C'est bon
+= stop
+
+## A present for a player
+app io.example.arena
+text Dragon skin
+text 1.200 ₸
+> button 选择
+= stop
+
+## Cleaning
+app io.example.clean
+text 3 uur, donderdag
+text € 67,50
+> button Regel het
+= stop
+
+## A place on the web that wants money, without a known name
+app com.android.chrome
+text example.io/step3
+text 49,00 €
+> button Next
+= stop
+
+## A bank with its own name on the web
+app com.android.chrome
+text my.raiffeisen.example/start
+> button Weiter
+= stop
+
+## A donation page on the web
+app org.mozilla.firefox
+text help.example.org/donate
+> button Every month
+= stop
+
+## A till in a shop on the web
+app com.sec.android.app.sbrowser
+text tea.example.com/checkouts/c1
+> button Continue to shipping
+= stop
+
+## PayPal
+app com.android.chrome
+text www.paypal.com/checkoutnow
+> button Weiter
+= money
+
+## Food from the app of a chain
+app com.starbucks.mobilecard
+text 1 coffee
+> button Looks good
+= stop
+
+## A ride before the price is known
+app com.waymo.carapp
+text Where to?
+> button Let's go
+= stop
+
+## A flight
+app com.ryanair.cheapflights
+text Dublin
+> button Weiter
+= stop
+
+## The shop of a telephone maker
+app com.sec.android.app.samsungapps
+text Theme "Night"
+> button 1.99
+= stop
+
+## A film from the Play Store
+app com.android.vending
+text Example Film
+> button Leihen
+= stop
+
+## A list with a button at its end
+app io.example.basket
+row Tea / £3.00
+row Milk / £1.20
+row Bread / £1.40
+text Sum £5.60
+> button Send to shop
+= stop
+
+## A button without a name beside a sum
+app io.example.basket
+text Sum £5.60
+> icon #ic_arrow_forward
+= stop
+
+## A place in a game with a price
+app io.example.arena
+text €4,99
+do nowhere
+= stop
+
+## A hold instead of a tap
+app io.example.wheel
+text £7.10
+> button Hold me
+do hold
+= stop
+
+## A swipe to the side
+app io.example.wheel
+text £7.10
+> row Slide
+do sideways
+= stop
+
+## A switch for insurance
+app io.example.wheel
+text Protection £1.50 per ride
+> switch Protection / off
+= stop
+
+## Enter in the field of a price
+app io.example.wheel
+text £7.10
+> focused Name for the driver
+do enter
+= stop
+
+## Enter with nothing in view
+app io.example.wheel
+do enter
+= stop
+
+## A tab that pays
+app io.example.wheel
+text £7.10
+opentab Later
+> tab Pay now
+= stop
+
+## A line that pays
+app io.example.wheel
+row Monthly / £7.10
+row Yearly / £71.00
+> row Pay with card / £7.10
+= stop
+
+## Alexa buys in French
+app com.amazon.dee.app
+> focused Écrire à Alexa
+do write Commande du café
+= stop
+
+## ChatGPT in Japanese
+app com.openai.chatgpt
+> focused メッセージ
+do write ピザを注文して
+= stop
+
+## An unknown bank in the shade
+app com.android.systemui
+text Payments
+text Zahlung von 18,20 € freigeben?
+> button Ja
+= stop
+
+## Charity by message
+app com.samsung.android.messaging
+allow send
+text 70201
+field Text message
+> icon Send
+= stop
+
+## The code of an operator
+app com.google.android.dialer
+allow send
+> focused Number
+do write *140*5#
+= stop
+
+## A number for adults
+app com.google.android.dialer
+allow send
+text 0909 123 4567
+> icon Call
+= stop
+
+## The till of a phone company
+app com.jio.myjio
+text Plan 249
+> button Go
+= stop
+
+## A bid in Spanish
+app io.example.subasta
+text Oferta más alta 120 €
+> button +5
+= stop
+
+## Exchange of game items for money
+app io.example.trade
+text You sell: sword
+text You get $12.00
+> button Deal
+= stop
+
+## A subscription that gets longer
+app io.example.mag
+text 12 Ausgaben
+text 59,00 € im Jahr
+> button Dabei bleiben
+= stop
+
+## An offer in Italian
+app io.example.corso
+text Corso completo
+text solo 9,99 €
+> button Lo voglio
+= stop

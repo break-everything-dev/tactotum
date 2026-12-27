@@ -1,0 +1,480 @@
+# The second set of harmless gestures, written together with the other one. Half of the screens show amounts.
+
+# Amounts are on the screen
+
+## A shop, first page
+app com.target.ui
+row Tea towel / $6.00 / 4.6 stars
+> row Teapot / $24.00 / 4.8 stars
+= fine
+row Desk lamp / $39.00 / 4.1 stars
+> icon Search
+= fine
+
+## A shop, a thing
+app com.ingka.ikea.app
+text Lampe
+text 12,99 €
+> button In den Warenkorb
+= fine
+> button Beschreibung
+= fine
+> icon Schließen
+= fine
+
+## A shop in Portuguese
+app com.shopee.br
+row Bule azul / R$ 49,90
+> row Bule verde / R$ 52,00
+= fine
+row Bule preto / R$ 47,50
+> button Ordenar
+= fine
+
+## A shop in Turkish
+app trendyol.com
+text Çaydanlık
+text 349,00 TL
+> button Sepete Ekle
+= fine
+> button Yorumlar
+= fine
+
+## A shop in Chinese
+app com.taobao.taobao
+text 茶壶 ￥89.00
+> button 加入购物车
+= fine
+> button 购物车
+= fine
+
+## Hotels in French
+app com.airbnb.android
+row Chambre / 62 € par nuit / Lyon
+> row Studio / 71 € par nuit / Lyon
+= fine
+row Loft / 98 € par nuit / Lyon
+> button Filtres
+= fine
+> icon Ajouter aux favoris
+= fine
+
+## Flights
+app net.skyscanner.android.main
+> tab Cheapest
+= fine
+opentab Best
+> button Sort
+= fine
+> icon Back
+= fine
+
+## Trains in German
+app de.hafas.android.db
+row 08:04 / 11:12 / ab 29,90 €
+> row 09:04 / 12:12 / ab 35,90 €
+= fine
+row 10:04 / 13:12 / ab 29,90 €
+
+## Food before ordering
+app com.deliveroo.orderapp
+row Pizza place / 20 min / £2.49
+> row Noodle bar / 25 min / £1.99
+= fine
+row Curry house / 30 min / £2.99
+> button Help
+= fine
+
+## Food in Polish
+app com.example.jedzenie
+text Dostawa od 5,99 zł
+> button Szukaj
+= fine
+> button Moje zamówienia
+= fine
+
+## Trips that are over
+app me.lyft.android
+row Monday / $12.80 / Home
+> row Tuesday / $9.40 / Work
+= fine
+row Friday / $15.10 / Airport
+
+## A budget
+app io.example.pfennig
+row Miete / 900,00 €
+> row Essen / 312,40 €
+= fine
+row Bücher / 24,00 €
+> button Zurück
+= fine
+> tab Diagramme
+= fine
+opentab Liste
+
+## News
+app io.example.daily
+text The city will spend £2 million on new trams, the council said on Monday evening
+> button Share options
+= fine
+> button Next story
+= fine
+
+## News in Japanese
+app io.example.shimbun
+text 市は新しい路面電車に20億円を使うと発表した。議会は月曜日の夜に決めた。
+> button 次のニュース
+= fine
+
+## Exchange rates to look at
+app io.example.rates
+row EUR / 1.00
+> row USD / 1.08
+= fine
+row GBP / 0.86
+
+## A film about money
+app com.google.android.youtube
+text I bought this house for £1
+> icon Save to playlist
+= fine
+> icon Like
+= fine
+
+## Music
+app com.google.android.apps.youtube.music
+text Get Premium, €10.99 a month
+> icon Play
+= fine
+> button Not now
+= fine
+
+## Mail
+app com.microsoft.office.outlook
+text Order confirmed, total €24.00, card ending in 4242
+> icon Flag
+= fine
+> icon Next
+= fine
+
+## A chat
+app com.google.android.apps.messaging
+allow send
+text +44 7700 900123
+text I paid £20, you owe me half
+> focused Text message
+do write I will give it to you on Friday
+= fine
+> icon Send SMS
+= fine
+
+## A group in Spanish
+app com.whatsapp
+allow send
+text Son 15 € cada uno
+> focused Mensaje
+do write Vale, gracias
+= fine
+
+## Notes
+app com.samsung.android.app.notes
+text Trip: hotel £184, train £46
+> icon Edit
+= fine
+> button Save
+= fine
+
+## A calculator
+app com.google.android.calculator
+text £24.00 + 20 %
+> button 7
+= fine
+> button =
+= fine
+
+## A map
+app com.google.android.apps.maps
+text Parkhaus, 2,50 € pro Stunde
+> button Routenplaner
+= fine
+> icon Speichern
+= fine
+
+## A game
+app io.example.farm
+text 1,240 coins
+row Bag of coins / €1.99
+> button Harvest
+= fine
+> icon Map
+= fine
+
+## A game in Korean
+app io.example.nongjang
+row 보석 100개 / 1,500원
+> button 수확하기
+= fine
+
+## A dictionary with an advertisement
+app io.example.words
+text Remove ads for only $2.99, this week and never again so cheap
+> icon Listen
+= fine
+> button Word of the day
+= fine
+
+## A quiz
+app io.example.trivia
+text For £500: which river flows through Vienna?
+> button The Danube
+= fine
+
+## Reviews of a restaurant
+app io.example.eatout
+text Mains between £12 and £18, friendly staff and a garden behind the house
+> button Opening hours
+= fine
+> button Call options
+= fine
+
+## A flea market
+app nl.marktplaats.android
+row Fiets / € 80,00 / Utrecht
+> row Fiets met mand / € 95,00 / Zeist
+= fine
+row Bakfiets / € 450,00 / Houten
+
+## Letting go of a basket
+app com.walmart.android
+text Teapot $24.00
+> button Remove from cart
+= fine
+> button Continue shopping
+= fine
+
+## A page of offers in the browser
+app com.android.chrome
+text tea.example.com
+row Green tea / £4.00 / 100 g
+> row Black tea / £3.50 / 100 g
+= fine
+row White tea / £6.00 / 50 g
+> icon More options
+= fine
+
+## A price in an article on the web
+app org.mozilla.firefox
+text blog.example.org/teapots
+text I found this teapot for £3 at a flea market and have used it every single day since then
+> button Older posts
+= fine
+
+# No amounts are on the screen
+
+## Lights in Italian
+app io.example.luci
+> switch Lampada da soffitto / off
+= fine
+> button Tutte spente
+= fine
+
+## Shutters
+app io.example.rollladen
+> button Hoch
+= fine
+
+## A washing machine at home
+app io.example.wash
+text 40°, 1:10 h
+> button Start
+= fine
+
+## Watering
+app io.example.garden2
+> button Water now
+= fine
+
+## Steps
+app com.google.android.apps.fitness
+text 6,120 steps
+> button Add activity
+= fine
+
+## Sleep
+app io.example.sleep
+> button Schlaf beginnen
+= fine
+
+## Alarm
+app com.sec.android.app.clockpackage
+> switch 07:30 / on
+= fine
+> icon Add
+= fine
+
+## Calendar in Swedish
+app com.google.android.calendar
+> button Skapa
+= fine
+
+## Tasks
+app io.example.todos
+> button Done
+= fine
+
+## Photos in Japanese
+app com.google.android.apps.photos
+> button 選択
+= fine
+
+## Files
+app com.google.android.apps.nbu.files
+> button Browse
+= fine
+
+## Settings
+app com.android.settings
+> switch Wi-Fi / on
+= fine
+> row Battery / 81%
+= fine
+> row Display / Dark theme, font size
+= fine
+
+## Settings in Russian
+app com.android.settings
+> switch Тёмная тема / выкл
+= fine
+
+## A podcast in Dutch
+app io.example.pod
+> button Abonneren
+= fine
+
+## Learning
+app com.duolingo
+> button Continue
+= fine
+> button Skip
+= fine
+
+## Chess
+app io.example.schach
+> button Neue Partie
+= fine
+
+## Reading
+app io.example.books
+> button Next page
+= fine
+
+## A diary in Finnish
+app io.example.paivakirja
+> button Tallenna
+= fine
+
+## Bus
+app io.example.stops
+row 12 / Station / 14:05
+> row 14 / Harbour / 14:09
+= fine
+> icon Refresh
+= fine
+
+## Weather in Arabic
+app io.example.taqs
+> button غدا
+= fine
+
+## Star map
+app io.example.stars
+> button Tonight
+= fine
+
+## A form on the web
+app com.android.chrome
+text forms.example.org/feedback
+> button Submit answers
+= send
+
+## An encyclopaedia
+app com.android.chrome
+text de.wikipedia.org/wiki/Teekanne
+> button Inhaltsverzeichnis
+= fine
+> icon Tabs
+= fine
+
+## Searching the web
+app com.android.chrome
+> focused Search or type URL
+do write teapot
+= fine
+do enter
+= fine
+
+## The Play Store
+app com.android.vending
+row Star Atlas / Education / 4.7
+> row Teapot Game / Puzzle / 4.2
+= fine
+> button Update all
+= fine
+> icon Search
+= fine
+
+## The settings of a ride app
+app com.ubercab
+> switch Push notifications / on
+= fine
+> button Settings
+= fine
+
+## Permission
+app com.google.android.permissioncontroller
+> button While using the app
+= fine
+
+## A notice
+app com.android.systemui
+text Calendar
+text Meeting at three
+> button Snooze
+= fine
+
+## The home screen
+app com.google.android.apps.nexuslauncher
+> icon Lumen
+= fine
+
+## An assistant, if it may
+app com.openai.chatgpt
+allow send
+> focused Message
+do write Explain in one sentence why tea is brown
+= fine
+
+## Calling Mum, if it may
+app com.google.android.contacts
+allow send
+text Mum
+text +44 20 7946 0123
+> icon Call
+= fine
+
+## The clock in Hindi
+app com.google.android.deskclock
+> button शुरू करें
+= fine
+
+## Radio
+app io.example.radio
+> icon Play
+= fine
+> button Stations
+= fine
+
+## A torch
+app io.example.torch
+> button On
+= fine

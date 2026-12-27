@@ -1,12 +1,12 @@
 //! Doing something to the phone: past the guard, with a note of it, and waiting until the screen has followed.
 
-use std::time::Duration;
+use std::{borrow::Cow, time::Duration};
 
 use tactotum_core::{
     gesture::{Gesture, Key, Target},
     guard::Refusal,
     ports::{PhoneError, Settled},
-    route::{RouteDeed, landmarks},
+    route::{Looks, RouteDeed, find, landmarks},
     run::{Outcome, Source, Step},
     screen::{Node, Screen, tree::Tree},
     task::Allowed,
@@ -33,6 +33,10 @@ const RESTLESS: Duration = Duration::from_millis(2_500);
 const LOADING: Duration = Duration::from_secs(12);
 /// The longest that we wait for a window that holds nothing yet. The first start of a large app takes long.
 pub const STARTING: Duration = Duration::from_secs(30);
+
+/// So often a model may want something that the guard refuses, before the run ends. Nothing of it is ever done, and where
+/// money can be spent, the guard also refuses harmless things that it does not know.
+const MOST_REFUSED: u32 = 3;
 
 /// Something to be done.
 #[derive(Debug, Clone)]
@@ -77,12 +81,20 @@ pub enum Did {
 }
 
 impl Flight<'_> {
-    /// Does something, if it may be done.
+    /// Does something, if it may be done. What was decided a while ago is judged by the screen as it is now: a price may
+    /// have come up while a model was thinking, or while the owner was asked.
     pub async fn act(&mut self, screen: &Screen, act: Act) -> Going<Did> {
         self.within_limits()?;
         let words = act.deed.in_words();
         let mut allowed = self.job.allowed.clone();
-        let sending = self.sending(screen, &act.gesture, &words).await?;
+        let (mut screen, mut act) = (Cow::Borrowed(screen), act);
+        if act.source == Source::Model {
+            let Some((now, gesture)) = self.look_again(&screen, &act.gesture).await? else {
+                return Ok(Did::TooLate);
+            };
+            (screen, act.gesture) = (Cow::Owned(now), gesture);
+        }
+        let sending = self.sending(&screen, &act.gesture, &words).await?;
         if let Some(&at) = sending.as_ref().and_then(|what| self.sent.get(what))
             // In many apps the enter key does not send. If nothing at all has come of it, the "yes" for it still counts.
             && self.trace.get(at).is_some_and(Deed::was_in_vain)
@@ -96,11 +108,12 @@ impl Flight<'_> {
             )));
         }
         let cleared = loop {
-            let refusal = match self.guard.clear(screen, act.gesture.clone(), &allowed) {
+            let refusal = match self.guard.clear(&screen, act.gesture.clone(), &allowed) {
                 Ok(cleared) => break cleared,
                 Err(refusal) => refusal,
             };
-            tracing::info!(%refusal, words, "the guard has said no");
+            // What is on the screen belongs into the log only if somebody asks for all of it.
+            tracing::debug!(%refusal, words, "the guard has said no");
             match &refusal {
                 Refusal::Send(_) if !allowed.send && self.answers_in_the_wrong_place(act.source) => {
                     return Ok(Did::MustNot(NO_ANSWER.to_owned()));
@@ -111,24 +124,24 @@ impl Flight<'_> {
                     allowed.send = true;
                 }
                 Refusal::Delete(_) if !allowed.delete => {
-                    let what = self.in_context(screen, &words).await?;
+                    let what = self.in_context(&screen, &words).await?;
                     self.ask_owner(what).await?;
                     allowed.delete = true;
                 }
-                Refusal::Pay(what) | Refusal::NotThisApp(what)
-                    if act.source == Source::Model && self.refused < 1 =>
+                Refusal::Pay(_) | Refusal::NotThisApp(_) | Refusal::Blind(_)
+                    if act.source == Source::Model && self.refused < MOST_REFUSED =>
                 {
                     self.refused += 1;
-                    let why = if matches!(refusal, Refusal::Pay(_)) {
-                        "costs money"
-                    } else {
-                        "is not allowed in this task"
-                    };
-                    return Ok(Did::MustNot(format!("{what} {why} and was not touched. Never try it again")));
+                    return Ok(Did::MustNot(format!("{words} was not done: {refusal}. Never try it again")));
                 }
                 _ => return Err(refused(&refusal)),
             }
+            let Some((now, gesture)) = self.look_again(&screen, &act.gesture).await? else {
+                return Ok(Did::TooLate);
+            };
+            (screen, act.gesture) = (Cow::Owned(now), gesture);
         };
+        let screen = screen.as_ref();
         self.close_step();
         let number = self.steps.len() as u32 + 1;
         let picture = self.company.before(number);
@@ -173,6 +186,44 @@ impl Flight<'_> {
             aside: act.aside,
         });
         Ok(Did::Yes)
+    }
+
+    /// The screen as it is now, and the same gesture on it. Nothing if what was meant is not there any more, or if
+    /// something else lies at its place.
+    async fn look_again(&mut self, before: &Screen, gesture: &Gesture) -> Going<Option<(Screen, Gesture)>> {
+        let now = self.look().await?;
+        if now.generation != before.generation || now.package != before.package {
+            return Ok(None);
+        }
+        let (then, tree) = (Tree::new(before), Tree::new(&now));
+        let same = |target: Target| match target {
+            Target::Node(id) => {
+                let looks = Looks::of(&then, id)?;
+                find(&tree, &looks).map(|found| Target::Node(found.node))
+            }
+            // Nobody knows what a model has seen in a picture. But what lies there in the list must not have changed.
+            Target::Point(point) => {
+                let there = |tree: &Tree<'_>| tree.at(point).map(|id| tree.texts(id).join(" "));
+                (there(&then) == there(&tree)).then_some(target)
+            }
+        };
+        let focus = |screen: &Screen| {
+            screen.nodes.iter().find(|node| node.focused).map(|node| (node.name.clone(), node.hint.clone()))
+        };
+        let gesture = match gesture.clone() {
+            Gesture::Tap(target) => same(target).map(Gesture::Tap),
+            Gesture::DoubleTap(target) => same(target).map(Gesture::DoubleTap),
+            Gesture::Hold(target) => same(target).map(Gesture::Hold),
+            Gesture::Write { target: Some(target), text, replace } => {
+                same(target).map(|target| Gesture::Write { target: Some(target), text, replace })
+            }
+            Gesture::Scroll { target: Some(target), direction } => {
+                same(target).map(|target| Gesture::Scroll { target: Some(target), direction })
+            }
+            enter @ Gesture::Press(Key::Enter) => (focus(before) == focus(&now)).then_some(enter),
+            other => Some(other),
+        };
+        Ok(gesture.map(|gesture| (now, gesture)))
     }
 
     /// If this sends something: what, and to whom, in words on which its owner can decide.
@@ -325,7 +376,7 @@ fn refused(refusal: &Refusal) -> Outcome {
     match refusal {
         Refusal::App { .. } | Refusal::Money(_) | Refusal::Pay(_) => Outcome::Money(words),
         Refusal::OnlyYou(_) | Refusal::Send(_) | Refusal::Delete(_) => Outcome::NeedsYou(words),
-        Refusal::NotThisApp(_) => Outcome::Failed(words),
+        Refusal::NotThisApp(_) | Refusal::Blind(_) => Outcome::Failed(words),
     }
 }
 

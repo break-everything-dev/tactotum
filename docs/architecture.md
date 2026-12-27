@@ -6,8 +6,9 @@ phone over ADB, does it, films it, and puts the phone back to sleep.
 ## The four rules
 
 1. **Money is out of bounds.** No gesture reaches a phone unless the guard has cleared it, and the
-   guard clears nothing in an app or on a screen that deals with money. This is a type, not a promise:
-   `Phone::act` takes a `Cleared` gesture and only the guard can make one.
+   guard clears nothing in an app or on a screen that it recognises as dealing with money. That every
+   gesture passes it is a type, not a promise: `Phone::act` takes a `Cleared` gesture and only the guard
+   can make one. What it recognises is a filter with limits, which [its page](guard.md) names.
 2. **Nobody waits for a model without need.** What was worked out once is remembered as a *route* and
    walked again without asking anybody. A model is asked when something is new, when a step needs
    judgement, or when the route no longer fits.

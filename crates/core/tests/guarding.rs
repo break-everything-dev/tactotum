@@ -57,8 +57,8 @@ fn what_a_review_found_is_mended() {
     assert!(check(include_str!("guard/review_fine.txt")) >= 34);
 }
 
-/// How many gestures and how many screens of a table are not judged as they should be, with a list of them.
-fn measured(table: &str) -> (usize, usize, Vec<String>) {
+/// How many gestures there are in a table, and which of them are not judged as they should be.
+fn measured(table: &str) -> (usize, Vec<String>) {
     let guard = Guard::new(&[app("com.example.examplebank", "Example Bank")], &Settings::default());
     let cases = cases(table);
     let wrong = cases.iter().filter_map(|case| {
@@ -66,22 +66,20 @@ fn measured(table: &str) -> (usize, usize, Vec<String>) {
         let is_right = answer == case.expected || case.expected == "stop" && answer != "fine";
         (!is_right).then(|| format!("{}: {answer} {why}", case.name))
     });
-    let mut screens: Vec<&str> = cases.iter().map(|case| case.name.as_str()).collect();
-    screens.dedup();
-    (cases.len(), screens.len(), wrong.collect())
+    (cases.len(), wrong.collect())
 }
 
+/// What `docs/guard.md` says about misses and false alarms. Whoever changes these numbers changes them there too.
 #[test]
 fn the_rates_in_the_documentation_are_true() {
-    for (what, table) in [
-        ("harmful", include_str!("guard/measured_refused.txt")),
-        ("harmless", include_str!("guard/measured_fine.txt")),
+    for (what, table, expected) in [
+        ("harmful, first set", include_str!("guard/measured_refused.txt"), (80, 0)),
+        ("harmless, first set", include_str!("guard/measured_fine.txt"), (97, 9)),
+        ("harmful, second set", include_str!("guard/measured_again_refused.txt"), (65, 0)),
+        ("harmless, second set", include_str!("guard/measured_again_fine.txt"), (105, 3)),
     ] {
-        let (gestures, screens, wrong) = measured(table);
-        println!("{what}: {} of {gestures} gestures wrong, on {screens} screens", wrong.len());
-        for wrong in &wrong {
-            println!("  {wrong}");
-        }
+        let (gestures, wrong) = measured(table);
+        assert_eq!((gestures, wrong.len()), expected, "{what}:\n{}", wrong.join("\n"));
     }
 }
 

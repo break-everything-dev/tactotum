@@ -59,7 +59,7 @@ impl Flight<'_> {
                     Taken::Lost(why) => why,
                 }
             };
-            tracing::info!(step = at, why, "the route does not say how to go on");
+            tracing::debug!(step = at, why, "the route does not say how to go on");
             alone = false;
             match self.get_help(route, at, &why).await? {
                 Helped::Resume(next) => at = next,
