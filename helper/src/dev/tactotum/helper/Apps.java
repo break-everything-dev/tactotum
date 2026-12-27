@@ -141,8 +141,13 @@ final class Apps {
         }
     }
 
-    /** Brings an app to the front where it was left, as a tap on its icon does. */
-    void open(String owner) throws Refused {
+    /**
+     * Brings an app to the front.
+     *
+     * @param afresh at its first page, and what was open in it is closed. Otherwise it comes as it was left, as a tap on
+     *     its icon does it.
+     */
+    void open(String owner, boolean afresh) throws Refused {
         Intent intent = packages.getLaunchIntentForPackage(owner);
         if (intent == null) {
             throw new Refused(Refused.NO_SUCH_APP, owner);
@@ -152,7 +157,11 @@ final class Apps {
                 new Intent(Intent.ACTION_MAIN)
                         .addCategory(Intent.CATEGORY_LAUNCHER)
                         .setComponent(name)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        .addFlags(
+                                afresh
+                                        ? Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                        : Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         Method start =
                 Hidden.method(
                         activities.getClass(),
@@ -177,5 +186,4 @@ final class Apps {
             throw new Refused(Refused.NO_SUCH_APP, owner);
         }
     }
-
 }

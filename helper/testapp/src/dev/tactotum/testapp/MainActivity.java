@@ -8,6 +8,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.text.InputType;
 import android.text.method.HideReturnsTransformationMethod;
 import android.view.MotionEvent;
@@ -29,7 +30,7 @@ import android.widget.TextView;
  * where it wants to. What was done is written into the line at the top.
  */
 public final class MainActivity extends Activity {
-    private static final String[] SCREENS = {"form", "list", "web", "canvas", "moving", "popup", "shop", "secure"};
+    private static final String[] SCREENS = {"form", "list", "web", "canvas", "moving", "popup", "shop", "secure", "foreign"};
 
     private TextView status;
     private LinearLayout page;
@@ -87,6 +88,9 @@ public final class MainActivity extends Activity {
             case "secure":
                 getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
                 button("Nobody may take pictures", 0, () -> tell("Tapped in secret"));
+                break;
+            case "foreign":
+                button("A page of the settings", 0, () -> startActivity(new Intent(Settings.ACTION_DISPLAY_SETTINGS)));
                 break;
             default:
                 for (String name : SCREENS) {

@@ -69,13 +69,16 @@ final class Windows {
         /** The front one first. */
         final List<Window> windows;
         final ComponentName top;
+        /** The app that was opened to get to the page in front, or nothing. */
+        final String task;
         final Rect screen;
         final int rotation;
 
-        Scene(long generation, List<Window> windows, ComponentName top, Rect screen, int rotation) {
+        Scene(long generation, List<Window> windows, Automation.Front front, Rect screen, int rotation) {
             this.generation = generation;
             this.windows = windows;
-            this.top = top;
+            this.top = front.page;
+            this.task = front.task;
             this.screen = screen;
             this.rotation = rotation;
         }
@@ -201,7 +204,7 @@ final class Windows {
         }
         aside.removeAll(main);
         bystanders = aside;
-        return new Scene(generation, windows, automation.topActivity(), screen, rotation);
+        return new Scene(generation, windows, automation.front(), screen, rotation);
     }
 
     /**

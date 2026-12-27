@@ -70,6 +70,7 @@ final class Hands {
             for (String owner : scene.owners()) {
                 keepOff(owner);
             }
+            keepOff(scene.task); // A bank that shows a page of the browser is still a bank.
         }
         pulse.acting(scene);
         try {
@@ -77,7 +78,11 @@ final class Hands {
                 case "open":
                     String owner = ((JSONObject) what).getString("package");
                     keepOff(owner);
-                    apps.open(owner);
+                    boolean afresh = ((JSONObject) what).optBoolean("afresh");
+                    if (afresh) {
+                        pulse.awaitAnotherWindow();
+                    }
+                    apps.open(owner, afresh);
                     break;
                 case "press":
                     press((String) what, scene, seen);

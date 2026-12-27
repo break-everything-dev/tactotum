@@ -64,6 +64,13 @@ that does not work either, it is typed.
 again and again in the same place for 0.8 seconds is taken for a clock and ignored. An app that has been put in front
 but shows no window yet counts as movement, and `Screen::blank` says that the window in front does not hold anything yet.
 
+## Opening apps
+
+An app comes to the front as it was left, as its icon does it, or *afresh*: at its first page, and what was open in it is
+closed. The page in front may belong to another app than the one that was opened: the list of default apps lies among the
+settings but is a page of another package. `Screen::package` says whose page it is, and `Screen::task` which app was
+opened to get there. If the shade of notices is open, `package` is the system and `task` is the app beneath it.
+
 ## Fingers
 
 What we do ourselves does not go through the glass, so whatever comes from `/dev/input` is a person. During work this

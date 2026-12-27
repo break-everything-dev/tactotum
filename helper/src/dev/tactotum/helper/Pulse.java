@@ -28,6 +28,9 @@ final class Pulse {
         int times;
     }
 
+    /** Is never in front. */
+    private static final ComponentName NO_PAGE = new ComponentName("", "");
+
     private final Windows windows;
     private final Method source =
             Hidden.method(AccessibilityRecord.class, "getSourceNodeId");
@@ -79,6 +82,11 @@ final class Pulse {
             topWhenActed = scene.top;
             generationWhenActed = scene.generation;
         }
+    }
+
+    /** The page that comes may be the same as the one that goes, but it has a window of its own. */
+    synchronized void awaitAnotherWindow() {
+        topWhenActed = NO_PAGE;
     }
 
     /** We have done something. */

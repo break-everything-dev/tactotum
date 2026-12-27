@@ -54,6 +54,7 @@ final class Tell {
         json.name("look").value(look.number);
         json.name("package").value(scene.app());
         boolean named = scene.top != null && scene.top.getPackageName().equals(scene.app());
+        json.name("task").value(scene.task);
         json.name("activity").value(named ? scene.top.getClassName() : "");
         json.name("windows").beginArray();
         for (String owner : scene.owners()) {

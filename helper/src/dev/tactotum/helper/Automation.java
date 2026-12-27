@@ -3,6 +3,7 @@ package dev.tactotum.helper;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.UiAutomation;
 import android.content.ComponentName;
+import android.content.Intent;
 import android.os.Build;
 import android.os.HandlerThread;
 import android.os.Looper;
@@ -160,14 +161,51 @@ final class Automation {
         }
     }
 
-    /** The part of an app that is in front, or is about to be. */
-    ComponentName topActivity() {
+    /** What is in front, or is about to be. */
+    static final class Front {
+        /** The page, or {@code null}. */
+        final ComponentName page;
+        /** The app that was opened to get there, or nothing. The page may belong to another one. */
+        final String task;
+
+        Front(ComponentName page, String task) {
+            this.page = page;
+            this.task = task;
+        }
+    }
+
+    Front front() {
+        ComponentName page = null;
+        String task = "";
         try {
-            Object task = Hidden.call(focusedTask, tasks);
-            return task == null ? null : (ComponentName) Hidden.read(task, "topActivity");
+            Object info = Hidden.call(focusedTask, tasks);
+            if (info != null) {
+                page = (ComponentName) Hidden.read(info, "topActivity");
+                task = Build.VERSION.SDK_INT >= 31 ? opened(info) : openedLast(info);
+            }
         } catch (RuntimeException e) {
             Log.warn("could not ask for the app in front", e);
-            return null;
         }
+        return new Front(page, task);
+    }
+
+    /** What a task was made for does not change, while its lowest page may have been closed long ago. */
+    private static String opened(Object task) {
+        Intent base = (Intent) Hidden.read(task, "baseIntent");
+        ComponentName first = base == null ? null : base.getComponent();
+        if (first == null) {
+            first = (ComponentName) Hidden.read(task, "baseActivity");
+        }
+        return first == null ? "" : first.getPackageName();
+    }
+
+    /** Up to Android 11 we are told of a pile of tasks, the front one last, and get the names of their first pages. */
+    private static String openedLast(Object pile) {
+        String[] names = (String[]) Hidden.read(pile, "taskNames");
+        ComponentName first =
+                names == null || names.length == 0 || names[names.length - 1] == null
+                        ? null
+                        : ComponentName.unflattenFromString(names[names.length - 1]);
+        return first == null ? "" : first.getPackageName();
     }
 }

@@ -192,6 +192,56 @@ async fn an_app_is_opened_where_it_was_left() {
     assert_eq!(error, PhoneError::NoSuchApp("com.example.missing".into()));
 }
 
+/// Opens an app at its first page and gives back what is there, which is not what was there before.
+async fn open_afresh(phone: &Playground, package: &str) -> Screen {
+    let before = phone.look().await;
+    let begun = Instant::now();
+    phone.act(&before, Gesture::Open { package: package.into(), afresh: true }).await.unwrap();
+    assert_eq!(phone.session.settle(QUIET, LONG).await.unwrap(), Settled::Quiet);
+    let screen = phone.look().await;
+    println!("{package} was opened afresh in {:?}, at {}", begun.elapsed(), screen.activity);
+    assert!(screen.generation != before.generation && !screen.blank, "settling waits for the new page");
+    assert_eq!((&*screen.package, &*screen.task), (package, package));
+    screen
+}
+
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn an_app_opened_afresh_begins_at_its_first_page_even_if_it_is_in_front() {
+    let phone = Playground::at("list").await;
+    let screen = phone.look().await;
+    phone.tap(&screen, "Mark Row 1").await.unwrap();
+    phone.says("Marked Row 1").await;
+    let screen = open_afresh(&phone, APP).await;
+    assert_eq!(find(&screen, "status").1.text, "Nothing yet");
+    find(&screen, "foreign"); // It is the list of all screens, with which our app begins.
+}
+
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn a_page_of_somebody_else_is_told_with_the_app_that_it_was_opened_from() {
+    const SETTINGS: &str = "com.android.settings";
+    let phone = Playground::at("foreign").await;
+    let screen = phone.look().await;
+    assert_eq!(screen.task, APP);
+    phone.tap(&screen, "A page of the settings").await.unwrap();
+    let screen = phone.until("the settings", |screen| screen.package == SETTINGS).await;
+    assert_eq!(screen.task, APP);
+    let work = Work { out_of_bounds: vec![APP.into()], ..Work::default() };
+    let work = phone.session.begin(work).await.unwrap();
+    let refused = Err(PhoneError::OutOfBounds(APP.into()));
+    assert_eq!(phone.act(&screen, Gesture::Press(Key::Back)).await, refused);
+    work.end().await;
+    find(&open_afresh(&phone, APP).await, "foreign");
+
+    // The settings themselves, left at a page that is not theirs on most versions.
+    let first = open_afresh(&phone, SETTINGS).await.activity;
+    phone.shell("am start -W -a android.settings.MANAGE_DEFAULT_APPS_SETTINGS").await;
+    let screen = phone.until("the default apps", |screen| screen.activity != first && !screen.blank).await;
+    println!("the default apps are a page of {} in the task of {}", screen.package, screen.task);
+    assert_eq!(open_afresh(&phone, SETTINGS).await.activity, first);
+}
+
 #[tokio::test]
 #[ignore = "needs a phone"]
 async fn an_app_that_is_out_of_bounds_is_neither_opened_nor_touched() {
