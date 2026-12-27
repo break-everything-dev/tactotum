@@ -113,7 +113,7 @@ async fn on_phone(desk: &Desk, due: &Due, notice: Notice) -> Option<Choice> {
     let phones = desk.world.phones.list();
     let phone =
         wanted.or_else(|| if let [only] = phones.as_slice() { Some(only.id.clone()) } else { None })?;
-    let handset = desk.world.phones.handset(&phone).await.ok()?;
+    let handset = desk.talk_to(&phone).await.ok()?;
     let mut posted = handset.notice(&notice).await.ok()?;
     Some(match posted.answer().await {
         Answer::Skip => Choice::Skip,

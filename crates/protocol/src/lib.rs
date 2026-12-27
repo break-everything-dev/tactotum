@@ -518,7 +518,7 @@ pub struct PhoneCard {
     pub has_code: bool,
     /// Somebody is showing something on it.
     pub showing: bool,
-    /// What cannot be done with this phone, in words for people.
+    /// What cannot be done with this phone, in words for people. Empty until somebody has wanted something from it.
     pub limits: Vec<String>,
 }
 

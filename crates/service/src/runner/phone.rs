@@ -81,7 +81,7 @@ impl Runner {
 
     pub async fn connect(&self, phone: &PhoneId) -> Checked<Arc<dyn Handset>> {
         self.busy("Connecting to the phone");
-        let handset = self.unless_stopped(self.desk.world.phones.handset(phone)).await?;
+        let handset = self.unless_stopped(self.desk.talk_to(phone)).await?;
         handset.map_err(|trouble| failed(&phone_trouble(trouble)))
     }
 

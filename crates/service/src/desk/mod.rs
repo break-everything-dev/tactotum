@@ -54,6 +54,7 @@ pub struct Desk {
     queues: Mutex<HashMap<PhoneId, Arc<tokio::sync::Mutex<()>>>>,
     pub lessons: Lessons,
     looks: phones::Looks,
+    limits: phones::Limits,
 }
 
 /// How everything stands.
@@ -102,6 +103,7 @@ impl Desk {
             queues: Mutex::default(),
             lessons: Lessons::default(),
             looks: phones::Looks::default(),
+            limits: phones::Limits::default(),
         });
         desk.close_unfinished_runs()?;
         desk.read_tasks()?;

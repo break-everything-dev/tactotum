@@ -51,7 +51,7 @@ impl Desk {
             return vec![wrong(Health::Bad, "no phone is connected", advice)];
         }
         let mut findings = Vec::new();
-        for PhoneCard { phone, has_code, limits, .. } in cards {
+        for PhoneCard { phone, has_code, .. } in cards {
             let name = tactotum_core::text::plain(&phone.name, 60);
             let trouble = match phone.reach {
                 Reach::Ready => None,
@@ -63,8 +63,15 @@ impl Desk {
                 findings.push(failed(Health::Bad, phone_trouble(trouble)));
                 continue;
             }
+            let handset = match self.talk_to(&phone.id).await {
+                Ok(handset) => handset,
+                Err(trouble) => {
+                    findings.push(failed(Health::Bad, phone_trouble(trouble)));
+                    continue;
+                }
+            };
             findings.push(good(format!("{name} is ready, with Android {}", phone.android)));
-            findings.extend(limits.iter().map(|limit| wrong(Health::Fair, limit, "")));
+            findings.extend(handset.limits().iter().map(|limit| wrong(Health::Fair, limit, "")));
             if phone.link == Link::WifiPlain {
                 let advice = "Pair it with a code instead (“tactotum pair”), or use a cable. No code is sent this way.";
                 findings.push(wrong(

@@ -7,11 +7,11 @@ use std::time::Duration;
 use base64::Engine as _;
 use tactotum_core::gesture::Gesture;
 use tactotum_core::guard::Guard;
-use tactotum_core::phone::{Phone, PhoneId, Reach};
+use tactotum_core::phone::{Phone, PhoneId};
 use tactotum_core::ports::PhoneError;
 use tactotum_core::screen::{Generation, Screen};
 use tactotum_core::task::Allowed;
-use tactotum_device::{Code, Locked};
+use tactotum_device::{Code, Locked, Trouble};
 use tactotum_protocol::{AppCard, Failure, NearbyPhone, News, PhoneCard, Reply, Secret, UnlockCode};
 
 use super::Desk;
@@ -53,6 +53,23 @@ impl Looks {
     }
 }
 
+/// What phones cannot do, as far as they have been talked to.
+#[derive(Default)]
+pub struct Limits(Mutex<HashMap<PhoneId, Vec<String>>>);
+
+impl Limits {
+    fn of(&self, phone: &PhoneId) -> Vec<String> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).get(phone).cloned().unwrap_or_default()
+    }
+
+    /// Returns whether this is new.
+    fn learn(&self, phone: &PhoneId, limits: Vec<String>) -> bool {
+        let is_new = self.of(phone) != limits;
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).insert(phone.clone(), limits);
+        is_new
+    }
+}
+
 /// What the code of a phone is called in the keyring.
 fn code_name(phone: &PhoneId) -> String {
     format!("code/{}", phone.0)
@@ -68,16 +85,10 @@ impl Desk {
     }
 
     async fn phone_card(&self, phone: Phone) -> PhoneCard {
-        let has_code = self.world.keyring.has(&code_name(&phone.id)).await;
-        // A phone that nobody uses is not woken up just to ask what it cannot do.
-        let limits = match phone.reach {
-            Reach::Ready => self.world.phones.handset(&phone.id).await.map(|handset| handset.limits()),
-            _ => Ok(Vec::new()),
-        };
         PhoneCard {
             showing: self.lessons.is_showing(&phone.id),
-            limits: limits.unwrap_or_default(),
-            has_code,
+            limits: self.limits.of(&phone.id),
+            has_code: self.world.keyring.has(&code_name(&phone.id)).await,
             phone,
         }
     }
@@ -88,8 +99,18 @@ impl Desk {
         self.tell(News::Phones(cards));
     }
 
+    /// Begins to talk to a phone. That starts a program on it, so it is only done if somebody wants something from
+    /// this phone, never just to know more about it.
+    pub async fn talk_to(&self, phone: &PhoneId) -> Result<Arc<dyn Handset>, Trouble> {
+        let handset = self.world.phones.handset(phone).await?;
+        if self.limits.learn(phone, handset.limits()) {
+            self.phones_have_changed().await;
+        }
+        Ok(handset)
+    }
+
     pub async fn handset(&self, phone: &PhoneId) -> Result<Arc<dyn Handset>, Failure> {
-        self.world.phones.handset(phone).await.map_err(phone_trouble)
+        self.talk_to(phone).await.map_err(phone_trouble)
     }
 
     pub async fn nearby(&self) -> Result<Vec<NearbyPhone>, Failure> {
