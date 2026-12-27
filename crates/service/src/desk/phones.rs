@@ -23,7 +23,7 @@ const QUIET: Duration = Duration::from_millis(150);
 const LONG_ENOUGH: Duration = Duration::from_secs(2);
 
 /// An app that was opened a moment ago is in front before it has drawn anything. It is given so long.
-const DRAWN: Duration = Duration::from_secs(5);
+const DRAWN: Duration = Duration::from_secs(15);
 
 /// So many looks at a phone are remembered.
 const LOOKS: usize = 4;
@@ -260,12 +260,12 @@ impl Desk {
     }
 }
 
-/// Looks until there is something to see, or until it is clear that there will not be: a game, say.
+/// Looks until the window in front holds something. One that never does is shown as it is.
 async fn look_at_something(handset: &dyn Handset) -> Result<Screen, Failure> {
     let begun = tokio::time::Instant::now();
     loop {
         let screen = handset.look().await.map_err(lost)?;
-        if !screen.nodes.is_empty() || begun.elapsed() >= DRAWN {
+        if !screen.blank || begun.elapsed() >= DRAWN {
             return Ok(screen);
         }
         handset.settle(QUIET, LONG_ENOUGH).await.map_err(lost)?;
