@@ -50,7 +50,8 @@ already keeps its rights, and one in which everybody may write is refused.
 Films and pictures are thrown away after three days (`tactotum settings keep_days 7` for a week), unless you
 `tactotum keep` a run. If the disk is nearly full, the oldest films go first.
 
-`tactotum uninstall` lists all of this and deletes it if you say so.
+`tactotum uninstall` lists all of this and deletes it if you say so, with the program if it was
+[installed](install.md) by `install.sh`.
 
 ## If something goes wrong
 

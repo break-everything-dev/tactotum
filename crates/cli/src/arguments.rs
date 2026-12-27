@@ -492,6 +492,7 @@ mod tests {
         let mut found = 0;
         for page in [
             include_str!("../../../docs/cli.md"),
+            include_str!("../../../docs/install.md"),
             include_str!("../../../docs/mcp.md"),
             include_str!("../../../docs/memory.md"),
             include_str!("../../../docs/schedules.md"),
