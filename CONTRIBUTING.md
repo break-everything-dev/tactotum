@@ -42,3 +42,9 @@ enforces it. If you need a new arrow between two crates, the design needs a conv
   or pictures of real apps beyond what is needed to recognise them: the test apps are our own.
 - Dependencies are under permissive licences; `cargo deny check` keeps watch. The one exception is Qt
   (LGPL), which is linked dynamically. Whatever is shipped with us brings its licence along.
+
+## A new version
+
+1. Set `version` in `Cargo.toml`, and give the entries under *Unreleased* in `CHANGELOG.md` their heading: `## 0.2.0 - 2027-01-31`.
+2. Run *Whole* by hand on `main`, and try the package of *Package* on a real desktop with a real phone.
+3. Publish a release on the website with the tag `v0.2.0`. *Package* gives it its words and its files within a quarter of an hour.

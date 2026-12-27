@@ -1,5 +1,5 @@
 # Makes the archive that people download, and sees whether it works on other systems. For a tag such as v0.1.0 it also
-# prepares a release, which somebody has to look at and publish.
+# fills the release that was published on the website, or prepares a draft if there is none.
 name: Package
 on:
   push:
@@ -80,13 +80,17 @@ jobs:
         with:
           name: package
           path: dist
-      - name: Prepare a release, which nobody sees yet
-        # What the changelog says about this version is what the release says.
+      # What the changelog says about this version is what the release says. If somebody has published the release on the
+      # website, which makes the tag, it gets its words and its files. If only a tag was pushed, a draft is prepared.
+      - name: Give the release its words and its files
         run: |
           version=${GITHUB_REF_NAME#v}
           [[ -e dist/tactotum-$version-linux-x86_64.tar.gz ]] || { echo "The version in Cargo.toml is another one."; exit 1; }
           awk -v version="$version" '/^## / { here = ($2 == version); next } here' CHANGELOG.md > notes.md
           grep -q '[a-z]' notes.md || { echo "CHANGELOG.md has no section “## $version”."; exit 1; }
-          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Tactotum $version" --notes-file notes.md dist/*
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 ||
+              gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Tactotum $version" --notes ""
+          gh release edit "$GITHUB_REF_NAME" --title "Tactotum $version" --notes-file notes.md
+          gh release upload "$GITHUB_REF_NAME" --clobber dist/*
         env:
           GH_TOKEN: ${{ github.token }}
