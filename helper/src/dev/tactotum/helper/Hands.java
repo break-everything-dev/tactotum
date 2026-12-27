@@ -182,7 +182,7 @@ final class Hands {
                 Point from = point(swipe.getJSONObject("from"));
                 Point to = point(swipe.getJSONObject("to"));
                 sameWindow(from, scene, look);
-                if (!fingers.draw(new Point[] {from, to}, Math.min(10_000, swipe.getLong("millis")), false)) {
+                if (!fingers.draw(new Point[] {from, to}, Math.min(10_000, swipe.getLong("millis")), Fingers.End.FLY)) {
                     throw notTaken();
                 }
                 break;
@@ -307,7 +307,8 @@ final class Hands {
                 fingers.allowed()
                         && touched != null
                         && (list == null ? touched.kind == Windows.Kind.MAIN : touched.id == list.window);
-        if (reachable && fingers.draw(new Point[] {from, to}, 220, true)) {
+        Fingers.End end = vertical ? Fingers.End.STAY : Fingers.End.REST;
+        if (reachable && fingers.draw(new Point[] {from, to}, 220, end)) {
             return;
         }
         if (list != null && scrollByAction(list.node, direction, onwards)) {

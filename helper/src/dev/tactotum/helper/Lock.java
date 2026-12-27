@@ -34,6 +34,9 @@ final class Lock {
     private static final long VERDICT_MILLIS = 2000;
 
     private static final long ASK_AGAIN_MILLIS = 700;
+    private static final long KEYS_MILLIS = 1500;
+    private static final long TYPING_MILLIS = 4000;
+    private static final long ARRIVAL_MILLIS = 400;
 
     private final State state;
     private final Eyes eyes;
@@ -54,7 +57,10 @@ final class Lock {
         String kind;
         AccessibilityNodeInfo node;
         Rect bounds;
+        /** There is a key to confirm. */
         boolean enter;
+        /** Everything that belongs there can be seen. */
+        boolean complete;
     }
 
     /**
@@ -106,16 +112,20 @@ final class Lock {
     private Entry awaitEntry() {
         Entry[] found = new Entry[1];
         long[] asked = {0};
+        long[] seen = {0};
         until(PATIENCE_MILLIS, () -> {
             if (!state.isCovered()) {
                 return true;
             }
             found[0] = look();
+            long now = SystemClock.uptimeMillis();
             if (found[0] != null) {
-                return true;
+                // The keys come a moment after the field, and whether there is one to confirm matters. Not every maker
+                // calls them what we know.
+                seen[0] = seen[0] == 0 ? now : seen[0];
+                return found[0].complete || now - seen[0] > KEYS_MILLIS;
             }
             // While the phone is still waking up, it forgets what it was asked.
-            long now = SystemClock.uptimeMillis();
             if (now - asked[0] > ASK_AGAIN_MILLIS) {
                 asked[0] = now;
                 dismiss();
@@ -158,12 +168,13 @@ final class Lock {
         if (PASSWORD.equals(entry.kind) && digits >= 10) {
             entry.kind = PIN;
         }
+        entry.complete = !PIN.equals(entry.kind) || (digits >= 10 && entry.enter);
         return entry.kind == null ? null : entry;
     }
 
     private String enter(Entry entry, byte[] code) {
         if (entry.kind.equals(PATTERN)) {
-            fingers.draw(dots(entry.bounds, code), 60L * code.length, false);
+            fingers.draw(dots(entry.bounds, code), 60L * code.length, Fingers.End.FLY);
             return verdict(null);
         }
         CharBuffer text = StandardCharsets.UTF_8.decode(ByteBuffer.wrap(code));
@@ -171,24 +182,46 @@ final class Lock {
         text.get(characters);
         Arrays.fill(text.array(), '\0');
         try {
-            if (!fingers.type(characters) && !fill(entry.node, characters)) {
-                return NOT_REACHED;
-            }
-            // Not how many: that would tell something about the code.
-            Log.info("everything typed has arrived: " + (length(entry.node) == characters.length));
             // Some phones look at a PIN by themselves as soon as it is long enough. Then the key would press
-            // something in the app behind.
+            // something in the app behind, and typing again would be a second attempt.
             boolean byItself = entry.kind.equals(PIN) && !entry.enter;
+            if (!write(entry.node, characters, byItself)) {
+                Log.info("the field did not take what was typed");
+                return state.isCovered() ? NOT_REACHED : OPEN;
+            }
             if (byItself && until(VERDICT_MILLIS, () -> !state.isCovered() || length(entry.node) == 0)) {
                 return verdict(entry.node);
             }
-            if (state.isCovered() && length(entry.node) == characters.length) {
+            if (state.isCovered()) {
                 fingers.key(KeyEvent.KEYCODE_ENTER);
             }
             return verdict(entry.node);
         } finally {
             Arrays.fill(characters, '\0');
         }
+    }
+
+    /**
+     * Types the code until all of it stands in the field. For a while after a wrong code the lock screen loses what is
+     * typed. As long as nothing has been confirmed, trying again costs no attempt.
+     *
+     * @param once the phone looks at it by itself, so it is typed once and whatever has become of it is left to {@link
+     *     #verdict}
+     */
+    private boolean write(AccessibilityNodeInfo field, char[] characters, boolean once) {
+        return until(TYPING_MILLIS, () -> {
+            boolean typed = fingers.type(characters) || fill(field, characters);
+            if (once) {
+                return typed;
+            }
+            if (typed && until(ARRIVAL_MILLIS, () -> length(field) == characters.length || !state.isCovered())) {
+                return true;
+            }
+            for (int left = length(field); left > 0; left--) {
+                fingers.key(KeyEvent.KEYCODE_DEL);
+            }
+            return false;
+        });
     }
 
     /** Waits until the phone is open, or has made clear that it will not open. */

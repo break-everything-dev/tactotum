@@ -74,6 +74,20 @@ async fn a_pin_is_tried_once_and_the_right_one_opens() {
     unlock(&phone, &Code::pin("1234").unwrap()).await;
 }
 
+/// From Android 14 on, a phone may look at a PIN of six digits by itself, without a key to confirm.
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn a_pin_that_the_phone_confirms_by_itself_is_tried_once_as_well() {
+    let phone = Playground::at("list").await;
+    let _cleared = set(&phone, "pin", "271828").await;
+    phone
+        .shell("settings put secure lock_pin_auto_confirm 1; locksettings set-pin --old 271828 271828")
+        .await;
+    lock(&phone).await;
+    assert_eq!(phone.session.unlock(Some(&Code::pin("314159").unwrap())).await, Err(Locked::WrongCode));
+    unlock(&phone, &Code::pin("271828").unwrap()).await;
+}
+
 #[tokio::test]
 #[ignore = "needs a phone"]
 async fn a_password_opens() {

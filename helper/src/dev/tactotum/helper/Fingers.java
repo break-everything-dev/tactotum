@@ -26,6 +26,19 @@ final class Fingers {
     /** Apps judge how quick a finger is by the last 100 milliseconds. A finger that has rested for longer stands still. */
     private static final long STILL_MILLIS = 110;
 
+    /** How a line ends. */
+    enum End {
+        /** The finger leaves while it moves, and what it has moved flies on for a while. */
+        FLY,
+        /** The finger rests before it leaves. Pages come to rest where they belong. */
+        REST,
+        /**
+         * The finger is taken away, as Android does it when something else needs it. A list stays exactly where it is,
+         * on every version, whatever an app thinks of the speed of a finger.
+         */
+        STAY
+    }
+
     private final InputManager manager;
     private final Method inject = Hidden.method(InputManager.class, "injectInputEvent", InputEvent.class, int.class);
     private final boolean allowed;
@@ -115,10 +128,9 @@ final class Fingers {
     }
 
     /**
-     * Draws a line through some places. The finger moves evenly. If it rests at the end, the content stays where it
-     * was brought; otherwise it goes on moving by itself for a while.
+     * Draws a line through some places. The finger moves evenly.
      */
-    boolean draw(Point[] places, long millis, boolean rests) {
+    boolean draw(Point[] places, long millis, End end) {
         long down = SystemClock.uptimeMillis();
         Point first = places[0];
         if (!touch(MotionEvent.ACTION_DOWN, down, down, first.x, first.y, WAIT_FOR_FINISH)) {
@@ -141,11 +153,12 @@ final class Fingers {
         }
         Point last = places[places.length - 1];
         touch(MotionEvent.ACTION_MOVE, down, SystemClock.uptimeMillis(), last.x, last.y, WAIT_FOR_RESULT);
-        if (rests) {
+        if (end == End.REST) {
             SystemClock.sleep(STILL_MILLIS);
             touch(MotionEvent.ACTION_MOVE, down, SystemClock.uptimeMillis(), last.x, last.y, WAIT_FOR_RESULT);
         }
-        touch(MotionEvent.ACTION_UP, down, SystemClock.uptimeMillis(), last.x, last.y, WAIT_FOR_FINISH);
+        int leaving = end == End.STAY ? MotionEvent.ACTION_CANCEL : MotionEvent.ACTION_UP;
+        touch(leaving, down, SystemClock.uptimeMillis(), last.x, last.y, WAIT_FOR_FINISH);
         return true;
     }
 
