@@ -10,6 +10,13 @@
 | Anthropic | `/v1/messages` | `output_config.format` | `effort: low` | 1568, and 1.19 megapixels |
 | Gemini | `:generateContent` | `responseJsonSchema` | `minimal` | 1280 |
 
+## Which one
+
+For Ollama on a graphics card with 6 to 12 GB: `gemma4:e4b` did best, and `qwen3-vl:4b-instruct` is the smallest that is of
+use. Both can see pictures. Two models below 2 billion parameters got nearly nothing right: they take the right steps and do
+not notice that they have arrived. [The pilot's page](pilot.md#how-good-small-models-are) has the figures. The large models of Anthropic,
+OpenAI and Google were not measured.
+
 ## What they have in common
 
 - **Quick answers.** Thinking is switched off where that is possible. The instructions come first and never change, then
