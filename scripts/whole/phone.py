@@ -115,16 +115,17 @@ def nobody_looks() -> bool:
     return shell("grep -a tactotum- /proc/net/unix") == ""
 
 
-def where(label: str) -> tuple[int, int] | None:
-    """The middle of the thing with this text, as a person sees it. Looked up by Android's own tool."""
+def where(label: str, near: dict) -> tuple[int, int] | None:
+    """Where a person would touch the thing with this text: in its line, and as far to the right as `near`, since a
+    switch lies beside its words. If there are several, the one that is nearest. Looked up by Android's own tool."""
     page = shell("uiautomator dump /sdcard/window.xml >/dev/null; cat /sdcard/window.xml; rm /sdcard/window.xml")
+    lines = []
     for node in re.findall(r"<node [^>]*>", page):
         said = [html.unescape(text) for text in re.findall(r'(?:text|content-desc|hint)="([^"]*)"', node)]
-        box = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', node)
+        box = re.search(r'bounds="\[\d+,(\d+)\]\[\d+,(\d+)\]"', node)
         if box and any(text.lower() == label.lower() for text in said):
-            left, top, right, bottom = map(int, box.groups())
-            return (left + right) // 2, (top + bottom) // 2
-    return None
+            lines.append((int(box[1]) + int(box[2])) // 2)
+    return (near["x"], min(lines, key=lambda line: abs(line - near["y"]))) if lines else None
 
 
 def said_by_our_app() -> list[str]:

@@ -164,7 +164,7 @@ def rehearse(steps: list[dict]) -> list[Move]:
         elif what.startswith(("Tapped", "Wrote")) and name:
             label = name[-1]
             for _ in range(6):
-                place = phone.where(label)
+                place = phone.where(label, step["place"])
                 if place:
                     break
                 do("scroll", (middle, low), (middle, high))
@@ -191,6 +191,9 @@ def by_hand(wish: Wish, card: dict) -> None:
         phone.until(phone.nobody_looks, 180, "Tactotum's helper has left")
         prepare(wish, fresh=True)
         moves = rehearse(card["steps"])
+        print(f"by hand, {wish.name}: {moves}", flush=True)
+        if not wish.done(""):
+            raise AssertionError(f"the rehearsal did not get there: {wish.truth()}")
         for pause in (0.5, 1.0):
             prepare(wish, fresh=True)
             begun = time.monotonic()
