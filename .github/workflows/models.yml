@@ -1,0 +1,54 @@
+# Lets real models do small tasks on the made-up phone. Only started by hand: it takes long and tells how good a model
+# is, not whether a change is right.
+name: Models
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Which model
+        type: choice
+        default: all
+        options: [all, "qwen3.5:0.8b", "qwen3:1.7b", "qwen3:4b", "qwen3.5:4b", "qwen3:8b"]
+      times:
+        description: How often each task is done
+        default: "3"
+      only:
+        description: Only tasks with this in their name
+        default: ""
+concurrency:
+  group: models-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  models:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        model: >-
+          ${{ fromJSON(inputs.model != 'all' && format('["{0}"]', inputs.model)
+          || '["qwen3.5:0.8b", "qwen3:1.7b", "qwen3:4b", "qwen3.5:4b", "qwen3:8b"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
+        with:
+          shared-key: models
+      - name: Do the tasks
+        # What was typed into the form reaches the script as a value and never as a part of a command.
+        env:
+          MODEL: ${{ matrix.model }}
+          TIMES: ${{ inputs.times }}
+          ONLY: ${{ inputs.only }}
+        run: |
+          set -o pipefail
+          scripts/real-models.sh "$MODEL" "$TIMES" "$ONLY" | tee result.txt
+      - name: Write down how it went
+        if: always()
+        run: |
+          # The single steps are indented and stay in the log.
+          { echo '```text'; grep -v '^  ' result.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
