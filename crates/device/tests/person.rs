@@ -81,9 +81,19 @@ async fn a_notice_shows_buttons_and_tells_which_was_tapped() {
     phone.tap(&shade, &later.text.clone()).await.unwrap();
     assert_eq!(timeout(LONG, posted.answer()).await, Ok(Answer::Later));
     drop(posted);
-    phone.until("an empty shade", |screen| screen.nodes.iter().all(|node| node.text != notice.title)).await;
+    let end = Instant::now() + LONG;
+    while phone.shell("dumpsys notification | grep -c 'NotificationRecord(.*tag=tactotum'").await != "0" {
+        assert!(Instant::now() < end, "Android still has the notice");
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
+    // Some versions keep what was tapped in the shade until it is closed.
     let screen = phone.look().await;
     phone.act(&screen, Gesture::Press(Key::Home)).await.unwrap();
+    let screen = phone.until("the home screen", |screen| !screen.package.contains("systemui")).await;
+    phone.act(&screen, Gesture::Press(Key::Notifications)).await.unwrap();
+    let shade = phone.until("the shade", |screen| screen.package == "com.android.systemui").await;
+    assert!(shade.nodes.iter().all(|node| node.text != notice.title), "it is gone");
+    phone.act(&shade, Gesture::Press(Key::Home)).await.unwrap();
 }
 
 async fn next(showing: &mut tactotum_device::Showing) -> Moment {

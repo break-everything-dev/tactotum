@@ -12,6 +12,7 @@ use std::{
 use playground::Playground;
 use tactotum_core::{
     gesture::{Gesture, Target},
+    ports::Phone as _,
     screen::{Point, Size},
 };
 use tactotum_device::{Filming, FrameKind, Work};
@@ -107,8 +108,10 @@ async fn the_last_picture_shows_what_was_done_last() {
     let screen = phone.look().await;
     let place = Point { x: screen.size.width / 2, y: screen.size.height / 3 };
     phone.act(&screen, Gesture::Tap(Target::Point(place))).await.unwrap();
+    // As the pilot does it. The app has drawn then, but the picture may still be on its way.
+    phone.session.settle(Duration::from_millis(100), LONG).await.unwrap();
     let begun = Instant::now();
-    film.finish().await.unwrap(); // At once, before anything can have arrived.
+    film.finish().await.unwrap();
     println!("the film took {:?} to end", begun.elapsed());
     // Where the finger was, there is a yellow dot on dark blue now.
     if let Some([red, green, blue]) = last_colour(&path, place, screen.size) {
