@@ -6,7 +6,7 @@ mod pretend;
 use std::time::Duration;
 
 use pretend::{
-    Reaction::{Answer, HangUp, Refuse, Tell},
+    Reaction::{Answer, Bytes, HangUp, Refuse, Tell},
     phone,
 };
 use tactotum_core::{
@@ -18,7 +18,8 @@ use tactotum_core::{
     settings::Settings,
     task::Allowed,
 };
-use tactotum_device::{Code, CodeKind, Locked, News, Trouble, Work};
+use tactotum_device::{Code, CodeKind, FrameKind, Locked, News, Trouble, Work};
+use tactotum_film::Film;
 use tokio::time::timeout;
 
 const SCREEN: &str =
@@ -138,6 +139,26 @@ async fn a_code_is_not_sent_over_wifi_without_encryption() {
     assert_eq!(session.unlock(Some(&code)).await, Err(Locked::NotEncrypted));
     assert_eq!(pretend.asked("unlock")[0].bytes.len(), 0);
     assert_eq!(session.unlock(None).await, Err(Locked::NoCode { wanted: Some(CodeKind::Pin) }));
+}
+
+#[tokio::test]
+async fn a_phone_that_cannot_make_video_is_filmed_picture_by_picture() {
+    // The program that encodes the screen ends as soon as it is started here.
+    let about = r#"{"generation":1,"width":360,"height":760,"screen_width":1080,"screen_height":2280}"#;
+    let pretend = phone("SERIAL0001", &[], move |_, _| Bytes(about, b"\xff\xd8 a picture")).await;
+    let session = pretend.phones.session(&pretend.id).await.unwrap();
+    let path = std::env::temp_dir().join(format!("tactotum-pictures-{}.mp4", std::process::id()));
+    let film = session.film(&path, false);
+    let mut viewer = timeout(SOON, session.view(720)).await.unwrap().unwrap();
+    for _ in 0..3 {
+        let frame = timeout(SOON, viewer.next()).await.unwrap().unwrap();
+        assert_eq!((frame.kind, frame.key, frame.size.height), (FrameKind::Jpeg, true, 760));
+    }
+    let filmed = timeout(SOON, film.finish()).await.unwrap().unwrap();
+    let read = Film::open(&filmed.path).unwrap();
+    assert!(read.samples().len() >= 2);
+    assert_eq!(read.read(0).unwrap(), b"\xff\xd8 a picture");
+    std::fs::remove_file(&path).unwrap();
 }
 
 #[tokio::test]

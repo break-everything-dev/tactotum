@@ -15,6 +15,8 @@ use tokio::{
 pub enum Reaction {
     /// Answers with this JSON.
     Answer(&'static str),
+    /// Answers with this JSON and these bytes.
+    Bytes(&'static str, &'static [u8]),
     /// Refuses, with one of the kinds in `docs/helper-protocol.md`.
     Refuse(&'static str),
     /// Tells this news first and then says that it is done.
@@ -154,6 +156,7 @@ async fn helper(mut socket: TcpStream, name: &str, told: &Mutex<Told>, react: &R
             told.asked.push(Asked { what: what.clone(), words, bytes: rest });
             before
         };
+        let mut bytes: &[u8] = &[];
         let answer = match what.as_str() {
             "hello" => format!(r#"{{"id":{id},"ok":{{"version":"1","can_touch":true}}}}"#),
             "feels_fingers" => format!(r#"{{"id":{id},"ok":true}}"#),
@@ -163,21 +166,26 @@ async fn helper(mut socket: TcpStream, name: &str, told: &Mutex<Told>, react: &R
             }
             _ => match react(&what, before) {
                 Reaction::Answer(json) => format!(r#"{{"id":{id},"ok":{json}}}"#),
+                Reaction::Bytes(json, file) => {
+                    bytes = file;
+                    format!(r#"{{"id":{id},"ok":{json}}}"#)
+                }
                 Reaction::Refuse(kind) => format!(r#"{{"id":{id},"failed":"{kind}","why":"because"}}"#),
                 Reaction::Tell(news) => {
                     let news = format!(r#"{{"news":{news}}}"#);
-                    write(&mut socket, &news).await?;
+                    write(&mut socket, &news, &[]).await?;
                     format!(r#"{{"id":{id},"ok":null}}"#)
                 }
                 Reaction::HangUp => return None,
             },
         };
-        write(&mut socket, &answer).await?;
+        write(&mut socket, &answer, bytes).await?;
     }
 }
 
-async fn write(socket: &mut TcpStream, words: &str) -> Option<()> {
+async fn write(socket: &mut TcpStream, words: &str, bytes: &[u8]) -> Option<()> {
     socket.write_u32(words.len() as u32).await.ok()?;
-    socket.write_u32(0).await.ok()?;
-    socket.write_all(words.as_bytes()).await.ok()
+    socket.write_u32(bytes.len() as u32).await.ok()?;
+    socket.write_all(words.as_bytes()).await.ok()?;
+    socket.write_all(bytes).await.ok()
 }
