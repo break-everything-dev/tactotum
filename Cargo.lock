@@ -2346,6 +2346,7 @@ dependencies = [
  "jiff",
  "serde_json",
  "tactotum-core",
+ "tactotum-models",
  "tactotum-testkit",
  "tokio",
  "tracing",

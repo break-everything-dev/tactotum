@@ -18,6 +18,8 @@ tokio = { workspace = true, features = ["macros", "rt", "sync", "time"] }
 tracing.workspace = true
 
 [dev-dependencies]
+# Only for the example that asks real models. The pilot itself does not know where models are.
+tactotum-models.workspace = true
 tactotum-testkit.workspace = true
 tokio = { workspace = true, features = ["macros", "rt", "test-util", "time"] }
 
