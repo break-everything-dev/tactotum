@@ -65,6 +65,7 @@ jobs:
       - run: PATH=$ANDROID_HOME/platform-tools:$PATH scripts/check-phone.sh
         timeout-minutes: 15
       - name: Measure
+        shell: bash  # So that a failure is not lost in the pipe.
         run: |
           {
             echo "### Android API ${{ matrix.api }}, emulated with KVM on a runner of GitHub"

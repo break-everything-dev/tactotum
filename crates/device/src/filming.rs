@@ -6,6 +6,7 @@ use std::{
     time::Duration,
 };
 
+use serde_json::json;
 use tactotum_adb::Device;
 use tactotum_film::{Packing, Writer};
 use tokio::{
@@ -31,11 +32,46 @@ const FIRST_FRAME: Duration = Duration::from_secs(30);
 /// The end of a film may wait for so long until the phone shows how it looks now.
 const LAST_PICTURE: Duration = Duration::from_secs(3);
 
+/// Android times a picture by when it is going to be seen, so one from just before now may seem to be from just after.
+/// In microseconds.
+const SHOWN_AHEAD: u64 = 50_000;
+
 /// The time from a tap to the picture that shows it.
 const MOMENT: Duration = Duration::from_millis(150);
 
 /// The writer looks at the clock when nothing has come for so long.
 const TICK: Duration = Duration::from_millis(500);
+
+/// Is ready to film, or will be in a moment. Keeps nothing and shows nothing to anybody. Without
+/// [`Camera::film`] there is no film.
+#[derive(Debug)]
+pub struct Camera {
+    session: Arc<Session>,
+    ready: JoinHandle<Result<Viewer, Trouble>>,
+}
+
+impl Camera {
+    /// Gets ready in the background.
+    pub(crate) fn new(session: &Arc<Session>) -> Self {
+        let own = Arc::clone(session);
+        let ready = tokio::spawn(async move { own.studio().view(&own, LONGEST).await });
+        Self { session: Arc::clone(session), ready }
+    }
+
+    /// Films from now on, with the phone's sound if wanted and possible. The film begins with the first picture that
+    /// the phone makes after this call; whatever was to be seen before is not on it. Comes back at once.
+    pub fn film(self, to: &Path, sound: bool) -> Filming {
+        let (begun, (stop, stopped)) = (Arc::default(), oneshot::channel());
+        let work = film(self, to.to_owned(), sound, Arc::clone(&begun), stopped);
+        Filming { path: to.to_owned(), begun, stop, work: tokio::spawn(work) }
+    }
+}
+
+impl Drop for Camera {
+    fn drop(&mut self) {
+        self.ready.abort(); // Does nothing if it is ready.
+    }
+}
 
 /// The screen is being filmed. The file can be played at any time, even if this computer loses its power now.
 /// Dropping it ends the film as well.
@@ -71,13 +107,6 @@ enum Piece {
 }
 
 impl Filming {
-    /// Begins to film, in the background.
-    pub(crate) fn begin(session: &Arc<Session>, to: &Path, sound: bool) -> Self {
-        let (begun, (stop, stopped)) = (Arc::default(), oneshot::channel());
-        let work = film(Arc::clone(session), to.to_owned(), sound, Arc::clone(&begun), stopped);
-        Self { path: to.to_owned(), begun, stop, work: tokio::spawn(work) }
-    }
-
     /// Where it is, as soon as the first picture has come.
     pub fn path(&self) -> &Path {
         &self.path
@@ -99,15 +128,18 @@ impl Filming {
 
 /// Films until somebody says stop.
 async fn film(
-    session: Arc<Session>,
+    mut camera: Camera,
     path: PathBuf,
     sound: bool,
     begun: Arc<OnceLock<Instant>>,
     mut stop: oneshot::Receiver<()>,
 ) -> Result<Filmed, Trouble> {
+    let session = Arc::clone(&camera.session);
     let first = async {
-        let mut viewer = session.studio().view_from_now(&session, LONGEST).await?;
-        let first = timeout(FIRST_FRAME, viewer.next())
+        let (now, _): (u64, _) = session.question("clock", json!({})).await?;
+        let ready = (&mut camera.ready).await;
+        let mut viewer = ready.map_err(|error| Trouble::Other(format!("the camera is lost: {error}")))??;
+        let first = timeout(FIRST_FRAME, viewer.first_since(now + SHOWN_AHEAD))
             .await
             .map_err(|_| Trouble::Other("the phone does not show its screen".into()))?
             .ok_or(Trouble::NotConnected)?;

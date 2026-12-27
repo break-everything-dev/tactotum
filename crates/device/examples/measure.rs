@@ -18,7 +18,7 @@ use tactotum_core::{
     settings::Settings,
     task::Allowed,
 };
-use tactotum_device::Phones;
+use tactotum_device::{Phones, Work};
 use tokio::io::AsyncReadExt as _;
 
 /// The middle one of all times, and the one that nine out of ten stay below.
@@ -67,6 +67,9 @@ async fn main() -> Result<(), Box<dyn Error>> {
     let begun = Instant::now();
     let session = phones.session(&phone.id).await?;
     let opened = begun.elapsed();
+    session.unlock(None).await?;
+    let work = session.begin(Work { despite_fingers: true, ..Work::default() }).await?; // It must not fall asleep.
+    adb.shell("am start -W -a android.settings.SETTINGS").await?;
     session.settle(Duration::from_millis(500), Duration::from_secs(10)).await?;
     let things = session.look().await?.nodes.len();
 
@@ -115,6 +118,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     row("the first picture of a film, while an app starts", &Times { middle: films[1], most: films[2] });
     println!("\nStarting the helper from nothing took {:.0} ms.", opened.as_secs_f64() * 1000.0);
 
+    work.end().await;
     drop((session, phones));
     gone(&adb).await?; // `uiautomator` needs the place that the helper has.
     let dump = times(5, || async {

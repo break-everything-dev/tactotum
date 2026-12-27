@@ -10,7 +10,7 @@ use std::{
 };
 
 use tactotum_adb::Device;
-use tactotum_core::{ports::Phone as _, screen::Size};
+use tactotum_core::screen::Size;
 use tokio::{
     sync::{Notify, broadcast, oneshot},
     task::AbortHandle,
@@ -140,14 +140,10 @@ impl Live {
     /// Joins with what is on the screen now.
     pub(super) fn join(self: Arc<Self>) -> Viewer {
         let (frames, waiting) = self.seat();
+        if waiting.is_empty() {
+            self.begin_anew(); // There was a curtain, and a still screen would send nothing more.
+        }
         Viewer { live: self, frames, waiting, needs_key: true, series: 0 }
-    }
-
-    /// Joins with the next series, which begins now.
-    pub(super) fn join_from_now(self: Arc<Self>) -> Viewer {
-        let (frames, _) = self.seat();
-        self.begin_anew();
-        Viewer { live: self, frames, waiting: VecDeque::new(), needs_key: true, series: 0 }
     }
 
     /// Nothing can come between what has been and what will be.
@@ -194,6 +190,18 @@ impl Viewer {
             if frame.key || !self.needs_key {
                 self.needs_key = false;
                 self.series = series;
+                return Some(frame);
+            }
+        }
+    }
+
+    /// Waits for the first picture that stands alone and was made at this time of the phone or later. What came before
+    /// is not given out, not even if it has been under way for long. `None` when the phone is gone.
+    pub(crate) async fn first_since(&mut self, micros: u64) -> Option<Frame> {
+        self.live.begin_anew();
+        loop {
+            let frame = self.next().await?;
+            if frame.key && frame.micros >= micros {
                 return Some(frame);
             }
         }
@@ -292,14 +300,13 @@ impl Pump {
 
     /// Takes pictures one by one.
     async fn pictures(&mut self) {
-        let begun = Instant::now();
         loop {
             let Some(session) = self.session.upgrade() else { return };
             let next = Instant::now() + SLOW_FRAME;
             // Not even taken while there is a curtain.
             if self.shared.curtains.load(Ordering::SeqCst) == 0 {
-                let picture = match session.picture(self.longest).await {
-                    Ok(picture) => picture,
+                let (picture, micros) = match session.picture_with_time(self.longest).await {
+                    Ok(taken) => taken,
                     Err(error) => {
                         tracing::info!(%error, "there are no more pictures");
                         return;
@@ -310,7 +317,7 @@ impl Pump {
                     kind: FrameKind::Jpeg,
                     key: true,
                     size: picture.size,
-                    micros: begun.elapsed().as_micros() as u64,
+                    micros,
                     bytes: picture.bytes.into(),
                 });
                 if let Some(ready) = self.ready.take() {
@@ -402,11 +409,14 @@ mod tests {
     async fn a_film_shows_nothing_from_before_it_began() {
         let (live, shared) = live();
         shared.show(frame(0, true));
-        let mut film = live.join_from_now();
+        let mut film = live.join();
         shared.show(frame(1, false));
-        shared.show(frame(2, true));
-        shared.show(frame(3, false));
-        assert_eq!(numbers(&mut film, 2).await, [2, 3]);
+        shared.show(frame(8, true)); // Stands alone, but was made before, and only comes late.
+        shared.show(frame(11, false)); // Is new, but builds on what is old.
+        shared.show(frame(12, true));
+        assert_eq!(film.first_since(10).await.unwrap().micros, 12);
+        shared.show(frame(13, false));
+        assert_eq!(numbers(&mut film, 1).await, [13]);
     }
 
     #[tokio::test]

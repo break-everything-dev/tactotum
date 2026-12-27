@@ -118,13 +118,18 @@ final class Notices {
         }
     }
 
-    /** Takes the notice away and leaves nothing behind in the settings of the phone either. */
+    /** Takes the notice away. */
     void remove() {
         synchronized (this) {
             answers = new String[0];
             labels = new String[0];
         }
         manager.cancel(TAG, ID);
+    }
+
+    /** Leaves nothing behind in the settings of the phone either. Not right after a notice: that confuses the shade. */
+    void forget() {
+        remove();
         manager.deleteNotificationChannel(CHANNEL);
     }
 

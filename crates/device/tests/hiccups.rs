@@ -144,8 +144,11 @@ async fn a_code_is_not_sent_over_wifi_without_encryption() {
 #[tokio::test]
 async fn a_phone_that_cannot_make_video_is_filmed_picture_by_picture() {
     // The program that encodes the screen ends as soon as it is started here.
-    let about = r#"{"generation":1,"width":360,"height":760,"screen_width":1080,"screen_height":2280}"#;
-    let pretend = phone("SERIAL0001", &[], move |_, _| Bytes(about, b"\xff\xd8 a picture")).await;
+    let about = r#"{"generation":1,"micros":60000,"width":360,"height":760,"screen_width":1080,"screen_height":2280}"#;
+    let pretend = phone("SERIAL0001", &[], move |what, _| {
+        if what == "clock" { Answer("5") } else { Bytes(about, b"\xff\xd8 a picture") }
+    })
+    .await;
     let session = pretend.phones.session(&pretend.id).await.unwrap();
     let path = std::env::temp_dir().join(format!("tactotum-pictures-{}.mp4", std::process::id()));
     let film = session.film(&path, false);

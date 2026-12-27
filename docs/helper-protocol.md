@@ -36,7 +36,8 @@ comes without being asked for: `{"news": …}`.
 | `hello` | | `{"version", "can_touch"}` |
 | `feels_fingers` | | whether touches on the glass can be noticed |
 | `look` | | a `core::screen::Screen` |
-| `picture` | `longest`, `exact` | `{"generation", "width", "height", "screen_width", "screen_height"}`, and a JPEG, or a PNG if `exact` |
+| `clock` | | the time by which the moving image is timed, in microseconds |
+| `picture` | `longest`, `exact` | `{"generation", "micros", "width", "height", "screen_width", "screen_height"}`, and a JPEG, or a PNG if `exact` |
 | `act` | `gesture`: a `core::gesture::Gesture`, `look`: the number of the look it is meant for | nothing |
 | `settle` | `quiet`, `limit` in milliseconds | whether it became quiet |
 | `apps` | | a list of `core::phone::App` |

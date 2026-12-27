@@ -17,10 +17,27 @@ use super::Session;
 #[derive(Deserialize)]
 struct AboutPicture {
     generation: u64,
+    micros: u64,
     width: i32,
     height: i32,
     screen_width: i32,
     screen_height: i32,
+}
+
+impl Session {
+    /// A picture, and when it was taken by the clock of the moving image.
+    pub(crate) async fn picture_with_time(&self, longest: u32) -> Result<(Picture, u64), PhoneError> {
+        let (about, bytes): (AboutPicture, _) =
+            self.question("picture", json!({ "longest": longest })).await?;
+        let picture = Picture {
+            generation: Generation(about.generation),
+            format: PictureFormat::Jpeg,
+            size: Size { width: about.width, height: about.height },
+            screen: Size { width: about.screen_width, height: about.screen_height },
+            bytes,
+        };
+        Ok((picture, about.micros))
+    }
 }
 
 #[async_trait]
@@ -30,15 +47,7 @@ impl Phone for Session {
     }
 
     async fn picture(&self, longest: u32) -> Result<Picture, PhoneError> {
-        let (about, bytes): (AboutPicture, _) =
-            self.question("picture", json!({ "longest": longest })).await?;
-        Ok(Picture {
-            generation: Generation(about.generation),
-            format: PictureFormat::Jpeg,
-            size: Size { width: about.width, height: about.height },
-            screen: Size { width: about.screen_width, height: about.screen_height },
-            bytes,
-        })
+        self.picture_with_time(longest).await.map(|(picture, _)| picture)
     }
 
     async fn act(&self, intent: &Cleared) -> Result<(), PhoneError> {

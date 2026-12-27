@@ -10,9 +10,10 @@
 //! let phones = Phones::open().await?;
 //! let id = phones.list()[0].id.clone();
 //! let session = phones.session(&id).await?;
+//! let camera = session.camera(); // Gets ready meanwhile, and keeps nothing yet.
 //! session.unlock(Some(&Code::pin("1234")?)).await?;
 //! let work = session.begin(Work::default()).await?; // From here on, a finger on the glass stops it.
-//! let film = session.film("evening-lights.mp4".as_ref(), false);
+//! let film = camera.film("evening-lights.mp4".as_ref(), false);
 //! // … the pilot does its work …
 //! film.finish().await?;
 //! work.end().await;
@@ -35,7 +36,7 @@ mod unlock;
 mod work;
 
 pub use code::{BadCode, Code, Kind as CodeKind};
-pub use filming::{Filmed, Filming};
+pub use filming::{Camera, Filmed, Filming};
 pub use image::{Frame, FrameKind, Viewer};
 pub use notice::{Answer, Notice, Posted};
 pub use phones::{Nearby, Phones};

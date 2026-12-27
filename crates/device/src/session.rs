@@ -18,7 +18,7 @@ use tokio::{
 };
 
 use crate::{
-    Code, Filming, Locked, Notice, Posted, Showing, Trouble, Viewer, Work, Working,
+    Camera, Code, Filming, Locked, Notice, Posted, Showing, Trouble, Viewer, Work, Working,
     helper::{Helper, wire},
     image::Studio,
     unlock,
@@ -158,7 +158,7 @@ impl Session {
     pub async fn unlock(&self, code: Option<&Code>) -> Result<(), Locked> {
         let helper = self.helper().await.map_err(Trouble::from)?;
         // Nobody sees, live or later, how the code is entered.
-        let _curtain = self.studio.curtain().await;
+        let _curtain = self.studio.curtain();
         unlock::unlock(&helper, self.phone.link, code).await
     }
 
@@ -173,14 +173,19 @@ impl Session {
         self.studio.view(self, longest).await
     }
 
-    /// Films the screen, with the phone's sound if wanted and possible. Comes back at once: the film begins with the
-    /// first picture, a moment later. Best called right before [`Session::unlock`]: then the camera is ready when the
-    /// phone is, and nothing of the unlocking is seen.
-    pub fn film(self: &Arc<Self>, to: &Path, sound: bool) -> Filming {
-        Filming::begin(self, to, sound)
+    /// Gets a camera ready, in the background. Best called right before [`Session::unlock`]: then it is ready when the
+    /// phone is. It keeps nothing until [`Camera::film`] is called, when it is known what is in front: whatever the
+    /// owner had left open must not be on a film.
+    pub fn camera(self: &Arc<Self>) -> Camera {
+        Camera::new(self)
     }
 
-    pub(crate) fn studio(&self) -> &Studio {
+    /// Films the screen from now on, for whoever has nothing to prepare. See [`Camera::film`].
+    pub fn film(self: &Arc<Self>, to: &Path, sound: bool) -> Filming {
+        self.camera().film(to, sound)
+    }
+
+    pub(crate) fn studio(&self) -> &Arc<Studio> {
         &self.studio
     }
 

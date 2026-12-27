@@ -88,6 +88,8 @@ final class Body {
                 return words(Tell.screen(eyes.look()));
             case "picture":
                 return picture(request);
+            case "clock":
+                return words(String.valueOf(micros()));
             case "act":
                 state.acted();
                 try {
@@ -131,16 +133,23 @@ final class Body {
         }
     }
 
+    /** The clock by which the moving image is timed. */
+    private static long micros() {
+        return System.nanoTime() / 1000;
+    }
+
     private static Wire.Message words(String words) {
         return new Wire.Message(words, Wire.NOTHING);
     }
 
     private Wire.Message picture(JSONObject request) throws Refused, JSONException {
         Windows.Scene scene = windows.now();
+        long taken = micros();
         Pictures.Picture picture = pictures.take(request.getInt("longest"), request.optBoolean("exact"));
         String about =
                 new JSONObject()
                         .put("generation", scene.generation)
+                        .put("micros", taken)
                         .put("width", picture.width)
                         .put("height", picture.height)
                         .put("screen_width", scene.screen.width())
@@ -229,10 +238,8 @@ final class Body {
     }
 
     void close() {
-        synchronized (this) {
-            if (notifier != null) {
-                notices.remove();
-            }
+        if (notices != null) {
+            notices.forget();
         }
         automation.close();
     }

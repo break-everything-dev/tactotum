@@ -14,6 +14,7 @@ use tokio::sync::Mutex;
 use crate::{
     Session, Trouble,
     scrcpy::{Orders, Scrcpy, Want},
+    session::lock,
 };
 use live::Live;
 pub use live::Viewer;
@@ -58,22 +59,21 @@ impl std::fmt::Debug for Frame {
 #[derive(Debug)]
 pub(crate) struct Studio {
     device: Device,
-    live: Mutex<Weak<Live>>,
+    starting: Mutex<()>,
+    live: std::sync::Mutex<Weak<Live>>,
     dark: Mutex<Option<(Scrcpy, Orders)>>,
     curtains: Arc<AtomicUsize>,
 }
 
 /// Nobody sees anything until this is dropped.
 #[derive(Debug)]
-pub(crate) struct Curtain {
-    curtains: Arc<AtomicUsize>,
-    live: Option<Arc<Live>>,
-}
+pub(crate) struct Curtain(Arc<Studio>);
 
 impl Drop for Curtain {
     fn drop(&mut self) {
-        self.curtains.fetch_sub(1, Ordering::SeqCst);
-        if let Some(live) = &self.live {
+        self.0.curtains.fetch_sub(1, Ordering::SeqCst);
+        let live = lock(&self.0.live).upgrade(); // It may have been started behind the curtain.
+        if let Some(live) = live {
             live.begin_anew();
         }
     }
@@ -81,39 +81,35 @@ impl Drop for Curtain {
 
 impl Studio {
     pub(crate) fn new(device: Device) -> Arc<Self> {
-        Arc::new(Self { device, live: Mutex::default(), dark: Mutex::default(), curtains: Arc::default() })
+        Arc::new(Self {
+            device,
+            starting: Mutex::default(),
+            live: std::sync::Mutex::default(),
+            dark: Mutex::default(),
+            curtains: Arc::default(),
+        })
     }
 
     /// Watches the screen, beginning with what is on it now.
     pub(crate) async fn view(&self, session: &Arc<Session>, longest: u32) -> Result<Viewer, Trouble> {
-        self.live(session, longest).await.map(|(live, _)| live.join())
+        self.live(session, longest).await.map(Live::join)
     }
 
-    /// Watches the screen from now on. What was on it a moment ago is not shown any more.
-    pub(crate) async fn view_from_now(
-        &self,
-        session: &Arc<Session>,
-        longest: u32,
-    ) -> Result<Viewer, Trouble> {
-        let (live, is_new) = self.live(session, longest).await?;
-        Ok(if is_new { live.join() } else { live.join_from_now() })
-    }
-
-    /// The stream that everybody shares, and whether it has only just begun.
-    async fn live(&self, session: &Arc<Session>, longest: u32) -> Result<(Arc<Live>, bool), Trouble> {
-        let mut place = self.live.lock().await;
-        if let Some(live) = place.upgrade().filter(|live| live.is_running()) {
-            return Ok((live, false));
+    /// The stream that everybody shares.
+    async fn live(&self, session: &Arc<Session>, longest: u32) -> Result<Arc<Live>, Trouble> {
+        let _one_at_a_time = self.starting.lock().await;
+        if let Some(live) = lock(&self.live).upgrade().filter(|live| live.is_running()) {
+            return Ok(live);
         }
         let live = Live::start(&self.device, session, longest, Arc::clone(&self.curtains)).await?;
-        *place = Arc::downgrade(&live);
-        Ok((live, true))
+        *lock(&self.live) = Arc::downgrade(&live);
+        Ok(live)
     }
 
     /// Hides the screen from everybody who watches or films.
-    pub(crate) async fn curtain(&self) -> Curtain {
+    pub(crate) fn curtain(self: &Arc<Self>) -> Curtain {
         self.curtains.fetch_add(1, Ordering::SeqCst);
-        Curtain { curtains: Arc::clone(&self.curtains), live: self.live.lock().await.upgrade() }
+        Curtain(Arc::clone(self))
     }
 
     /// Turns the phone's own panel off or on. It also comes on again when the connection is lost.

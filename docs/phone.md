@@ -88,6 +88,10 @@ everything since the last frame that stands alone, because a still screen sends 
 video sends four pictures each second instead. A film ends with a picture that was asked for at the end, because a slow
 encoder holds back the one that shows what came of it. While a code is entered, nobody sees anything, live or in the film.
 
+A camera can be made ready while the phone is being unlocked. It keeps nothing until it is told to film, and then begins
+with the first picture that the phone has made after that, by the phone's own clock: whatever the owner had left open
+is not on the film.
+
 How films are kept is described in [`crates/film`](../crates/film/src/lib.rs).
 
 ## Notices
