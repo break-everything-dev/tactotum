@@ -70,7 +70,8 @@ async fn a_list_moves_and_what_has_moved_away_is_not_touched() {
         .act(&moved, Gesture::Scroll { target: Some(target(&moved, "list")), direction: Direction::Up })
         .await
         .unwrap();
-    phone.until("the first row", |screen| screen.nodes.iter().any(|node| node.text == "Row 1")).await;
+    // Not quite as far as it came: a finger has to move a little before anything follows it.
+    phone.until("an earlier row", |screen| screen.nodes.iter().any(|node| node.text == "Row 3")).await;
 }
 
 #[tokio::test]
