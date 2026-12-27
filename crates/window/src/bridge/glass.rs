@@ -54,6 +54,10 @@ pub mod qobject {
         #[qproperty(bool, playing, READ, NOTIFY)]
         type Glass = super::GlassRust;
 
+        /// Another picture is to be seen.
+        #[qsignal]
+        fn drawn(self: Pin<&mut Glass>);
+
         /// Shows this phone from now on, or none.
         #[cxx_name = "setPhone"]
         fn set_phone(self: Pin<&mut Glass>, phone: QString);
@@ -306,7 +310,8 @@ impl qobject::Glass {
             self.as_mut().rust_mut().seen = seen;
             self.as_mut().seen_changed();
         }
-        self.draw_again();
+        self.as_mut().draw_again();
+        self.drawn();
     }
 
     fn complain(mut self: Pin<&mut Self>, why: &str) {

@@ -45,6 +45,17 @@ Item {
             verify(!keys.activeFocus, "Nobody is caught in here.");
         }
 
+        function test_a_phone_that_sleeps_says_so_and_is_woken() {
+            begin("asleep");
+            main.window.go("phone", "", "");
+            see("Asleep and locked.");
+            see("It is asleep. Wake it to see something.");
+            press("Wake it");
+            tryVerify(() => asked("wake").length === 1);
+            see("Awake and unlocked.");
+            tryVerify(() => !words().includes("It is asleep."));
+        }
+
         function test_a_code_is_kept_tried_and_forgotten() {
             begin("quiet");
             main.window.go("phone", "", "");

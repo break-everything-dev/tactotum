@@ -105,8 +105,9 @@ pub fn view(known: &Known, unfolded: bool) -> View {
         runs
     };
     let upcoming = known.upcoming.as_deref().unwrap_or_default();
-    let (due, tomorrow): (Vec<&Due>, Vec<&Due>) =
-        upcoming.iter().partition(|due| now.day_of(due.at) <= today);
+    let due: Vec<&Due> = upcoming.iter().filter(|due| now.day_of(due.at) <= today).collect();
+    let tomorrow: Vec<&Due> =
+        upcoming.iter().filter(|due| (now.day_of(due.at) - today).get_days() == 1).collect();
     let loaded = known.tasks.is_some() && known.runs.is_some() && known.upcoming.is_some();
     let mut rows = Vec::new();
     let fresh = if known.live.is_empty() { FRESH } else { FRESH_WHILE_BUSY };
@@ -316,7 +317,7 @@ fn running(live: &Live, known: &Known) -> Row {
         touched: "now",
         how,
         run: run.id.0.clone(),
-        phone: run.phone.0.clone(),
+        phone: known.phone_of(run),
         steps: steps(live),
         ..Row::default()
     }

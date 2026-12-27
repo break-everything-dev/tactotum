@@ -12,7 +12,9 @@ Page {
     // How far one has come is worked out from what is there, not from what was pressed.
     readonly property bool phoneThere: handset.view.ready
     readonly property bool modelThere: preferences.view.models.decide !== ""
-    property int step: !phoneThere ? 1 : !modelThere ? 2 : 3
+    // Somebody is content with the model, or wants another one.
+    property bool contentWithModel: false
+    readonly property int step: !phoneThere ? 1 : !modelThere || !contentWithModel ? 2 : 3
     readonly property var latest: day.view.rows.filter(row => row.kind === "live" || row.kind === "ran").slice(-1)[0] ?? null
     property bool tried: false
 
@@ -65,8 +67,11 @@ Page {
         required property string title
         property string result: ""
         property bool done: false
+        property string again: ""
         readonly property bool open: page.step === number
         default property alias parts: inside.data
+
+        signal reopened
 
         width: page.room
         topPadding: Theme.gap3
@@ -96,6 +101,14 @@ Page {
                     visible: text !== ""
                     text: stage.result
                     color: Theme.soft
+                }
+
+                Button {
+                    x: -Theme.gap3
+                    visible: stage.done && stage.again !== ""
+                    look: "quiet"
+                    text: stage.again
+                    onClicked: stage.reopened()
                 }
             }
         }
@@ -132,13 +145,22 @@ Page {
     Stage {
         number: 2
         title: "A model that decides"
-        done: page.modelThere
-        result: page.modelThere ? page.modelName : page.step < 2 ? "" : "Something has to understand what is on the screen. A model on this computer keeps everything here."
+        again: "Choose another one"
+        onReopened: page.contentWithModel = false
+        done: page.modelThere && page.contentWithModel
+        result: done ? page.modelName : page.step < 2 ? "" : "Something has to understand what is on the screen. A model on this computer keeps everything here."
 
         ModelsPart {
             width: parent.width
             preferences: preferences
             brief: true
+        }
+
+        Button {
+            visible: page.modelThere
+            look: "solid"
+            text: "Go on with this one"
+            onClicked: page.contentWithModel = true
         }
     }
 
@@ -184,6 +206,12 @@ Page {
             visible: page.tried && page.latest !== null
             spacing: Theme.gap2
 
+            Words {
+                width: parent.width
+                text: page.latest?.title ?? ""
+                font: Theme.strong
+            }
+
             Repeater {
                 model: Rows {
                     rows: page.tried && page.latest?.kind === "live" ? page.latest.steps : []
@@ -205,8 +233,8 @@ Page {
             }
 
             Button {
-                visible: page.latest?.kind === "ran" && page.latest.trouble
-                text: "Try something else"
+                visible: page.latest?.kind === "ran"
+                text: page.latest?.trouble ? "Try something else" : "Another one"
                 onClicked: page.tried = false
             }
         }

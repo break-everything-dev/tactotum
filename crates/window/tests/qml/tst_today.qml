@@ -1,4 +1,5 @@
 import QtQuick
+import Tactotum
 
 Item {
     width: 100
@@ -38,6 +39,14 @@ Item {
             press("Stop");
             compare(lastAsked("stop").run, "0900");
             see("You pressed stop.");
+        }
+
+        function test_the_phone_is_seen_while_something_runs() {
+            begin("quiet");
+            main.window.width = 1200;
+            press("Start now, Evening lights");
+            see("Working on “Evening lights”.");
+            tryVerify(() => all(main.window.contentItem).some(item => item instanceof PhoneGlass && item.glass.seen), 4000, "The phone is seen.");
         }
 
         function test_a_question_is_answered() {

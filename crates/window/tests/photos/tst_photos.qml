@@ -140,6 +140,7 @@ Item {
         // Every other page: where to go, and what to do before the picture is taken.
         readonly property var others: ({
                 "phone": ["quiet", "phone", () => tryVerify(() => all(main.window.contentItem).some(item => item instanceof PhoneGlass && item.glass.seen))],
+                "phone-asleep": ["asleep", "phone", () => see("It is asleep.")],
                 "phone-code": ["quiet", "phone", () => {
                         press("Remove the code");
                         press("Pattern");
@@ -196,6 +197,8 @@ Item {
             if (look.scene === "welcome-model")
                 service.forgetModels();
             dress(look);
+            if (look.scene === "welcome-task")
+                press("Go on with this one");
             takeAll(look.tag);
         }
 

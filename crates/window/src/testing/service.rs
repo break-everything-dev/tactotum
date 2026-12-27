@@ -191,6 +191,11 @@ impl Pretend {
     /// Shows the made-up phone, a picture after the other.
     fn mirror(&self, id: u64, mut client: &UnixStream) -> io::Result<()> {
         client.write_all(&written(&Line::Reply { id, result: Ok(Reply::Done) }))?;
+        if self.change(|state| state.asleep) {
+            // A dark screen sends nothing. Here it stays dark, until somebody looks again.
+            io::copy(&mut client, &mut io::sink())?;
+            return Ok(());
+        }
         for (place, picture) in
             glass::moments().iter().map(|moment| &moment.picture).cycle().skip(2).enumerate()
         {

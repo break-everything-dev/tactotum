@@ -110,7 +110,7 @@ pub fn view(asked: &Asked, known: &Known) -> View {
             .filter(|task| known.task(&task.0).is_some())
             .map(|task| task.0.clone())
             .unwrap_or_default(),
-        phone: run.phone.0.clone(),
+        phone: known.phone_of(run),
         title: run.title.clone(),
         when: when(run, known),
         touched: went.touched,
@@ -298,13 +298,13 @@ mod tests {
 
     #[test]
     fn what_it_took_is_said_in_one_sentence() {
-        let models = ["qwen3-vl:8b".to_owned()];
+        let models = ["example-vl:8b".to_owned()];
         let took = |steps_known, steps_decided, questions| {
             effort(&Effort { steps_known, steps_decided, questions, ..Effort::default() }, &models)
         };
         assert_eq!(took(5, 0, 0), "It knew the whole way by heart and asked no model.");
-        assert_eq!(took(2, 2, 2), "It knew 2 of 4 steps by heart and asked qwen3-vl:8b twice.");
-        assert_eq!(took(0, 7, 8), "It had to find the way and asked qwen3-vl:8b 8 times.");
+        assert_eq!(took(2, 2, 2), "It knew 2 of 4 steps by heart and asked example-vl:8b twice.");
+        assert_eq!(took(0, 7, 8), "It had to find the way and asked example-vl:8b 8 times.");
         assert_eq!(took(0, 0, 0), "");
     }
 }

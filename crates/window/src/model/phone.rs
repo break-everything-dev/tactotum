@@ -47,6 +47,8 @@ pub struct View {
     pub trouble: String,
     /// What it is doing, in a sentence.
     pub state: String,
+    /// Why its glass is dark, and what to do. Empty if it is not.
+    pub asleep: &'static str,
     pub limits: Vec<String>,
     pub wifi: bool,
     pub code: Code,
@@ -98,6 +100,10 @@ pub fn view(known: &Known, asked: &Asked) -> View {
         ready,
         trouble: card.map(|card| trouble(card.phone.reach)).unwrap_or_default().into(),
         state: asked.presence.filter(|_| ready).map(|presence| state(&presence)).unwrap_or_default(),
+        asleep: match asked.presence.filter(|_| ready) {
+            Some(presence) if !presence.awake => "It is asleep. Wake it to see something.",
+            _ => "",
+        },
         limits: card.map(|card| card.limits.clone()).unwrap_or_default(),
         wifi: card.is_some_and(|card| matches!(card.phone.link, Link::WifiPaired | Link::WifiPlain)),
         code: card.map(|card| code(card, known)).unwrap_or_default(),

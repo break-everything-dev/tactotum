@@ -111,8 +111,8 @@ pub fn models(settings: &Settings, keys: &[String], asked: &Asked) -> Models {
 
 fn advice(settings: &Settings) -> String {
     if settings.services.values().all(|service| service.provider == Provider::Ollama) {
-        "No model has been found. Install Ollama from ollama.com and fetch one that can see, for instance with \
-         “ollama pull qwen3-vl:8b”; it needs about 8 GB of memory on the graphics card. Or add a service below."
+        "No model has been found. Install Ollama from ollama.com and fetch a model with it, best one that can see. Or \
+         add a service below."
             .into()
     } else {
         "None of the services below has told us about a model.".into()

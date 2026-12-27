@@ -25,9 +25,55 @@ Item {
             anchors.centerIn: parent
             width: parent.width - 2 * Theme.gap4
             horizontalAlignment: Text.AlignHCenter
-            visible: !body.glass.seen
+            visible: !body.glass.seen && !dark.visible
             color: "#ffffff"
             text: body.glass.trouble !== "" ? body.glass.trouble : "One moment…"
+        }
+
+        // Whatever was to be seen last is not there any more.
+        Rectangle {
+            id: dark
+
+            anchors.fill: parent
+            visible: glass.handset.view.asleep !== ""
+            color: "#120b07"
+
+            Column {
+                anchors.centerIn: parent
+                width: parent.width - 2 * Theme.gap4
+                spacing: Theme.gap3
+
+                Icon {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    name: "moon"
+                    size: Theme.sized(28)
+                    color: "#e6eff5"
+                }
+
+                Words {
+                    width: parent.width
+                    horizontalAlignment: Text.AlignHCenter
+                    color: "#e6eff5"
+                    text: glass.handset.view.asleep
+                }
+
+                Button {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: glass.handset.view.busy === "waking" ? "Waking it…" : "Wake it"
+                    enabled: glass.handset.view.busy === ""
+                    onClicked: glass.handset.wake(true)
+                }
+            }
+        }
+
+        // If something moves on it, it has been woken, by whomever.
+        Connections {
+            target: body.glass
+            enabled: dark.visible
+
+            function onDrawn() {
+                glass.handset.lookAgain();
+            }
         }
 
         MouseArea {
@@ -38,7 +84,7 @@ Item {
             property real since: 0
 
             anchors.fill: parent
-            enabled: glass.usable
+            enabled: glass.usable && !dark.visible
             preventStealing: true
             Accessible.ignored: true
             onPressed: mouse => {

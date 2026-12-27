@@ -65,7 +65,11 @@ fn kinds(view: &View) -> Vec<&'static str> {
 #[test]
 fn the_day_goes_from_the_morning_to_tomorrow() {
     let runs = vec![run(2, "11:02", fine()), run(1, "07:30", fine())];
-    let due = vec![due("lights", "2026-12-27T19:00:00Z"), due("weather", "2026-12-28T07:30:00Z")];
+    let due = vec![
+        due("lights", "2026-12-27T19:00:00Z"),
+        due("weather", "2026-12-28T07:30:00Z"),
+        due("the day after", "2026-12-29T07:30:00Z"),
+    ];
     let view = view(&known(runs, due), false);
     assert_eq!(kinds(&view), ["ran", "ran", "now", "due", "day", "due"]);
     assert_eq!(view.rows[0].time, "07:30");
@@ -120,6 +124,28 @@ fn what_was_put_off_or_left_out_says_so_and_only_the_next_one_counts_down() {
     assert!(lights.next, "the next one is the next that will be done");
     assert_eq!(lights.how, "In 27 minutes. Put off from 11:45");
     assert!(view.date.contains("lights"));
+}
+
+#[test]
+fn a_run_that_does_not_know_its_phone_yet_uses_the_one_that_is_there() {
+    use tactotum_core::phone::{Link, Phone, Reach};
+    let card = |id: &str, reach| tactotum_protocol::PhoneCard {
+        phone: Phone {
+            id: PhoneId(id.into()),
+            name: String::new(),
+            android: String::new(),
+            api: 0,
+            link: Link::Usb,
+            reach,
+        },
+        has_code: false,
+        showing: false,
+        limits: Vec::new(),
+    };
+    let mut known = known(vec![], vec![]);
+    known.phones = Some(vec![card("away", Reach::Silent), card("here", Reach::Ready)]);
+    known.live = vec![Live { run: run(1, "11:32", fine()), steps: vec![], busy: String::new() }];
+    assert_eq!(view(&known, false).rows[0].phone, "here");
 }
 
 #[test]

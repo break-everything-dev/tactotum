@@ -41,7 +41,10 @@ Column {
                     placeholder: "Choose one"
                     options: part.models.options
                     chosen: part.models.decide
-                    onAsked: key => part.preferences.give("decide", key)
+                    onAsked: key => {
+                        part.preferences.give("decide", key);
+                        part.preferences.tryModel(key);
+                    }
                 }
 
                 Button {

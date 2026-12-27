@@ -1,6 +1,7 @@
 //! Everything that the service has told us, and what has to be asked when something changes.
 
 use tactotum_core::{
+    phone::Reach,
     run::{Run, RunId, Step},
     settings::Settings,
 };
@@ -87,9 +88,14 @@ impl Known {
         self.live.iter().find(|live| live.run.id == *id)
     }
 
-    /// What people call a phone.
-    pub fn phone_name(&self, id: &str) -> Option<&str> {
-        self.phones.iter().flatten().find(|card| card.phone.id.0 == id).map(|card| card.phone.name.as_str())
+    /// The phone that a run uses. A run that has only just begun may not know it yet, and then it is the one that is
+    /// there.
+    pub fn phone_of(&self, run: &Run) -> String {
+        let there = || {
+            let mut phones = self.phones.iter().flatten();
+            phones.find(|card| card.phone.reach == Reach::Ready).map(|card| card.phone.id.0.clone())
+        };
+        Some(run.phone.0.clone()).filter(|phone| !phone.is_empty()).or_else(there).unwrap_or_default()
     }
 
     /// Takes in an answer that matters to everybody.

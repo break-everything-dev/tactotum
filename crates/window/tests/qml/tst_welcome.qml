@@ -21,8 +21,10 @@ Item {
             }
             press("Pair");
             see("Something has to understand what is on the screen.");
-            find("The model that decides").asked("ollama/qwen3-vl:8b");
-            see("Something harmless to begin with");
+            find("The model that decides").asked("ollama/example-vl:8b");
+            see("It works: answered in 1.2 s, and it can see pictures.");
+            press("Go on with this one");
+            see("Choose another one");
             press("Look in the settings how full the battery is");
             compare(lastAsked("do").task.instructions, "Look in the settings how full the battery is");
             see("Unlocking the phone");

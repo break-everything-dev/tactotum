@@ -31,6 +31,8 @@ pub struct State {
     pub settings: SettingsCard,
     pub problems: Vec<Failure>,
     pub paused: bool,
+    /// The phone is dark and locked.
+    pub asleep: bool,
     /// Tasks that are left out once, and those that are put off until then.
     skipped: Vec<TaskId>,
     moved: Vec<(TaskId, Timestamp)>,
@@ -56,6 +58,7 @@ impl State {
             },
             problems: Vec::new(),
             paused: false,
+            asleep: false,
             skipped: Vec::new(),
             moved: Vec::new(),
         }
@@ -145,8 +148,8 @@ impl State {
             Request::Phones => Reply::Phones(self.phones.clone()),
             Request::Nearby => Reply::Nearby(self.nearby.clone()),
             Request::Presence { .. } => Reply::Presence(Presence {
-                awake: true,
-                locked: false,
+                awake: !self.asleep,
+                locked: self.asleep,
                 idle_seconds: Some(2400),
                 in_call: false,
                 battery: 81,
@@ -316,6 +319,8 @@ impl State {
                 self.notebooks.retain(|book| book.card.notebook.name != name);
                 news.push(News::Notebooks);
             }
+            Request::Wake { .. } => self.asleep = false,
+            Request::Lock { .. } => self.asleep = true,
             // Touching, trying to unlock and whatever else leaves no trace here.
             _ => {}
         }
@@ -415,22 +420,14 @@ fn apps() -> Vec<AppCard> {
 }
 
 fn ollama() -> Vec<ModelCard> {
-    let card = |model: &str, sees, gigabytes: f64, note: Option<&str>| ModelCard {
+    let card = |model: &str, sees, gigabytes: f64| ModelCard {
         model: model.into(),
         sees: Some(sees),
         bytes: Some((gigabytes * 1e9) as u64),
-        note: note.map(Into::into),
+        // Nobody has tried a model that is only invented.
+        note: None,
     };
-    vec![
-        card(
-            "qwen3-vl:8b",
-            true,
-            6.1,
-            Some("Quick and careful. A good choice for a graphics card with 8 GB."),
-        ),
-        card("qwen3:4b", false, 2.6, Some("Very quick, but cannot see pictures.")),
-        card("gemma3:12b", true, 8.1, None),
-    ]
+    vec![card("example-vl:8b", true, 6.1), card("example:4b", false, 2.6), card("example-vl:12b", true, 8.1)]
 }
 
 fn examined() -> Vec<Finding> {
@@ -442,7 +439,7 @@ fn examined() -> Vec<Finding> {
     vec![
         found("Pixel 9 is connected by cable", Health::Good, None),
         found("The keyring is open", Health::Good, None),
-        found("qwen3-vl:8b answers in 1.2 s and can see pictures", Health::Good, None),
+        found("example-vl:8b answers in 1.2 s and can see pictures", Health::Good, None),
         found(
             "The service does not start when you log in",
             Health::Fair,

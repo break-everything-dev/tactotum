@@ -29,6 +29,8 @@ pub enum Scene {
     Fresh,
     /// The phone is away.
     Trouble,
+    /// The phone sleeps and is locked.
+    Asleep,
 }
 
 impl Scene {
@@ -40,6 +42,7 @@ impl Scene {
             "many" => Self::Many,
             "fresh" => Self::Fresh,
             "trouble" => Self::Trouble,
+            "asleep" => Self::Asleep,
             _ => Self::Busy,
         }
     }
@@ -76,6 +79,7 @@ pub fn state(scene: Scene, now: &Now) -> State {
             what: "The phone does not answer.".into(),
             hint: Some("Unplug the cable and plug it in again, or restart the phone.".into()),
         }),
+        Scene::Asleep => state.asleep = true,
         Scene::Quiet | Scene::Fresh => {}
     }
     state
@@ -249,7 +253,7 @@ impl Maker {
                 film: !matches!(outcome, Outcome::Skipped(_)),
                 outcome: Some(outcome),
                 effort: Effort::default(),
-                models: vec!["qwen3-vl:8b on Ollama".into()],
+                models: vec!["example-vl:8b on Ollama".into()],
             },
             steps: Vec::new(),
             film: None,
@@ -472,7 +476,7 @@ fn add_models(state: &mut State) {
     let settings = &mut state.settings.settings;
     let address = "https://models.example.com/v1".into();
     settings.services.insert("Example Cloud".into(), ModelService { provider: Provider::OpenAi, address });
-    let home = ModelSet { decide: choice("ollama", "qwen3-vl:8b"), ..ModelSet::default() };
+    let home = ModelSet { decide: choice("ollama", "example-vl:8b"), ..ModelSet::default() };
     let clever = ModelSet { think: Some(choice("Example Cloud", "large-1")), ..home.clone() };
     settings.models.insert("At home".into(), home);
     settings.models.insert("Clever".into(), clever);
