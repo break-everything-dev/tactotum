@@ -146,7 +146,7 @@ final class Lock {
 
     private String enter(Entry entry, byte[] code) {
         if (entry.kind.equals(PATTERN)) {
-            fingers.draw(dots(entry.bounds, code), 60L * code.length, 0);
+            fingers.draw(dots(entry.bounds, code), 60L * code.length, false);
             return verdict(null);
         }
         CharBuffer text = StandardCharsets.UTF_8.decode(ByteBuffer.wrap(code));

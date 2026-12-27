@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use tokio::time::timeout;
 
-use crate::{Error, Output, Process, Server, Stat, Stream, sync};
+use crate::{Error, Output, Process, Server, Stat, State, Stream, sync};
 
 /// How long the phone may take to grant a service. Over a sleepy Wi-Fi this is more than one would think.
 const PATIENCE: Duration = Duration::from_secs(10);
@@ -24,6 +24,20 @@ impl Device {
     /// Its serial number, or its address.
     pub fn serial(&self) -> &str {
         &self.serial
+    }
+
+    /// Waits until the phone is there and can be used, but no longer than `limit`. Says whether it is.
+    pub async fn wait(&self, limit: Duration) -> bool {
+        let there = async {
+            let mut watch = self.server.watch().await?;
+            loop {
+                let known = watch.next().await?;
+                if known.iter().any(|phone| phone.serial == self.serial && phone.state == State::Device) {
+                    return Ok::<_, Error>(());
+                }
+            }
+        };
+        matches!(timeout(limit, there).await, Ok(Ok(())))
     }
 
     /// Asks for a service of the phone, such as `exec:screencap -p`.

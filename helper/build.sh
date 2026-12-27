@@ -26,7 +26,7 @@ export LC_ALL=C
 
 mapfile -t stubs < <(find stubs -name '*.java' | sort)
 mapfile -t sources < <(find src -name '*.java' | sort)
-java_options=(-encoding UTF-8 --release 11 -g:source,lines -proc:none)
+java_options=(-encoding UTF-8 --release 11 '-g:source,lines' -proc:none)
 mkdir "$work/stubs" "$work/classes"
 javac "${java_options[@]}" -cp "$library" -d "$work/stubs" "${stubs[@]}"
 # The stubs stand before the library: they describe what the phone has and the library keeps quiet about.

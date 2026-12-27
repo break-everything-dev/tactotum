@@ -99,3 +99,11 @@ async fn the_real_server_answers() {
     println!("version {}, phones {:?}", server.version().await.unwrap(), server.list().await.unwrap());
     println!("nearby {:?}", server.nearby().await);
 }
+
+#[tokio::test]
+async fn a_phone_that_has_dropped_out_is_waited_for() {
+    let fake = fake::start().await;
+    let soon = std::time::Duration::from_millis(200);
+    assert!(fake.server.device("SERIAL0001").wait(soon).await, "it is there after the owner has said yes");
+    assert!(!fake.server.device("SERIAL0002").wait(soon).await);
+}

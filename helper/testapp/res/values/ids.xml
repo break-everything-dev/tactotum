@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item type="id" name="status" />
+    <item type="id" name="note" />
+    <item type="id" name="secret" />
+    <item type="id" name="show_secret" />
+    <item type="id" name="search" />
+    <item type="id" name="stubborn" />
+    <item type="id" name="list" />
+    <item type="id" name="canvas" />
+    <item type="id" name="web" />
+    <item type="id" name="soon" />
+    <item type="id" name="moving" />
+    <item type="id" name="pay" />
+</resources>

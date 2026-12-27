@@ -6,6 +6,7 @@ import android.os.SystemClock;
 import android.view.Surface;
 import java.io.BufferedReader;
 import java.io.DataInputStream;
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -13,6 +14,8 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -62,7 +65,8 @@ final class Glass {
     private volatile long last;
     private volatile boolean watching;
     private volatile boolean takenOver;
-    private int sources;
+    private final CountDownLatch found = new CountDownLatch(1);
+    private volatile boolean works;
 
     Glass(Windows windows) {
         this.windows = windows;
@@ -72,7 +76,12 @@ final class Glass {
     void start(Runnable onFinger) {
         this.onFinger = onFinger;
         Thread finder = new Thread(() -> {
-            for (Source source : find()) {
+            List<Source> sources = find();
+            for (Source source : sources) {
+                works |= source.touch && new File(source.path).canRead();
+            }
+            found.countDown();
+            for (Source source : sources) {
                 Thread reader = new Thread(() -> read(source), "glass " + source.path);
                 reader.setDaemon(true);
                 reader.start();
@@ -93,8 +102,8 @@ final class Glass {
     }
 
     /** We can feel fingers at all. */
-    synchronized boolean works() {
-        return sources > 0;
+    boolean works() throws InterruptedException {
+        return found.await(5, TimeUnit.SECONDS) && works;
     }
 
     /** When a person last touched the glass or pressed the button, or 0 if not since we were started. */
@@ -168,11 +177,6 @@ final class Glass {
         byte[] bytes = new byte[size];
         ByteBuffer event = ByteBuffer.wrap(bytes).order(ByteOrder.nativeOrder());
         try (DataInputStream events = new DataInputStream(new FileInputStream(source.path))) {
-            if (source.touch) {
-                synchronized (this) {
-                    sources++;
-                }
-            }
             Finger finger = new Finger(source);
             while (true) {
                 events.readFully(bytes);

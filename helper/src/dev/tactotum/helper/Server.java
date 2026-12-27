@@ -20,6 +20,7 @@ final class Server {
     private final List<Client> clients = new ArrayList<>();
     private final Runnable leave = this::end;
     private final Body body;
+    private LocalServerSocket door;
 
     Server(String name, String version) {
         this.name = name;
@@ -27,22 +28,26 @@ final class Server {
     }
 
     void start() {
-        LocalServerSocket door;
         try {
             door = new LocalServerSocket(name);
         } catch (IOException e) {
             throw new IllegalStateException("cannot listen", e);
         }
         main.postDelayed(leave, GRACE_MILLIS);
-        Thread thread = new Thread(() -> welcome(door), "door");
+        Thread thread = new Thread(this::welcome, "door");
         thread.start();
         Log.info("ready");
     }
 
-    private void welcome(LocalServerSocket door) {
+    private void welcome() {
         while (true) {
+            LocalSocket socket;
             try {
-                LocalSocket socket = door.accept();
+                socket = door.accept();
+            } catch (IOException e) {
+                return; // The door has been closed for good.
+            }
+            try {
                 Credentials peer = socket.getPeerCredentials();
                 // Apps on the phone can reach this socket too. ADB comes as shell, or as root on some phones.
                 if (peer.getUid() != Process.SHELL_UID && peer.getUid() != Process.ROOT_UID) {
@@ -83,6 +88,16 @@ final class Server {
     }
 
     private void end() {
+        synchronized (clients) {
+            if (!clients.isEmpty()) {
+                return; // Somebody has come back at the last moment.
+            }
+            try {
+                door.close(); // Whoever comes now has to start another helper.
+            } catch (IOException e) {
+                Log.warn("could not close the door", e);
+            }
+        }
         body.close();
         Log.info("good-bye");
         System.exit(0);

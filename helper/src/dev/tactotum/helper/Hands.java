@@ -60,15 +60,19 @@ final class Hands {
         if (glass.isTakenOver()) {
             throw new Refused(Refused.TAKEN_OVER, "somebody is using the phone");
         }
+        JSONObject gestures = (JSONObject) gesture;
+        String kind = gestures.keys().next();
+        Object what = gestures.get(kind);
         Windows.Scene scene = windows.now();
-        for (String owner : scene.owners()) {
-            keepOff(owner);
+        // Opening another app and going home touch nothing in the app that is in front. They are the ways out.
+        boolean leaves = kind.equals("open") || (kind.equals("press") && what.equals("home"));
+        if (!leaves) {
+            for (String owner : scene.owners()) {
+                keepOff(owner);
+            }
         }
         pulse.acting(scene);
         try {
-            JSONObject gestures = (JSONObject) gesture;
-            String kind = gestures.keys().next();
-            Object what = gestures.get(kind);
             switch (kind) {
                 case "open":
                     String owner = ((JSONObject) what).getString("package");
@@ -178,7 +182,7 @@ final class Hands {
                 Point from = point(swipe.getJSONObject("from"));
                 Point to = point(swipe.getJSONObject("to"));
                 sameWindow(from, scene, look);
-                if (!fingers.draw(new Point[] {from, to}, Math.min(10_000, swipe.getLong("millis")), 0)) {
+                if (!fingers.draw(new Point[] {from, to}, Math.min(10_000, swipe.getLong("millis")), false)) {
                     throw notTaken();
                 }
                 break;
@@ -279,9 +283,9 @@ final class Hands {
     }
 
     private void scroll(Target target, String direction, Windows.Scene scene, Eyes.Look look) throws Refused {
-        Eyes.Thing list = target != null && target.thing != null ? target.thing : null;
+        Eyes.Thing list = target == null ? null : Same.listAround(look, target.thing);
         if (list == null) {
-            list = Same.largestList(look, target == null ? null : target.place, direction);
+            list = Same.largestList(look, target == null || target.thing != null ? null : target.place, direction);
         }
         Rect area = new Rect(list == null ? scene.screen : list.bounds);
         for (Windows.Window window : scene.windows) {
@@ -303,7 +307,7 @@ final class Hands {
                 fingers.allowed()
                         && touched != null
                         && (list == null ? touched.kind == Windows.Kind.MAIN : touched.id == list.window);
-        if (reachable && fingers.draw(new Point[] {from, to}, 220, 60)) {
+        if (reachable && fingers.draw(new Point[] {from, to}, 220, true)) {
             return;
         }
         if (list != null && scrollByAction(list.node, direction, onwards)) {

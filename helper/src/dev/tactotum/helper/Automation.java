@@ -6,6 +6,7 @@ import android.content.ComponentName;
 import android.os.Build;
 import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityWindowInfo;
 import java.lang.reflect.Method;
@@ -25,6 +26,8 @@ final class Automation {
                     ? AccessibilityNodeInfo.FLAG_PREFETCH_DESCENDANTS_DEPTH_FIRST
                             | AccessibilityNodeInfo.FLAG_PREFETCH_UNINTERRUPTIBLE
                     : 0;
+
+    private static final long CONNECT_MILLIS = 20_000;
 
     final UiAutomation ui;
     private final Runnable forget;
@@ -59,10 +62,7 @@ final class Automation {
                                         Hidden.type("android.app.IUiAutomationConnection")),
                                 thread.getLooper(),
                                 connection);
-        Hidden.call(
-                Hidden.method(UiAutomation.class, "connect", int.class),
-                ui,
-                DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
+        connect(ui);
         ui.setOnAccessibilityEventListener(listener);
         AccessibilityServiceInfo info = ui.getServiceInfo();
         info.flags |=
@@ -72,6 +72,34 @@ final class Automation {
         info.flags &= ~AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS;
         ui.setServiceInfo(info);
         return new Automation(ui);
+    }
+
+    private static void connect(UiAutomation ui) {
+        for (int attempt = 0; ; attempt++) {
+            try {
+                if (Hidden.has(UiAutomation.class, "connectWithTimeout", int.class, long.class)) {
+                    Hidden.call(
+                            Hidden.method(UiAutomation.class, "connectWithTimeout", int.class, long.class),
+                            ui,
+                            DONT_SUPPRESS_ACCESSIBILITY_SERVICES,
+                            CONNECT_MILLIS);
+                } else {
+                    Hidden.call(
+                            Hidden.method(UiAutomation.class, "connect", int.class),
+                            ui,
+                            DONT_SUPPRESS_ACCESSIBILITY_SERVICES);
+                }
+                return;
+            } catch (RuntimeException e) {
+                // There is only one place for us, and the helper before us may still be leaving.
+                if (attempt == 10) {
+                    throw new IllegalStateException(
+                            "another program for testing or automation is running on the phone", e);
+                }
+                Log.warn("trying again to connect", e);
+                SystemClock.sleep(200);
+            }
+        }
     }
 
     void close() {
@@ -100,7 +128,18 @@ final class Automation {
 
     /** All windows that can be seen, the front one first. */
     List<AccessibilityWindowInfo> windows() {
-        return ui.getWindows();
+        for (int attempt = 0; ; attempt++) {
+            try {
+                return ui.getWindows();
+            } catch (NullPointerException e) {
+                // Android's own cache stumbles if an event empties it at the moment when it is read.
+                if (attempt == 3) {
+                    throw e;
+                }
+                Log.warn("asking for the windows again", e);
+                forget();
+            }
+        }
     }
 
     AccessibilityNodeInfo root(AccessibilityWindowInfo window) {

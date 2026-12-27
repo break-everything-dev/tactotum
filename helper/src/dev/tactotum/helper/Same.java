@@ -75,6 +75,16 @@ final class Same {
         return look.isWithin(touched, index) && !Eyes.isTappable(look.things.get(touched).node);
     }
 
+    /** The thing itself if it can be moved, or the innermost list that it lies in, or {@code null}. */
+    static Eyes.Thing listAround(Eyes.Look look, Eyes.Thing thing) {
+        for (Eyes.Thing at = thing; at != null; at = at.parent < 0 ? null : look.things.get(at.parent)) {
+            if (at.node.isScrollable()) {
+                return at;
+            }
+        }
+        return null;
+    }
+
     /** The largest thing that can be moved in a direction, among those at a place if there is one. */
     static Eyes.Thing largestList(Eyes.Look look, Point place, String direction) {
         Eyes.Thing largest = null;

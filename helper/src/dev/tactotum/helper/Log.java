@@ -19,7 +19,13 @@ final class Log {
     }
 
     static void warn(String what, Throwable why) {
-        System.err.println(what + ": " + why);
+        StringBuilder where = new StringBuilder();
+        StackTraceElement[] trace = why.getStackTrace();
+        for (int i = 0; i < Math.min(8, trace.length); i++) {
+            where.append(i == 0 ? " at " : " < ").append(trace[i].getClassName()).append('.');
+            where.append(trace[i].getMethodName()).append(':').append(trace[i].getLineNumber());
+        }
+        System.err.println(what + ": " + why + where);
     }
 
     /** Does something that is not needed everywhere, and tells if it did not work. */

@@ -23,6 +23,9 @@ final class Fingers {
     /** Android takes two taps for one if they come quicker than this. */
     private static final long BETWEEN_TAPS_MILLIS = 60;
 
+    /** A finger that tells nothing for 40 milliseconds counts as standing still. */
+    private static final long STILL_MILLIS = 50;
+
     private final InputManager manager;
     private final Method inject = Hidden.method(InputManager.class, "injectInputEvent", InputEvent.class, int.class);
     private final boolean allowed;
@@ -112,10 +115,10 @@ final class Fingers {
     }
 
     /**
-     * Draws a line through some places. The finger moves evenly, and rests at the end if the content is not to go on
-     * moving by itself.
+     * Draws a line through some places. The finger moves evenly. If it rests at the end, the content stays where it
+     * was brought; otherwise it goes on moving by itself for a while.
      */
-    boolean draw(Point[] places, long millis, long rest) {
+    boolean draw(Point[] places, long millis, boolean rests) {
         long down = SystemClock.uptimeMillis();
         Point first = places[0];
         if (!touch(MotionEvent.ACTION_DOWN, down, down, first.x, first.y, WAIT_FOR_FINISH)) {
@@ -137,11 +140,10 @@ final class Fingers {
             SystemClock.sleep(STEP_MILLIS);
         }
         Point last = places[places.length - 1];
-        for (long end = SystemClock.uptimeMillis() + rest; SystemClock.uptimeMillis() < end; ) {
-            touch(MotionEvent.ACTION_MOVE, down, SystemClock.uptimeMillis(), last.x, last.y, ASYNC);
-            SystemClock.sleep(STEP_MILLIS);
-        }
         touch(MotionEvent.ACTION_MOVE, down, SystemClock.uptimeMillis(), last.x, last.y, WAIT_FOR_RESULT);
+        if (rests) {
+            SystemClock.sleep(STILL_MILLIS);
+        }
         touch(MotionEvent.ACTION_UP, down, SystemClock.uptimeMillis(), last.x, last.y, WAIT_FOR_FINISH);
         return true;
     }

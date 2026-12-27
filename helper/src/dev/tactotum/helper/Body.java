@@ -76,8 +76,9 @@ final class Body {
                         new JSONObject()
                                 .put("version", version)
                                 .put("can_touch", fingers.allowed())
-                                .put("feels_fingers", glass.works())
                                 .toString());
+            case "feels_fingers":
+                return words(String.valueOf(glass.works()));
             case "look":
                 return words(Tell.screen(eyes.look(), false));
             case "picture":
