@@ -10,6 +10,8 @@ prepareApplication()
   // With its window closed, the program goes on: there is the icon next to the clock.
   QGuiApplication::setQuitOnLastWindowClosed(false);
   // So that the desktop finds our icon and name on Wayland, and puts our windows together.
+  // What the tray and the window manager call us, and which entry of the menu we belong to.
+  QGuiApplication::setApplicationName(QStringLiteral("Tactotum"));
   QGuiApplication::setDesktopFileName(QStringLiteral("tactotum"));
 
   QIcon icon;

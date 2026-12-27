@@ -11,7 +11,8 @@ use openh264::formats::YUVSource as _;
 
 use super::{Content, Picture};
 
-/// The names under which distributions have it. The number changes when the interface does, and we know these.
+/// The names under which distributions have it. The number changes when the interface does. From 7 to 8 only what
+/// belongs to encoding has changed, so never use an encoder from here.
 const NAMES: [&str; 2] = ["libopenh264.so.8", "libopenh264.so.7"];
 
 /// The longest side that we believe. Whatever claims to be larger is broken.
@@ -50,36 +51,48 @@ impl Decoder {
     }
 }
 
-pub(super) fn load() -> Option<OpenH264API> {
+fn load() -> Option<OpenH264API> {
     NAMES.iter().find_map(|name| {
-        // SAFETY: the name comes with a number that stands for the interface which the bindings were made for, and
-        // the system looks for it where its own libraries are.
+        // SAFETY: the number in the name stands for an interface whose decoder is the one that the bindings describe,
+        // and the system looks for the file where its own libraries are.
         #[allow(unsafe_code)]
         unsafe { OpenH264API::from_blob_path_unchecked(name) }.ok()
     })
 }
 
+/// Six grey pictures of 160x320, each lighter than the one before. The first and the fourth can be shown alone.
+#[cfg(test)]
+pub(super) fn greys() -> Vec<&'static [u8]> {
+    const FILM: &[u8] = include_bytes!("../../tests/films/greys.h264");
+    let begins = |at: &usize| matches!(FILM[*at..], [0, 0, 0, 1, kind, ..] if matches!(kind & 31, 1 | 7));
+    let mut cuts: Vec<usize> = (0..FILM.len()).filter(begins).collect();
+    cuts.push(FILM.len());
+    cuts.windows(2).map(|cut| &FILM[cut[0]..cut[1]]).collect()
+}
+
+/// How light the picture with this number in [`greys`] is.
+#[cfg(test)]
+pub(super) fn is_grey(picture: &Picture, number: usize) -> bool {
+    let Content::Pixels(pixels) = &picture.content else { return false };
+    let size = (picture.width, picture.height) == (160, 320);
+    size && pixels.iter().enumerate().all(|(at, value)| {
+        let wanted = if at % 4 == 3 { 255 } else { 40 * number + 20 };
+        wanted.abs_diff(usize::from(*value)) < 6
+    })
+}
+
 #[cfg(test)]
 mod tests {
-    use openh264::encoder::{Encoder, EncoderConfig};
-    use openh264::formats::{RgbSliceU8, YUVBuffer};
-
     use super::*;
 
     #[test]
     #[ignore = "needs the library libopenh264"]
-    fn what_was_encoded_can_be_seen_again() {
-        let (width, height) = (320, 640);
-        let red: Vec<u8> = [200, 30, 40].repeat(width * height);
-        let source = YUVBuffer::from_rgb_source(RgbSliceU8::new(&red, (width, height)));
-        let mut encoder = Encoder::with_api_config(load().unwrap(), EncoderConfig::new()).unwrap();
-        let frame = encoder.encode(&source).unwrap().to_vec();
+    fn every_picture_of_a_film_can_be_seen() {
         let mut decoder = Decoder::new().unwrap();
         assert_eq!(decoder.decode(b"nonsense"), None);
-        let picture = decoder.decode(&frame).unwrap();
-        assert_eq!((picture.width, picture.height), (320, 640));
-        let Content::Pixels(pixels) = picture.content else { panic!("pixels") };
-        let middle = &pixels[(320 * 320 + 160) * 4..][..3];
-        assert!(middle[0] > 180 && middle[1] < 60 && middle[2] < 70, "{middle:?} is not red");
+        for (number, frame) in greys().into_iter().enumerate() {
+            let picture = decoder.decode(frame).unwrap();
+            assert!(is_grey(&picture, number), "picture {number}");
+        }
     }
 }

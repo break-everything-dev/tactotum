@@ -8,6 +8,7 @@ pub mod bounds;
 pub mod changes;
 pub mod colours;
 pub mod day;
+pub mod decoder;
 pub mod diff;
 pub mod editor;
 pub mod known;

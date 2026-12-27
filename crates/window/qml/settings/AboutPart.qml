@@ -86,8 +86,8 @@ Part {
 
     Words {
         width: parent.width
-        visible: !part.view.decoder
-        text: "Moving pictures are shown one by one, because this computer has no decoder for them. With the package openh264 (Fedora, Arch), libopenh264-7 (Ubuntu) or libopenh264-8 (Debian, openSUSE) they become films. Start Tactotum again afterwards."
+        visible: part.view.decoder !== ""
+        text: "Moving pictures are shown one by one, because this computer has no decoder for them. " + part.view.decoder
         color: Theme.soft
     }
 

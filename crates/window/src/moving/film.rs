@@ -185,6 +185,7 @@ mod tests {
 
     use tactotum_film::{Frame, Writer};
 
+    use super::super::decode::{greys, is_grey};
     use super::*;
 
     /// Three pictures: at the beginning, after one second and after three. The film lasts four.
@@ -262,31 +263,17 @@ mod tests {
     #[test]
     #[ignore = "needs the library libopenh264"]
     fn a_film_in_h264_is_decoded_from_the_nearest_frame_that_stands_alone() {
-        use openh264::encoder::{Encoder, EncoderConfig};
-        use openh264::formats::{RgbSliceU8, YUVBuffer};
-
         let path = std::env::temp_dir().join(format!("tactotum-h264-{}.mp4", std::process::id()));
-        let api = super::super::decode::load().unwrap();
-        let mut encoder = Encoder::with_api_config(api, EncoderConfig::new()).unwrap();
         let mut writer = Writer::new(&path);
-        for second in 0..6_u64 {
-            let grey = vec![40 * second as u8 + 20; 160 * 320 * 3];
-            let source = YUVBuffer::from_rgb_source(RgbSliceU8::new(&grey, (160, 320)));
-            if second == 3 {
-                encoder.force_intra_frame();
-            }
-            let bytes = encoder.encode(&source).unwrap().to_vec();
-            let (at, key) = (Duration::from_secs(second), second % 3 == 0);
-            let frame = Frame { at, packing: Packing::H264, key, width: 160, height: 320, bytes: &bytes };
+        for (second, bytes) in greys().into_iter().enumerate() {
+            let (at, key) = (Duration::from_secs(second as u64), second % 3 == 0);
+            let frame = Frame { at, packing: Packing::H264, key, width: 160, height: 320, bytes };
             writer.frame(&frame).unwrap();
         }
         writer.finish(Duration::from_secs(6)).unwrap();
         let mut projector = Projector::open(&path).unwrap();
-        for frame in [4, 5, 1, 2, 0] {
-            let picture = projector.show(frame).unwrap();
-            let Content::Pixels(pixels) = picture.content else { panic!("pixels") };
-            let wanted = i32::try_from(40 * frame + 20).unwrap();
-            assert!((i32::from(pixels[0]) - wanted).abs() < 12, "frame {frame}: {} not {wanted}", pixels[0]);
+        for number in [4, 5, 1, 2, 0] {
+            assert!(is_grey(&projector.show(number).unwrap(), number), "picture {number}");
         }
         std::fs::remove_file(path).unwrap();
     }

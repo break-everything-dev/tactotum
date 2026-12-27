@@ -13,7 +13,7 @@ use crate::hub::{Happening, hub};
 use crate::model::settings::{self, Asked, View as Shared, view};
 use crate::model::shell::say;
 use crate::model::time::moment;
-use crate::model::{bounds, models};
+use crate::model::{bounds, decoder, models};
 use crate::remembered::LETTERS;
 use crate::{autostart, moving};
 
@@ -130,6 +130,7 @@ pub struct PreferencesRust {
     trouble: QString,
     shown: Option<View>,
     asked: Asked,
+    decoder: String,
 }
 
 /// What the page shows: what belongs to the service, and what only the window knows.
@@ -141,14 +142,14 @@ pub struct View {
     sizes: Vec<u32>,
     less_motion: bool,
     autostart: bool,
-    /// This computer can show moving pictures.
-    decoder: bool,
+    /// How to see films, if this computer cannot show them yet.
+    decoder: String,
     version: &'static str,
     service: String,
 }
 
 impl cxx_qt::Initialize for qobject::Preferences {
-    fn initialize(self: Pin<&mut Self>) {
+    fn initialize(mut self: Pin<&mut Self>) {
         let thread = self.qt_thread();
         hub().listen(move |happening| match happening {
             Happening::Changed => thread.queue(Self::renew).is_ok(),
@@ -158,6 +159,10 @@ impl cxx_qt::Initialize for qobject::Preferences {
             Happening::News(News::Phones(_)) => thread.queue(Self::find_apps).is_ok(),
             _ => !thread.is_destroyed(),
         });
+        if !moving::available() {
+            let release = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
+            self.as_mut().rust_mut().decoder = decoder::how_to_get(&release);
+        }
         self.ask();
     }
 }
@@ -174,7 +179,7 @@ impl qobject::Preferences {
             sizes: LETTERS.to_vec(),
             less_motion: window.less_motion,
             autostart: autostart::is_on(),
-            decoder: moving::available(),
+            decoder: self.decoder.clone(),
             version: env!("CARGO_PKG_VERSION"),
             service: known.program.clone(),
         }
