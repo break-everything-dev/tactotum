@@ -77,7 +77,7 @@ pub fn words(question: &Question) -> String {
 fn number_of(text: &str, words: &str) -> Option<u64> {
     words.lines().rev().filter(|line| line.contains(text)).find_map(|line| {
         let digits: String =
-            line.trim_start_matches(['[', ' ']).chars().take_while(char::is_ascii_digit).collect();
+            line.trim_start().strip_prefix('[')?.chars().take_while(char::is_ascii_digit).collect();
         digits.parse().ok()
     })
 }
