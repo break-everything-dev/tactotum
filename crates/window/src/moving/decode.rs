@@ -95,4 +95,15 @@ mod tests {
             assert!(is_grey(&picture, number), "picture {number}");
         }
     }
+    /// Fedora installs a library of the same name that decodes nothing. `scripts/check-decoder.sh` runs this there, and
+    /// then the command that is printed, after which the test above has to pass.
+    #[test]
+    #[ignore = "needs a Fedora that has only noopenh264"]
+    #[allow(clippy::print_stdout, reason = "the script reads it")]
+    fn the_stand_in_of_fedora_is_no_decoder() {
+        assert!(load().is_some(), "the stand-in is there");
+        assert!(!available());
+        let system = std::fs::read_to_string("/etc/os-release").unwrap();
+        println!("{}", crate::model::decoder::how_to_get(&system));
+    }
 }

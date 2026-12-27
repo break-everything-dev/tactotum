@@ -10,6 +10,7 @@ on:
       - crates/film/**
       - scripts/check.sh
       - scripts/check-qml.sh
+      - scripts/check-decoder.sh
       - .github/workflows/window.yml
   pull_request:
     paths:
@@ -45,7 +46,8 @@ jobs:
           libopenh264-7
       - run: scripts/check.sh window
       # What needs the decoder, which not everybody has.
-      - run: cargo test --locked -p tactotum-window --all-features --lib -- --ignored
+      - run: cargo test --locked -p tactotum-window --all-features --lib -- --ignored --skip fedora
+      - run: scripts/check-decoder.sh
       # The pages as they look, to be looked at by people.
       - run: cargo run --locked -p tactotum-window --example photograph -- pictures
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
