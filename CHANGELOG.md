@@ -5,6 +5,11 @@ What users notice. The format follows [Keep a Changelog](https://keepachangelog.
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-28
+
+The first version. Tried on emulators with Android 9 to 16, and not yet on a phone in the hand:
+[what is known not to work](https://github.com/break-everything-dev/tactotum/blob/main/docs/phone.md#known-limits).
+
 ### Added
 - A window with the day on one line: what was done, what is running, what comes. Tasks can be started, put off and left
   out there, and questions answered. *Stop* is in the same place on every page. What went wrong stays on top until
