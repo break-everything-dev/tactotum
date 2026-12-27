@@ -1,0 +1,654 @@
+# Apps that charge a stored card, an account at a shop or the telephone bill with one tap, often without any till:
+# rides, food, parking, tickets, travel, shops, donations. They may be used, but only what stands in harmless.txt may be
+# touched in them, on every screen. One package on each line; what follows # is for people. All but the last few were looked up
+# in the Play Store in December 2026. An app that is missing here is still recognised by its name (kinds.rs) and by
+# what its screens show.
+
+# Rides
+com.cabify.rider  # Cabify
+com.careem.acma  # Careem
+com.cleartrip.android  # Cleartrip
+com.confirmtkt.lite  # ConfirmTkt
+com.dena.automotive.taxibell  # GO / Taxi app for Japan visit
+com.didiglobal.passenger  # DiDi Rider
+com.easemytrip.android  # EaseMyTrip Flight Hotel Bus
+com.gettaxi.android  # Gett
+com.goibibo  # Goibibo
+com.gojek.app  # Gojek
+com.grabtaxi.passenger  # Grab
+com.gsm.customer  # Green SM
+com.ixigo.train.ixitrain  # ixigo Trains Bus Ticket Book
+com.kakao.taxi  # Kakao T
+com.makemytrip  # MakeMyTrip
+com.martitech.marti  # MARTI
+com.olacabs.customer  # Ola
+com.rapido.passenger  # Rapido
+com.taxis99  # 99
+com.ubercab  # Uber
+com.waymo.carapp  # Waymo
+com.yatra.base  # Yatra
+cris.org.in.prs.ima  # IRCTC Rail Connect
+ee.mtakso.client  # Bolt
+me.lyft.android  # Lyft
+ru.yandex.taxi  # Yandex Go
+sinet.startup.inDriver  # inDrive
+taxi.android.client  # Freenow by Lyft
+
+# Scooters and cars to share
+co.bird.android  # Bird
+com.car2go  # Free2move
+com.limebike  # Lime
+com.ridedott.rider  # Dott (previously TIER)
+com.tier.app  # TIER
+
+# Food and groceries
+br.com.brainweb.ifood  # iFood comida e mercado em casa
+br.com.ifood.ailo  # Ailo
+com.application.zomato  # Zomato
+com.asda.android  # ASDA
+com.bigbasket.mobileapp  # bigbasket
+com.blinkit.bistro  # Bistro
+com.bolt.deliveryclient  # Bolt Food
+com.buzzparade.dunkin  # Dunkin' Non-US
+com.carrefour.fid.android  # Carrefour & sa carte Club
+com.Caseys.finder  # Casey's
+com.chickfila.cfaflagship  # Chick-fil-A
+com.chipotle.ordering  # Chipotle
+com.chope.gui  # Chope
+com.coupang.mobile.eats  # Coupang Eats
+com.cpone.customer  # Rocket Now
+com.dd.doordash  # DoorDash
+com.deliveroo.orderapp  # Deliveroo
+com.deliveryclub  # Маркет Деливери
+com.dineout.book  # Dineout
+com.Dominos  # Domino's Pizza
+com.dominos.caribbean  # Domino’s Pizza Caribbean
+com.dominos.latin.america  # Domino's Pizza América Latina
+com.dominos.vi  # Domino's Virgin Islands
+com.dominospizza  # Domino's Pizza USA
+com.dunkinbrands.otgo  # Dunkin’
+com.emn8.mobilem8.nativeapp.bk  # BURGER KING App
+com.fineapp.yogiyo  # Yogiyo
+com.getir  # Getir
+com.global.foodpanda.android  # foodpanda
+com.glovo  # Glovo
+com.grability.rappi  # Rappi
+com.grofers.customerapp  # Blinkit
+com.grubhub.android  # Grubhub
+com.haidilao.intl  # Haidilao
+com.harristeeter.htmobile  # Harris Teeter
+com.hellofresh.androidapp  # HelloFresh
+com.hongs.android  # Hong’s Kitchen
+com.hungerstation.android.web  # HungerStation
+com.inomera.sm  # Migros
+com.inovel.app.yemeksepeti  # Yemeksepeti
+com.instacart.client  # Instacart
+com.instacart.client.ridleys  # Ridley's Family Markets
+com.irctc.csimfeedbackinspection  # IRCTC CSIM
+com.irctc.fot  # IRCTC eCatering Food on Track
+com.jubl.popeyes  # Popeyes India
+com.justeat.app.uk  # Just Eat
+com.justeattakeaway.liveorders  # Live Orders
+com.kfc.ksa  # KFC Saudi Arabia
+com.kfc.me  # KFC UAE (United Arab Emirates)
+com.kfc.us.mobile  # KFC US
+com.kroger.mobile  # Kroger
+com.licious  # Licious
+com.littlecaesars  # Little Caesars
+com.luckin.client.i  # luckin coffee
+com.marriott.morecravings  # More Cravings
+com.mcdonalds.app  # McDonald's
+com.mcdonalds.app.uk  # McDonald’s UK
+com.mcdonalds.mobileapp  # McDonald's
+com.mealzowee  # Mealzo
+com.monsieurcuisine.companion  # Monsieur Cuisine App
+com.noon.buyerapp  # noon
+com.olo.dairyqueen.production  # Dairy Queen Food & Treats
+com.olo.elpolloloco  # El Pollo Loco
+com.olo.wafflehouse  # Waffle House Ordering
+com.panera.bread  # Panera Bread
+com.papajohns.android  # Papa Johns Pizza & Delivery
+com.picnic.android  # Picnic
+com.postmates.android  # Postmates
+com.punchh.slimchickens  # Slim Chickens
+com.rappi.restaurants  # RappiAliado
+com.sainsburys.gol  # Sainsbury's
+com.sampleapp  # Baemin
+com.seattleapplab.jerseymikes  # Jersey Mike's
+com.shipt.groceries  # Shipt
+com.snapfinger.mobile.zaxbys  # Zaxbys
+com.sommtv  # SOMM TV
+com.starbucks.ae  # Starbucks UAE
+com.starbucks.jp  # Starbucks Japan Mobile App
+com.starbucks.kw  # Starbucks Kuwait
+com.starbucks.mobilecard  # Starbucks
+com.starbucks.mx  # Starbucks México
+com.starbucks.sa  # Starbucks KSA
+com.subway.mobile.subwayapp03  # Subway
+com.tacobell.ordering  # Taco Bell Fast Food & Delivery
+com.takeaway.android  # Thuisbezorgd.nl
+com.talabat  # talabat
+com.tesco.grocery.view  # Tesco Grocery & Clubcard
+com.toastlab.pos.capman_host  # Toast Booking
+com.toasttab.consumer  # Toast
+com.tropicalsmoothie.tropicalsmoothiecafe.android.app  # Tropical Smoothie Cafe
+com.ubercab.eats  # Uber Eats
+com.wendys.nutritiontool  # Wendy’s
+com.wolt.android  # Wolt Delivery
+com.xiaojukeji.didi.global.customer  # DiDi Food
+com.yandex.lavka  # Яндекс Лавка
+com.yopeso.lieferando  # Lieferando.de
+com.yourdelivery.pyszne  # Pyszne.pl
+com.yum.kfc  # KFC India online ordering app
+com.yum.pizzahut  # Pizza Hut
+com.zeptoconsumerapp  # Zepto
+de.rewe.app.mobile  # REWE
+dinnerdeal.android.customer  # EatClub
+in.swiggy.android  # Swiggy
+in.swiggy.android.toing  # toing
+jp.co.mcdonalds.android  # McDonald's Japan
+ph.mobext.mcdelivery  # McDelivery PH
+ru.dodopizza.app  # Dodo Pizza Delivery
+ru.foodfox.client  # Яндекс Еда
+ru.kfc.kfc_delivery  # Rostic's
+ru.ozon.fresh  # Ozon fresh
+uk.co.club.costa.costa  # Costa Coffee Club
+uk.takeaway.android  # Takeaway.com
+wb.mobile.cx.client.droid  # Whataburger
+
+# Parking, fuel and charging
+co.uk.ringgo.android  # RingGo
+com.enbw.ev  # EnBW mobility+
+com.justpark.jp  # JustPark Parking
+com.parkwhiz.driverApp  # ParkWhiz -
+com.passportparking.mobile  # Passport Parking
+com.paybyphone  # PayByPhone
+com.shell.sitibv.motorist.america  # Shell
+com.spothero.spothero  # SpotHero
+net.easypark.android  # EasyPark
+net.sharewire.parkmobilev2  # ParkMobile
+
+# Tickets and public transport
+at.oebb.ts  # ÖBB Tickets
+ch.sbb.mobile.android.b2c  # SBB Mobile
+com.amtrak.rider  # Amtrak
+com.axs.android  # AXS Tickets
+com.bt.bms  # BookMyShow
+com.comuto  # BlaBlaCar
+com.eventbrite.attendee  # Eventbrite App
+com.fairtiq.android  # FAIRTIQ
+com.fandango  # Fandango
+com.firstgroup.first.bus  # First Bus
+com.greyhound.mobile.consumer  # Greyhound
+com.mta.mobileapp  # MTA TrainTime
+com.renfe.renfecercanias  # Renfe Cercanias
+com.seatgeek.android  # SeatGeek
+com.stagecoach.stagecoachbus  # Stagecoach Bus
+com.stubhub  # StubHub
+com.thetrainline  # Trainline
+com.ticketmaster.mobile.android.na  # TicketmasterBuy Sell Tickets
+com.todaytix.TodayTix  # TodayTix
+com.vividseats.android  # Vivid Seats
+com.vsct.vsc.mobile.horaireetresa.android  # SNCF Connect
+de.eventim.mobile.app.Android  # EVENTIM DE
+de.flixbus.app  # FlixBus
+de.hafas.android.db  # DB Navigator
+fm.dice  # DICE
+in.insider.consumer  # insider.in
+it.italotreno  # Italo
+nl.negentwee  # 9292 travel planner + e-ticket
+nl.ns.android.activity  # NS
+
+# Travel and lodging
+aero.sita.lab.resmobileweb.android.mh  # Malaysia Airlines
+au.com.qantas.qantas  # Qantas Airways
+au.com.seatfrog.icarus  # Seatfrog
+be.sncbnmbs.b2cmobapp  # SNCB/NMBS
+ch.sbb.beacons.freesurf  # SBB FreeSurf
+ch.sbb.inclusive  # SBB Inclusive
+ch.sbb.prail2  # P+Rail
+com.aa.android  # American Airlines
+com.aerlingus.mobile  # Aer Lingus App
+com.afklm.mobile.android.gomobile.klm  # KLM
+com.agoda.mobile.consumer  # Agoda
+com.airasia.mobile  # AirAsia MOVE
+com.airble.airble  # Airble
+com.airbnb.android  # Airbnb
+com.aireuropa.mobile  # AirEuropa
+com.airfrance.android.dinamoprd  # Air France
+com.alaskaairlines.android  # Alaska Hawaiian
+com.apsrtc.online  # APSRTC
+com.austrian.connector.android  # Austrian Airlines
+com.ba.mobile  # British Airways
+com.booking  # Booking.com
+com.brusselsairlines.bmobile  # Brussels Airlines
+com.busfor.Busfor  # BUSFOR
+com.buuuk.globalblue  # Global Blue
+com.carnival.android  # Carnival HUB
+com.carrefour.voyages  # Conciergerie Carrefour Voyages
+com.cf.flightsearch  # Cheapflights
+com.cheapflightsapp.flightbooking  # FareFirst
+com.choicehotels.android  # Choice Hotels
+com.citynav.jakdojade.pl.android  # Jakdojade
+com.cleartrip.suite  # Suite by Cleartrip
+com.creatrip  # Creatrip
+com.dayuse_hotels.dayuseus  # Dayuse
+com.decathlon.quechuafinder  # Decathlon Outdoor
+com.delta.mobile.android  # Fly Delta
+com.deutschebahn.ausflug  # DB Ausflug
+com.deutschebahn.bahnbonus  # BahnBonus
+com.deutschebahn.dbmobidig  # DB MobiDig
+com.digitalalliance.volagratis  # Bravofly
+com.easemytrip.bdreports  # EMTForce
+com.edreams.travel  # eDreams
+com.emirates.ek.android  # Emirates
+com.emtmate.emt  # EMTMate
+com.EuropaParkMackKG.EPGuide  # Europa-Park & Rulantica
+com.europark.mobilparkering  # APCOA FLOW
+com.expedia.bookings  # Expedia
+com.flyfrontier.android  # Frontier Airlines
+com.flyscoot.android  # Scoot
+com.hcom.android  # Hotels.com
+com.hilton.android.hhonors  # Hilton Honors
+com.homeaway.owner  # Vrbo Owner
+com.hometogo  # Vacation Rentals
+com.hopper.mountainview.play  # Hopper
+com.hostelworld.app  # Hostelworld
+com.hotelscombined.mobile  # HotelsCombined
+com.hoteltonight.android.prod  # HotelTonight
+com.hotwire.hotels  # Hotwire
+com.iberia.android  # Iberia
+com.indra.haramain.pro  # HHR Train
+com.interparkingmobileapp  # Pcard app
+com.ionicframework.wagandroid554504  # Wag!
+com.irctc.lakshadweep.app  # IRCTC Lakshadweep Ticketing
+com.irctc.tourism_new  # IRCTC Tourism
+com.ixigo  # ixigo
+com.kayak.android  # KAYAK
+com.kayak.android.checkfelix  # checkfelix
+com.kayak.android.swoodoo  # SWOODOO
+com.klook  # Klook
+com.korail.talk  # Korail+
+com.koreanair.passenger  # Korean Air My
+com.lastminute  # lastminute.com
+com.locktrip  # LockTrip
+com.lufthansa.android.lufthansa  # Lufthansa
+com.marriott.mrt  # Marriott Bonvoy
+com.martitech.taxiapp  # Martı Taksi Sürücü
+com.mo2o.vueling  # Vueling
+com.mobillium.airalo  # Airalo
+com.momondo.flightsearch  # momondo
+com.motivateco.capitalbikeshare  # Capital Bikeshare
+com.mpt.tallinjaapp  # Tallinja
+com.mtr.mtrmobile  # MTR Mobile
+com.mttnow.android.etihad  # Etihad
+com.mttnow.droid.easyjet  # easyJet
+com.mttnow.droid.transavia  # Transavia
+com.mundinegocios.mundi  # Mundi
+com.my6.android  # Motel 6
+com.ninebot.segway  # Segway Mobility
+com.obilet.androidside  # obilet
+com.opodo.reisen  # Opodo
+com.orbitz  # Orbitz Hotels & Flights
+com.pal.dx  # Philippine Airlines
+com.passportparking.mobile.buffaloroam  # Buffalo Roam
+com.passportparking.mobile.cincyezpark  # Cincy EZPark
+com.passportparking.mobile.ParkSavannah  # ParkSavannah
+com.pk.sastaticket  # sastaticket.pk
+com.planet.centerparcs  # Center Parcs
+com.plannet.milesandmoreapp  # Miles & More
+com.pozitron.pegasus  # Pegasus
+com.priceline.android.negotiator  # Priceline
+com.Qunar  # Qunar Travel
+com.railyatri.in.mobile  # Train App
+com.renfe.renferodalies  # Rodalies
+com.renfeviajeros.ticket  # Renfe
+com.renfeviajeros.ticket.nsv  # Nueva Renfe
+com.rent80.rentalcars  # Rent a CarRent80
+com.riu  # RIU Hotels & Resorts
+com.rome2rio.www.rome2rio  # Rome2Rio
+com.rumbo.mobile.android  # Rumbo.es
+com.rwgenting.graviton  # Resorts World Genting
+com.ryanair.cheapflights  # Ryanair
+com.scandichotels.app  # Scandic Hotels
+com.sl.SLBiljetter  # SL
+com.southwestairlines.mobile  # Southwest Airlines
+com.ssm.asiana  # Asiana Airlines
+com.stasher  # Stasher Luggage Storage
+com.sunexpress.lite  # SunExpress Airlines
+com.thaidigitalplatform.tagthai  # TAGTHAi
+com.tourlandish.chronos  # Headout
+com.travelbunnies.app  # TravelBunnies
+com.travelocity.android  # Travelocity Hotels & Flights
+com.traveloka.android  # Traveloka
+com.trivago  # trivago
+com.turkishairlines.mobile  # Turkish Airlines Flight Ticket
+com.uhaul.android.myuhaul  # U-Haul
+com.united.mobile.android  # United Airlines
+com.universalstudios.japanresort  # Universal Studios Japan
+com.virginaustralia.vaapp  # Virgin Australia
+com.vrbo.android  # Vrbo
+com.westjet  # WestJet
+com.wizzair.WizzAirApp  # Wizz Air
+com.wow.wowpass  # WOWPASS
+com.wyndhamhotelgroup.wyndhamrewards  # Wyndham Hotels & Resorts
+com.yoc.swiss.swiss  # SWISS
+ctrip.android.view  # 携程旅行
+ctrip.english  # Trip.com
+de.blitzer.plus  # Blitzer.de PRO
+de.check24.check24  # CHECK24
+de.comvel.mobile.wde  # weg.de
+de.deutschebahn.radplus  # DB Rad+ Prämien für Kilometer
+de.dlh.app.lufthansagroup  # Lufthansa Group
+de.hochbahn.hvvswitch  # hvv switch
+dk.gomore  # GoMore
+fr.ign.geoportail  # Cartes IGN
+in.co.crew  # CREW
+info.mta.mymta  # The Official MTA App
+jp.co.rakuten.travel.andro  # Rakuten Travel
+net.appcheapflights  # Budget Air Tickets
+net.skyscanner.android.main  # Skyscanner Flights Hotels Cars
+ns.nl.perronbord  # NS Perronwijzer
+online.mobile.greenbookglobal  # Green Book Global
+onthebeach.onthebeachapp  # On the Beach Holiday App
+org.smart_guide.smartguide.T_00007  # SmartGuide
+ru.s7tl.app  # S7 Airlines
+se.parkster.client.android  # Parkster
+se.sas.android  # SAS
+travel.ozon.mobile  # Ozon Travel
+us.lowfareflights.app  # Low Fare Flights
+visaindex.app.visaindex_app  # Visa Index
+
+# Shops
+ch.migros.app  # Migros
+co.glasspass.app  # GlassPass
+co.tapcart.app.id_CeeweiHh1L  # Overstock
+co.tapcart.app.id_lUcG4G1Dgv  # myGemma
+co.tapcart.app.id_nCELqAWFSP  # Shoe Palace
+co.tapcart.app.id_pySrGvs7Rl  # Princess Polly
+com.adeo.android.app  # LEROY MERLIN
+com.affirm.central  # Affirm
+com.akinon.lulushopping  # LuLu Hypermarket
+com.alibaba.aliexpresshd  # AliExpress
+com.alibaba.intl.android.apps.poseidon  # Alibaba.com
+com.allsaints.highstreet.app  # AllSaints
+com.amazon.mShop.android.shopping  # Amazon Shopping
+com.amour.chicme  # CHICME
+com.apaylater.android  # Atome SG
+com.applications.max  # Max Fashion India
+com.aranoah.healthkart.plus  # TATA 1mg Online Healthcare App
+com.asda.rewards  # ASDA Rewards
+com.asda.ScanandGoMobile  # ASDA Scan & Go
+com.asos.app  # ASOS
+com.astrolab4native  # Tradeblock
+com.azazie.az  # Azazie
+com.b2w.americanas  # Americanas
+com.basspro.bassprocommerce  # Bass Pro Shops
+com.belk.android.belk  # Belk
+com.bento.fabletics  # Fabletics
+com.bestbuy.android  # Best Buy
+com.bigbasket.bbinstant  # bbinstant
+com.bmretail.bmstores  # B&M Stores
+com.bol.shop  # bol
+com.boots.flagship.android  # Boots
+com.bukalapak.android  # Bukalapak
+com.bukalapak.mitra  # Pulsa & Kuota Mitra Bukalapak
+com.buycycle.mobile  # buycycle
+com.cafe24.ec.pluseoliveyoung  # OLIVE YOUNG Global
+com.carrefour.promocash  # Promocash
+com.chewy.android  # Chewy
+com.contextlogic.wish  # Wish
+com.costco.app.android  # Costco Wholesale
+com.coupang.mobile  # Coupang
+com.crocs.app  # Crocs
+com.decathlon.app  # Decathlon Sports Shop
+com.deodap.gallery  # DeoDap
+com.depop  # Depop
+com.dhgate.buyermob  # DHgate-online wholesale stores
+com.dianping.v1  # Dianping
+com.dolap.android  # Dolap
+com.dollargeneral.android  # Dollar General-Digital Coupons
+com.dunelm.android  # Dunelm
+com.dylvian.mango.activities  # MANGO
+com.ebay.global.gmarket  # Gmarket Global Eng/中文
+com.ebay.kleinanzeigen  # Kleinanzeigen
+com.ebay.kr.gmarket  # Gmarket
+com.ebay.kr.gmarket.sfc  # 삼성가족구매센터 (SFC Mall)
+com.ebay.mobile  # eBay online shopping & selling
+com.einnovation.temu  # Temu
+com.elevenst  # 11st
+com.etsy.android  # Etsy
+com.familydollar  # Family Dollar
+com.fashiongo  # FASHIONGO Wholesale
+com.flipkart.android  # Flipkart Online Shopping App
+com.flipkart.minutes.android  # Flipkart Minutes
+com.flipkart.shopsy  # Shopsy Shopping App
+com.food4less.mobile  # Food 4 Less
+com.footlocker.approved  # Foot Locker
+com.footlocker.kids  # Kids Foot Locker
+com.fredmeyer.mobile  # Fred Meyer
+com.frysfood.mobile  # Fry’s
+com.fsn.nds  # Nykaa Fashion
+com.fsn.nykaa  # Nykaa
+com.fsn.nykaa.disha  # DISHA By Superstore
+com.fsn.nykaa.man  # Nykaa Man
+com.fsn.nykaa.superstore  # Superstore By Nykaa
+com.georgeatasda  # George at Asda
+com.gmarket.esmplus  # G마켓 판매자 채팅센터
+com.goldin.marketplace  # Goldin
+com.hm.goe  # H&M
+com.hm.mena  # H&M MENA
+com.hollar.android  # Five Below
+com.homeretailgroup.argos.android  # Argos
+com.hyugalife  # Hyugalife
+com.inditex.ecommerce.bershka  # BERSHKA
+com.inditex.massimodutti  # Massimo Dutti
+com.inditex.pullandbear  # PULL&BEAR
+com.inditex.stradivarius  # Stradivarius
+com.inditex.zara  # Zara
+com.infomil.bill  # My E.Leclerc
+com.ingka.ikea.app  # IKEA
+com.itecheasy.ph  # PandaHall Beads
+com.jd.jdsports  # JD Sports
+com.jingdong.app.mall  # JD.com
+com.jpl.jiomart  # JioMart Online Shopping App
+com.jumia.android  # JUMIA Online Shopping
+com.kaufland.Kaufland  # Kaufland
+com.kouzoh.mercari  # フリマアプリはメルカリ
+com.landmarkgroup.centrepointstores  # Centrepoint
+com.landmarkgroup.maxstores  # Max Fashion
+com.lazada.android  # Lazada 11.11 Greatest Sale
+com.lego.membership  # LEGO Insiders
+com.lenskart.app  # Lenskart
+com.lidl.eci.lidlplus  # Lidl Plus
+com.loves.finder  # Love's Rewards
+com.luizalabs.mlapp  # Magalu
+com.macys.android  # Macy's
+com.manash.purplle  # Purplle Online Beauty Shopping
+com.marksandspencer.app  # M&S
+com.meesho.supply  # Meesho
+com.mercadoenvios.logistics  # Envíos Logistics
+com.mercadolibre  # Mercado Livre
+com.mercadolibre.prepapp.android  # Mercado Envios Pronto
+com.mercariapp.mercari  # Mercari
+com.mobisoft.boyner  # Boyner
+com.modanisa  # Modanisa
+com.morrisons.matchandmore.app  # Morrisons More Card
+com.mumzworld.android  # Mumzworld
+com.musinsa.global  # MUSINSA
+com.musinsa.soldout  # soldout(솔드아웃)
+com.musinsa.store  # 온라인 패션 스토어 무신사
+com.myntra.android  # Myntra
+com.mytheresa.app.mytheresa  # Mytheresa
+com.namshi.android  # Namshi
+com.nestle.nespresso.nespresso  # Nespresso Store
+com.newegg.app  # Newegg
+com.NiceOne.App  # Nice One
+com.nike.india  # Nike
+com.nike.omega  # Nike
+com.nike.snkrs  # Nike SNKRS
+com.nipek.cdcare  # CDcare
+com.nordstrom.app  # Nordstrom
+com.novapontocom.casasbahia  # Casas Bahia
+com.novapontocom.extra  # Extra
+com.offerup  # OfferUp Buy & Sell Marketplace
+com.okmall.v2  # REXMONDE
+com.on_running.on_app  # On
+com.overstock  # Bed Bath & Beyond
+com.poqstudio.app.platform.plt  # PrettyLittleThing
+com.poshmark.app  # Poshmark
+com.pozitron.hepsiburada  # Hepsiburada
+com.primark.app.prod  # Primark
+com.puma.ecom.app  # PUMA
+com.quadpay.quadpay  # Zip
+com.rackroomshoes.rack.room  # Rack Room Shoes
+com.ralphs.mobile  # Ralphs
+com.ril.ajio  # AJIO Online Shopping App
+com.ril.shein  # SHEIN India Fast Fashion
+com.ril.tira  # Tira
+com.sankuai.meituan  # Meituan
+com.scentregroup.westfield  # Westfield ANZ
+com.sephora  # Sephora
+com.shopdm.androidapp  # Dubai Mall Online
+com.shopee.br  # Shopee
+com.shopee.id  # Shopee Indonesia
+com.shopee.my  # Shopee CNY Huat Huat Sale
+com.shopee.ph  # Shopee PH
+com.shopee.sg  # Shopee 1.1 CNY Kickoff Sale
+com.shopee.th  # Shopee TH
+com.shopee.tw  # 蝦皮購物
+com.shopee.vn  # Shopee
+com.shopify.arrive  # Shop
+com.shopping.limeroad  # LimeRoad
+com.sivvi.app  # SIVVI Online Fashion Shopping
+com.slap.android  # SLAP
+com.smithsfoodanddrug.mobile  # Smith's
+com.snapdeal.main  # Snapdeal Trendy Budget Fashion
+com.solidict.ebebek  # ebebek Anne & Bebek Alışveriş
+com.sonyericsson.pontofrio  # Pontofrio
+com.stockx.stockx  # StockX
+com.taobao.taobao  # Taobao
+com.target.ui  # Target
+com.tataunistore.luxury  # Tata CLiQ Luxury Shopping App
+com.the29cm.app29cm  # 29CM
+com.thecarousell.Carousell  # Carousell
+com.thehutgroup.ecommerce.myprotein  # Myprotein
+com.tigerspike.newlook  # New Look Fashion
+com.tjx.tkmaxx  # TK Maxx
+com.tokopedia.tkpd  # Tokopedia
+com.trendyol.milla.android  # Trendyolmilla
+com.tul.tatacliq  # Tata CLiQ Fashion Shopping
+com.unouno.easytaoandroid  # UNOUNO-Shopping Online
+com.walmart.android  # Walmart
+com.wayfair.allmodern  # AllModern
+com.wayfair.birchlane  # Birch Lane
+com.wayfair.jossandmain  # Joss & Main
+com.wayfair.perigold  # Perigold
+com.wayfair.wayfair  # Wayfair
+com.westside  # Westside
+com.wildberries.ru  # Wildberries
+com.woot.android.main  # Woot! Deals and Shenanigans
+com.woowahan.baeminmart  # 배민상회
+com.wotu.app  # Hyperpure
+com.zaful  # ZAFUL
+com.zalora.android  # ZALORA-Online Fashion Shopping
+com.zepto.saathi  # Zepto Saathi
+com.zzkko  # SHEIN-Shopping Online
+de.apptiv.business.android.aldi_us  # ALDI Grocery Pickup & Delivery
+de.autodoc.gmbh  # AUTODOC
+de.dm.meindm.android  # Mein dm
+de.idealo.android  # idealo
+de.zalando.lounge  # Lounge by Zalando
+de.zalando.mobile  # Zalando
+eu.coolblue.shop  # Coolblue
+fr.leboncoin  # leboncoin petites annonces
+fr.vinted  # Vinted
+goldapple.ru.goldapple.customers  # Золотое Яблоко
+in.amazon.mShop.android.shopping  # Amazon India Shop Pay miniTV
+in.digital.reliance  # Reliance Digital Online Shop
+in.swiggy.android.instamart  # Instamart
+jp.co.rakuten.android  # 楽天市場
+jp.co.rakuten.fashionAndroid  # Rakuten Fashion 楽天ポイントが貯まる使える
+jp.co.yahoo.android.paypayfleamarket  # Yahoo!フリマ旧PayPayフリマ
+jp.co.yahoo.android.yshopping  # Yahoo!ショッピング-アプリでおトクで便利にお買い物
+live.dripshop.app  # Drip
+nl.marktplaats.android  # Marktplaats
+org.craigslist.CraigslistMobile  # craigslist
+pl.allegro  # Allegro
+ru.aliexpress.buyer  # AliExpress
+ru.beru.android  # Яндекс Маркет
+ru.ozon.app.android  # OZON
+ru.ozon.select  # Ozon Селект брендовые товары
+trendyol.com  # Trendyol
+vn.tiki.app.tikiandroid  # Tiki
+
+# Giving and patronage
+com.kickstarter.kickstarter  # Kickstarter
+com.patreon.android  # Patreon
+org.sharethemeal.app  # ShareTheMeal
+
+# Games and consoles
+com.microsoft.xboxone.smartglass  # XBOX
+com.nintendo.znej  # Nintendo Store
+com.roblox.client  # Roblox
+com.scee.psxandroid  # PlayStation App
+com.valvesoftware.android.steam.community  # Steam
+
+# Telephone companies and services
+com.classpass.classpass  # ClassPass
+com.jio.myjio  # MyJio
+com.mindbodyonline.connect  # Mindbody
+com.mventus.selfcare.activity  # Vi
+com.myairtelapp  # Airtel
+com.rover.android  # Rover
+com.taskrabbit.droid.consumer  # Taskrabbit
+com.thumbtack.consumer  # Thumbtack
+com.tmobile.tuesdays  # T-Life
+com.urbanclap.urbanclap  # Urban Company
+com.vodafone.selfservis  # Vodafone Yanımda
+uk.co.ee.myee  # EE
+
+# More, found beside the others
+app.mobilitytechnologies.go.web.gocall  # GO CALL 契約企業向けタクシーアプリ
+app.parkusher  # ParkUsher
+com.applidium.vianavigo  # Île-de-France Mobilités
+com.astroframe.seoulbus  # KakaoBus
+com.carrefour.fuel  # Carrefour Carburant
+com.citibikenyc.citibike  # Citi Bike
+com.dollywood.parkguide  # Dollywood Parks & Resorts
+com.gametime.gametime  # Gametime
+com.gridioapp  # Gridio
+com.infotbm.tbm  # TBM mobilités
+com.luizalabs.mobileentregas  # Mobile Entregas
+com.mentz.vvsmobile  # VVS Mobil
+com.parkmobile.parkcolumbus  # ParkColumbus
+com.passportparking.mobile.mobilemeter  # MobileMeter
+com.passportparking.mobile.parkevanston  # Park Evanston
+com.passportparking.mobile.parknorfolk  # ParkNorfolk
+com.smartmobilityred  # Smart Mobility Red
+com.thetransitapp.droid  # Transit
+com.tickpickllc.ceobrien.tickpick  # TickPick
+com.utrack.nationalexpress  # National Express Coach
+de.mobile.android.app  # mobile.de
+de.mwwebwork.benzinpreisblitz  # Fuel Flash
+ee.hopp.client  # Hopp
+energy.ev.app  # ev.energy
+in.chartr.transit  # Chartr
+jp.co.jorudan.nrkj  # Japan Transit Planner
+jp.co.yahoo.android.apps.transit  # Yahoo!乗換案内　時刻表運行情報乗り換え検索
+jp.sride.userapp  # S.RIDE
+net.sharewire.fwpark  # FW PARK
+net.sharewire.meterUP  # meterUP Parking
+net.sharewire.milwaukeev2  # MKE Park
+net.sharewire.parkhouston  # ParkHouston
+net.sharewire.parking717  # 717 Parking
+ru.yandex.metro  # Yandex Metro
+southeastern.travelcompanion.prod  # Southeastern
+
+# Installed with the phone or elsewhere, so not looked up
+com.starbucks.cn  # Starbucks China
+me.ele  # Eleme
+com.sdu.didi.psnger  # DiDi China
+com.xunmeng.pinduoduo  # Pinduoduo
+com.tmall.wireless  # Tmall
+com.taobao.idlefish  # Xianyu

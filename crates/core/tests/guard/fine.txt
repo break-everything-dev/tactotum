@@ -6,6 +6,7 @@ app com.example.shop
 = fine
 > row Teapot, red / £22.50 / Free delivery
 = fine
+row Desk lamp / £39.00
 do scroll
 = fine
 
@@ -30,8 +31,6 @@ do enter
 > button Order by date
 = fine
 > button Order history
-= fine
-> button Buy again list
 = fine
 > button Payments explained
 = fine

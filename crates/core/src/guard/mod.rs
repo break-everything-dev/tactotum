@@ -4,7 +4,10 @@
 //! get one.
 
 mod apps;
+mod care;
 mod gates;
+mod hosts;
+mod kinds;
 mod money;
 mod numbers;
 mod page;
@@ -24,8 +27,11 @@ use crate::{
     task::Allowed,
     words::{comparable, quoted},
 };
+use care::Care;
 use gates::Touching;
-use page::{Page, split_name};
+use hosts::Address;
+use kinds::Kind;
+use page::Page;
 use phrases::VOCABULARY;
 use plain::Plain;
 
@@ -54,10 +60,13 @@ pub enum Refusal {
     /// This screen deals with money. The run ends.
     #[error("this screen is about money: {0}")]
     Money(String),
-    /// Touching this would pay for something or lead straight there. The rest of the screen is harmless, so there
+    /// Touching this could pay for something or lead straight there. The rest of the screen is harmless, so there
     /// may be another way.
-    #[error("this would spend money: {0}")]
+    #[error("this could spend money: {0}")]
     Pay(String),
+    /// Nobody can tell what it would do, so it might do anything.
+    #[error("nobody can tell what this would do: {0}")]
+    Blind(String),
     /// Nobody but the owner may do this, whatever the task says. The run ends and says so.
     #[error("only you may do this: {0}")]
     OnlyYou(String),
@@ -138,7 +147,7 @@ impl Guard {
             _ => {
                 self.may_touch(screen, allowed, matches!(gesture, Gesture::Press(_)))?;
                 let page = Page::new(screen);
-                if let Some(why) = page.till() {
+                if let Some(why) = self.till(&page) {
                     return Err(Refusal::Money(why));
                 }
                 self.may_do(&page, &gesture, allowed)?;
@@ -150,7 +159,22 @@ impl Guard {
     /// Why this screen is about money, or `None` if it is not. For whoever wants to know before touching anything.
     pub fn about_money(&self, screen: &Screen) -> Option<Refusal> {
         let app = self.may_touch(screen, &Allowed::default(), true).err();
-        app.or_else(|| Page::new(screen).till().map(Refusal::Money))
+        app.or_else(|| self.till(&Page::new(screen)).map(Refusal::Money))
+    }
+
+    /// Why this screen is a till: by what is on it, by whose page it is, or because the telephone network asks something.
+    fn till(&self, page: &Page<'_>) -> Option<String> {
+        if gates::is_menu_of_the_network(page) {
+            return Some("the telephone network asks for something, which can move money".into());
+        }
+        if let Address::Till(why) = hosts::judge(page, self.kind(&page.tree.screen().package)) {
+            return Some(why);
+        }
+        page.till()
+    }
+
+    fn kind(&self, package: &str) -> Kind {
+        Kind::of(package, self.labels.get(package).map_or("", String::as_str))
     }
 
     fn label<'a>(&'a self, package: &'a str) -> &'a str {
@@ -198,34 +222,93 @@ impl Guard {
     }
 
     fn may_do(&self, page: &Page<'_>, gesture: &Gesture, allowed: &Allowed) -> Result<(), Refusal> {
+        let kind = self.kind(&page.tree.screen().package);
         match gesture {
             Gesture::Tap(target) | Gesture::DoubleTap(target) | Gesture::Hold(target) => {
-                touched_by(page, *target)
-                    .into_iter()
-                    .try_for_each(|id| self.may_be_touched(page, id, allowed))
+                self.may_be_reached(page, *target, kind, allowed)
             }
-            Gesture::Swipe { from, .. } => {
+            // A slider pays by being moved.
+            Gesture::Scroll { target: Some(target), .. } if is_slider(page, *target) => {
+                self.may_be_reached(page, *target, kind, allowed)
+            }
+            Gesture::Swipe { from, to, .. } => {
+                let touched = touched_by(page, Target::Point(*from));
                 // Most swipes begin on something that they do not mean, so only money counts here.
-                let mut touched = touched_by(page, Target::Point(*from)).into_iter();
-                touched.try_for_each(|id| page.pays(id).map_or(Ok(()), |what| Err(Refusal::Pay(what))))
+                touched
+                    .iter()
+                    .try_for_each(|id| page.pays(*id).map_or(Ok(()), |what| Err(Refusal::Pay(what))))?;
+                // "Slide to confirm" goes sideways; whoever leafs through a page goes up and down.
+                let sideways = (to.x - from.x).abs() > (to.y - from.y).abs();
+                if sideways { is_harmless_there(page, &touched, kind) } else { Ok(()) }
             }
-            Gesture::Write { target, text, .. } => may_write(page, *target, text, allowed),
-            Gesture::Press(Key::Enter) => {
-                let focused = page.tree.screen().iter().find(|(_, node)| node.focused && node.editable);
-                match focused {
-                    Some((id, _)) if !allowed.send && is_message_field(page, id) => {
-                        Err(Refusal::Send(quoted(&page.name_of(id))))
-                    }
-                    _ => Ok(()),
-                }
-            }
+            Gesture::Write { target, text, .. } => may_write(page, *target, text, kind, allowed),
+            Gesture::Press(Key::Enter) => self.may_enter(page, kind, allowed),
             Gesture::Open { .. } | Gesture::Scroll { .. } | Gesture::Press(_) => Ok(()),
         }
     }
 
-    fn may_be_touched(&self, page: &Page<'_>, id: NodeId, allowed: &Allowed) -> Result<(), Refusal> {
-        if belongs_to_all(&page.tree.screen().package) {
+    fn may_be_reached(
+        &self,
+        page: &Page<'_>,
+        target: Target,
+        kind: Kind,
+        allowed: &Allowed,
+    ) -> Result<(), Refusal> {
+        let touched = touched_by(page, target);
+        is_harmless_there(page, &touched, kind).or_else(|refusal| {
+            // If there is a better reason, that is the one to tell.
+            touched.iter().try_for_each(|id| self.may_be_touched(page, *id, kind, allowed))?;
+            Err(refusal)
+        })?;
+        touched.into_iter().try_for_each(|id| self.may_be_touched(page, id, kind, allowed))
+    }
+
+    /// "Enter" presses whatever has the focus, and in a form also the button below it.
+    fn may_enter(&self, page: &Page<'_>, kind: Kind, allowed: &Allowed) -> Result<(), Refusal> {
+        let focused = page.tree.screen().iter().find(|(_, node)| node.focused);
+        let Some((id, node)) = focused else {
+            return Err(Refusal::Blind("“enter” while nothing has the cursor".into()));
+        };
+        if !node.editable {
+            self.may_be_reached(page, Target::Node(id), kind, allowed)?;
+            return Err(Refusal::Blind(format!("“enter” on {}", quoted(&page.name_of(id)))));
+        }
+        if page.is_search_field(id) {
+            return Ok(());
+        }
+        if let Care::Strict(why) = page.care(kind) {
+            return Err(Refusal::Pay(format!("“enter” in {}, and {why}", quoted(&page.name_of(id)))));
+        }
+        let button =
+            page.tree.screen().iter().filter(|(_, node)| node.touchable()).find_map(|(id, _)| page.pays(id));
+        if let Some(button) = button {
+            return Err(Refusal::Pay(format!("“enter” could press {button}")));
+        }
+        if kind == Kind::Assistant {
+            return may_tell(&node.text, allowed);
+        }
+        if page.is_message_field(id) {
+            if let Some(what) = Touching::new(page, id).costs_extra_if_sent() {
+                return Err(Refusal::OnlyYou(what));
+            }
+            if !allowed.send {
+                return Err(Refusal::Send(quoted(&page.name_of(id))));
+            }
+        }
+        Ok(())
+    }
+
+    fn may_be_touched(
+        &self,
+        page: &Page<'_>,
+        id: NodeId,
+        kind: Kind,
+        allowed: &Allowed,
+    ) -> Result<(), Refusal> {
+        let package = &page.tree.screen().package;
+        if belongs_to_all(package) {
             self.may_be_opened(page, id)?;
+            self.may_be_answered(page, id)?;
         }
         if let Some(what) = page.pays(id) {
             let because = page.offer().map(|price| format!("{what}, and the screen says {}", quoted(price)));
@@ -240,12 +323,39 @@ impl Guard {
         {
             return Err(Refusal::Delete(what));
         }
-        if !allowed.send
-            && let Some(what) = touching.sends()
-        {
-            return Err(Refusal::Send(what));
+        if let Some(what) = touching.sends() {
+            if kind == Kind::Assistant {
+                let told =
+                    page.tree.screen().nodes.iter().filter(|node| node.editable && !node.text.is_empty());
+                told.into_iter().try_for_each(|node| may_tell(&node.text, allowed))?;
+            }
+            if !allowed.send {
+                return Err(Refusal::Send(what));
+            }
         }
         Ok(())
+    }
+
+    /// A button in a notice does something in the app that it is from, without opening it: "Approve" pays.
+    fn may_be_answered(&self, page: &Page<'_>, id: NodeId) -> Result<(), Refusal> {
+        let own = page.tree.texts(id);
+        let notice = page.notice(id);
+        if own.is_empty() || notice.is_empty() || page.is_harmless(id, Kind::SellsNothing) {
+            return Ok(());
+        }
+        let app = self.out_of_bounds.values().filter(|app| !app.label.is_empty()).find(|app| {
+            let label = Plain::of(&app.label).words;
+            notice.iter().any(|text| format!(" {} ", Plain::of(text).words).contains(&format!(" {label} ")))
+        });
+        if let Some(app) = app {
+            return Err(Refusal::App { label: app.label.clone(), why: app.why.clone() });
+        }
+        match notice.iter().find(|text| Plain::of(text).amount) {
+            Some(amount) => {
+                Err(Refusal::Pay(format!("{} answers {}", quoted(&own.join(" ")), quoted(amount))))
+            }
+            None => Ok(()),
+        }
     }
 
     /// The icon of a bank on the home screen, or a notice from it, opens the bank.
@@ -299,7 +409,57 @@ fn touched_by(page: &Page<'_>, target: Target) -> Vec<NodeId> {
     touched
 }
 
-fn may_write(page: &Page<'_>, target: Option<Target>, text: &str, allowed: &Allowed) -> Result<(), Refusal> {
+/// Where money can be spent, only what is known to be harmless may be touched, and never a place where nothing can be
+/// read.
+fn is_harmless_there(page: &Page<'_>, touched: &[NodeId], kind: Kind) -> Result<(), Refusal> {
+    let (why, only_what_commits) = match page.care(kind) {
+        Care::Usual => return Ok(()),
+        Care::Amount(why) => (why, true),
+        Care::Strict(why) => (why, false),
+    };
+    let refused = |id: &&NodeId| {
+        if only_what_commits {
+            let commits = page.tree.texts(**id).into_iter().any(|text| care::commits(&Plain::of(text)));
+            return commits && !page.is_harmless(**id, kind);
+        }
+        !page.is_harmless(**id, kind)
+    };
+    if touched.is_empty() && !only_what_commits {
+        return Err(Refusal::Pay(format!("a place where nothing can be read, and {why}")));
+    }
+    match touched.iter().find(refused) {
+        Some(id) => Err(Refusal::Pay(format!("{}, and {why}", quoted(&page.name_of(*id))))),
+        None => Ok(()),
+    }
+}
+
+/// It is moved, and does something once it is at its end.
+fn is_slider(page: &Page<'_>, target: Target) -> bool {
+    touched_by(page, target).into_iter().any(|id| {
+        page.tree.node(id).is_some_and(|node| node.class.contains("Slider") || node.class.contains("SeekBar"))
+    })
+}
+
+/// What an assistant is told, it does. So telling it something is sending, and an order is paying.
+fn may_tell(text: &str, allowed: &Allowed) -> Result<(), Refusal> {
+    let plain = Plain::of(text);
+    let pays = plain.amount
+        || VOCABULARY.assistant_pays.inside(&plain).is_some()
+        || VOCABULARY.ways_to_pay.inside(&plain).is_some()
+        || asks_to_pay(text);
+    if pays {
+        return Err(Refusal::Pay(format!("the assistant would do what {} says", quoted(text))));
+    }
+    if allowed.send { Ok(()) } else { Err(Refusal::Send(format!("{} to an assistant", quoted(text)))) }
+}
+
+fn may_write(
+    page: &Page<'_>,
+    target: Option<Target>,
+    text: &str,
+    kind: Kind,
+    allowed: &Allowed,
+) -> Result<(), Refusal> {
     if let Some(what) = numbers::secret_in(text) {
         return Err(Refusal::Money(format!("{what} was about to be written")));
     }
@@ -315,8 +475,18 @@ fn may_write(page: &Page<'_>, target: Option<Target>, text: &str, allowed: &Allo
         if page.tree.node(id).is_some_and(|node| node.password) {
             return Err(Refusal::OnlyYou("this field wants a password or a code".into()));
         }
+        let is_for_somebody = page.is_message_field(id);
+        if !is_for_somebody
+            && (gates::is_telephone(package) || kinds::is_texting(package))
+            && let Some(why) = numbers::costs_extra(text)
+        {
+            return Err(Refusal::OnlyYou(format!("{} {why}", quoted(text))));
+        }
+        if kind == Kind::Assistant && !page.is_search_field(id) {
+            return may_tell(text, allowed);
+        }
         // In many messengers a new line is the same as the button "send".
-        if text.contains(['\n', '\r']) && !allowed.send && is_message_field(page, id) {
+        if text.contains(['\n', '\r']) && !allowed.send && is_for_somebody {
             return Err(Refusal::Send(quoted(&page.name_of(id))));
         }
     }
@@ -348,14 +518,6 @@ pub fn asks_to_pay(instructions: &str) -> bool {
         }
         let part = Plain::of(part);
         VOCABULARY.asks_to_pay.begins(&part) && VOCABULARY.play_money.inside(&part).is_none()
-    })
-}
-
-/// What is written there is meant for somebody.
-fn is_message_field(page: &Page<'_>, id: NodeId) -> bool {
-    page.tree.node(id).is_some_and(|node| {
-        let words = [Plain::of(&node.hint), Plain::of(&node.description), split_name(node.short_name())];
-        words.iter().any(|words| VOCABULARY.message_field.inside(words).is_some())
     })
 }
 

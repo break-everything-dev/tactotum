@@ -1,6 +1,6 @@
 # Apps that would be suspected of dealing with money because of what they tell Android or because of their name,
-# and that people use for a hundred other things. They may be opened; what they show is watched like everything
-# else, so a checkout in them is refused all the same.
+# and that people use for a hundred other things. They may be opened. Those that charge a stored card stand in
+# charging.txt as well, and there only what is known to be harmless may be touched.
 #
 # One package on each line. A star at the end stands for anything.
 

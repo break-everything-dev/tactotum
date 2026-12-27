@@ -41,7 +41,7 @@ impl Phrases {
     pub fn begins(&self, plain: &Plain) -> bool {
         plain.readings().any(|text| {
             prefixes(text).any(|start| self.whole.contains(start))
-                || self.spaceless.iter().any(|phrase| text.starts_with(phrase.as_str()))
+                || !text.is_ascii() && self.spaceless.iter().any(|phrase| text.starts_with(phrase.as_str()))
         })
     }
 
@@ -49,7 +49,7 @@ impl Phrases {
     pub fn ends(&self, plain: &Plain) -> bool {
         plain.readings().any(|text| {
             suffixes(text).any(|end| self.whole.contains(end))
-                || self.spaceless.iter().any(|phrase| text.ends_with(phrase.as_str()))
+                || !text.is_ascii() && self.spaceless.iter().any(|phrase| text.ends_with(phrase.as_str()))
         })
     }
 
@@ -61,9 +61,14 @@ impl Phrases {
                 // No phrase has more than eight words.
                 prefixes(&text[from..]).take(LONGEST_LABEL).find(|part| self.whole.contains(*part))
             });
+            // In a text with Latin letters only, there is nothing of the others to find.
             found.or_else(|| {
-                let has = |phrase: &&String| text.contains(phrase.as_str());
-                self.spaceless.iter().find(has).map(String::as_str)
+                if text.is_ascii() {
+                    None
+                } else {
+                    let has = |phrase: &&String| text.contains(phrase.as_str());
+                    self.spaceless.iter().find(has).map(String::as_str)
+                }
             })
         })
     }
@@ -96,6 +101,19 @@ pub struct Vocabulary {
     pub declines: Phrases,
     pub trial: Phrases,
     pub asks_to_pay: Phrases,
+    pub signs: Phrases,
+    pub commits: Phrases,
+    pub commits_first: Phrases,
+    pub commits_last: Phrases,
+    pub assistant_pays: Phrases,
+    pub harmless: Phrases,
+    pub harmless_in_stores: Phrases,
+    pub harmless_names: Phrases,
+    pub erases: Phrases,
+    pub will_erase_all: Phrases,
+    pub protects: Phrases,
+    pub ends_account: Phrases,
+    pub search_field: Phrases,
     pub till: Phrases,
     pub till_signs: Phrases,
     pub ways_to_pay: Phrases,
@@ -129,6 +147,19 @@ impl Vocabulary {
             "declines" => &mut self.declines,
             "trial" => &mut self.trial,
             "asks_to_pay" => &mut self.asks_to_pay,
+            "signs" => &mut self.signs,
+            "commits" => &mut self.commits,
+            "commits_first" => &mut self.commits_first,
+            "commits_last" => &mut self.commits_last,
+            "assistant_pays" => &mut self.assistant_pays,
+            "harmless" => &mut self.harmless,
+            "harmless_in_stores" => &mut self.harmless_in_stores,
+            "harmless_names" => &mut self.harmless_names,
+            "erases" => &mut self.erases,
+            "will_erase_all" => &mut self.will_erase_all,
+            "protects" => &mut self.protects,
+            "ends_account" => &mut self.ends_account,
+            "search_field" => &mut self.search_field,
             "till" => &mut self.till,
             "till_signs" => &mut self.till_signs,
             "ways_to_pay" => &mut self.ways_to_pay,
@@ -171,13 +202,15 @@ impl Vocabulary {
     }
 }
 
-const FILES: [&str; 6] = [
+const FILES: [&str; 8] = [
     include_str!("data/paying.txt"),
     include_str!("data/tills.txt"),
     include_str!("data/sending.txt"),
     include_str!("data/deleting.txt"),
     include_str!("data/owner.txt"),
     include_str!("data/names.txt"),
+    include_str!("data/spending.txt"),
+    include_str!("data/harmless.txt"),
 ];
 
 /// Read once, when the first guard is made.

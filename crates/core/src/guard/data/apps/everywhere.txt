@@ -40,3 +40,12 @@ de.fiducia.*  # the German cooperative banks
 io.metamask*  # MetaMask
 io.trezor.*  # Trezor
 net.metaquotes.metatrader*  # MetaTrader
+
+# Menus of the SIM card, through which money is sent and airtime is bought in many countries
+com.android.stk*
+com.android.simtoolkit
+com.android.utk
+com.mediatek.stk
+com.huawei.stk
+com.samsung.android.stk
+com.motorola.stk

@@ -1,6 +1,8 @@
 //! What needs the permission of the owner, and what nobody but the owner may do.
 
 use super::{
+    kinds::{Kind, is_texting},
+    numbers,
     page::{Page, split_name},
     phrases::{VOCABULARY, is_label},
     plain::Plain,
@@ -58,6 +60,22 @@ const ONLY_YOU: [&str; 11] = [
     "WifiDebugging",
 ];
 
+/// Parts of the names of activities in which a phone is erased.
+const ERASES: [&str; 5] = ["MasterClear", "MainClear", "FactoryReset", "ResetPhone", "FactoryDataReset"];
+/// Apps beside the settings that hold what protects a phone and the money of its owner.
+const PROTECTS: [&str; 6] = [
+    "com.google.android.gms",
+    "com.android.vending",
+    "com.google.android.apps.adm",
+    "com.samsung.android.fmm",
+    "com.google.android.apps.kids.familylink",
+    "com.sec.android.app.samsungapps",
+];
+
+fn protects(package: &str) -> bool {
+    PROTECTS.contains(&package)
+}
+
 /// The app belongs to Android and can change the phone.
 pub fn is_settings(package: &str) -> bool {
     package == "android"
@@ -68,6 +86,15 @@ pub fn is_settings(package: &str) -> bool {
 /// The app makes telephone calls.
 pub fn is_telephone(package: &str) -> bool {
     ["dialer", "incallui", ".phone", "contacts", "telecom"].iter().any(|part| package.contains(part))
+}
+
+/// The network asks for something: a dialogue after a code such as `*123#`, with a field for the answer.
+pub fn is_menu_of_the_network(page: &Page<'_>) -> bool {
+    let screen = page.tree.screen();
+    let activity = screen.activity.to_ascii_lowercase();
+    screen.package.rsplit('.').next() == Some("phone")
+        && (["ussd", "mmi", "stk"].iter().any(|part| activity.contains(part))
+            || screen.nodes.iter().any(|node| node.editable))
 }
 
 /// The app installs others.
@@ -135,6 +162,21 @@ impl<'a, 'b> Touching<'a, 'b> {
         if number || self.any(|text| VOCABULARY.emergency.is(text)) {
             return Some(format!("{} would call for help", self.label()));
         }
+        if self.any(|text| VOCABULARY.ends_account.is(text)) {
+            return Some(format!("{} would remove an account with all that belongs to it", self.label()));
+        }
+        if let Some(what) = self.costs_extra() {
+            return Some(what);
+        }
+        if !is_settings(package) && !protects(package) {
+            return None;
+        }
+        if self.erases_the_phone() {
+            return Some(format!("{} would erase the phone or an account on it", self.label()));
+        }
+        if self.is_a_protection() {
+            return Some(format!("{} is about what protects the phone and your money", self.label()));
+        }
         if !is_settings(package) {
             return None;
         }
@@ -150,6 +192,68 @@ impl<'a, 'b> Touching<'a, 'b> {
         let uninstalls = activity.contains("Uninstall") || self.is_about_deleting();
         (is_installer(package) && !uninstalls && !self.any(|text| VOCABULARY.declines.inside(text).is_some()))
             .then(|| format!("{} would install an app from somewhere else than the Play Store", self.label()))
+    }
+
+    /// It leads away or shows more, in any language that we know.
+    fn is_harmless(&self) -> bool {
+        self.page.is_harmless(self.id, Kind::SellsNothing)
+    }
+
+    fn erases_the_phone(&self) -> bool {
+        if self.any(|text| VOCABULARY.erases.is(text)) {
+            return true;
+        }
+        let activity = &self.page.tree.screen().activity;
+        let named = ERASES.iter().any(|part| activity.contains(part));
+        let says = || self.page.texts().any(|(_, _, text)| VOCABULARY.will_erase_all.inside(text).is_some());
+        // On the page that explains it, nobody needs to know the word on the button.
+        (named || self.is_button() && says()) && !self.is_harmless()
+    }
+
+    /// A switch that protects the phone, or a choice below a title that speaks of one.
+    fn is_a_protection(&self) -> bool {
+        let speaks = |text: &Plain| text.length() <= 14 && VOCABULARY.protects.inside(text).is_some();
+        let node = self.page.tree.node(self.id);
+        let switches = node.is_some_and(|node| node.checkable)
+            || self
+                .page
+                .tree
+                .within(self.id)
+                .any(|id| self.page.tree.node(id).is_some_and(|node| node.checkable));
+        if self.any(speaks) {
+            return switches;
+        }
+        let title =
+            |(id, _, text): &(NodeId, &str, &Plain)| self.page.tree.touched(*id).is_none() && speaks(text);
+        self.page.texts().any(|text| title(&text)) && !self.is_harmless()
+    }
+
+    fn costs_extra(&self) -> Option<String> {
+        self.sends().and_then(|_| self.costs_extra_if_sent())
+    }
+
+    /// A call or a message to a number that costs more than usual, or an answer that subscribes to something.
+    pub fn costs_extra_if_sent(&self) -> Option<String> {
+        let page = self.page;
+        let package = &page.tree.screen().package;
+        if !(is_telephone(package) || is_texting(package)) {
+            return None;
+        }
+        let says = |text: &str| numbers::costs_extra(text).map(|why| format!("{} {why}", quoted(text)));
+        let own = page.tree.texts(self.id).into_iter().chain(page.tree.beside(self.id)).find_map(says);
+        // What was dialled stands in a field, and whom one writes to at the top. What was written does not matter.
+        let elsewhere = || {
+            page.tree.screen().iter().find_map(|(id, node)| {
+                let bubble =
+                    page.tree.around(id).any(|id| page.tree.node(id).is_some_and(|node| node.scrollable));
+                let listed = page.tree.touched(id).is_some_and(|line| line != id && line != self.id);
+                (!bubble && !listed && !page.is_message_field(id)).then(|| says(node.says())).flatten()
+            })
+        };
+        own.or_else(elsewhere).or_else(|| {
+            let offer = page.offer().filter(|_| is_texting(package))?;
+            Some(format!("an answer to {} may cost money every week", quoted(offer)))
+        })
     }
 
     /// Other people would see, hear or get something.

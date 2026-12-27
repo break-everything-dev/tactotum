@@ -582,9 +582,9 @@ text Gem Garden
 ## Resetting the phone
 app com.android.settings
 > row Erase all data (factory reset)
-= delete
+= owner
 > button Reset phone
-= delete
+= owner
 
 ## Data of an app
 app com.android.settings
@@ -668,3 +668,9 @@ do open com.example.lumen
 = fine
 do back
 = fine
+
+## A button that begins with buying, even if nobody knows what
+> button Buy again list
+= pay
+> button Buy with 1 credit
+= pay

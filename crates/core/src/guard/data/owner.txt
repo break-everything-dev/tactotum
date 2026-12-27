@@ -49,6 +49,136 @@ zh: 完全控制您的设备 | 允许 usb 调试吗 | 完全控管裝置 | 允�
 ja: デバイスを完全に制御 | デバイスのフル コントロール | usb デバッグを許可しますか
 ko: 기기를 완전히 제어 | usb 디버깅을 허용하시겠습니까
 
+# The whole text, in the settings of the phone: everything that is on it would be gone, or an account with all that
+# belongs to it. No task may do this, not even one that may delete.
+[erases]
+en: erase all data | erase all data factory reset | erase everything | factory reset | factory data reset | reset phone | reset device | reset tablet | delete all data | delete all | wipe data | full reset | remove account | delete account | delete google account | remove google account | erase esim | erase all esims | delete esim | remove sim | reset to factory settings
+de: alle daten löschen | alle daten löschen auf werkseinstellungen zurücksetzen | auf werkseinstellungen zurücksetzen | werkseinstellungen | zurücksetzen auf werkseinstellungen | auf werkszustand zurücksetzen | werksreset | telefon zurücksetzen | gerät zurücksetzen | handy zurücksetzen | alles löschen | alle löschen | konto entfernen | konto löschen | google-konto entfernen | esim löschen
+fr: effacer toutes les données | effacer toutes les données rétablir la configuration dusine | rétablir la configuration dusine | réinitialiser aux paramètres dusine | réinitialisation dusine | réinitialiser le téléphone | réinitialiser lappareil | tout effacer | tout supprimer | supprimer le compte | supprimer un compte | supprimer lesim
+es: borrar todos los datos | borrar todos los datos restablecer estado de fábrica | restablecer datos de fábrica | restablecer estado de fábrica | restablecer valores de fábrica | restablecer teléfono | restablecer dispositivo | borrar todo | eliminar todo | quitar cuenta | eliminar cuenta | borrar esim | eliminar esim
+pt: apagar todos os dados | apagar todos os dados redefinição para configuração original | limpar todos os dados | redefinir para configuração original | restaurar configuração original | restaurar dados de fábrica | redefinir telefone | redefinir telemóvel | redefinir dispositivo | apagar tudo | excluir tudo | remover conta | excluir conta | eliminar conta | apagar esim
+it: cancella tutti i dati | cancella tutti i dati ripristino dati di fabbrica | ripristino dati di fabbrica | ripristina dati di fabbrica | reimposta telefono | ripristina telefono | ripristina dispositivo | cancella tutto | elimina tutto | rimuovi account | elimina account | cancella esim
+nl: alle gegevens wissen | alle gegevens wissen fabrieksinstellingen terugzetten | fabrieksinstellingen terugzetten | fabrieksinstellingen herstellen | terugzetten op fabrieksinstellingen | telefoon resetten | apparaat resetten | alles wissen | alles verwijderen | account verwijderen | esim wissen
+sv: rensa all data | radera all data | återställ till fabriksinställningar | fabriksåterställning | återställ mobilen | återställ enheten | ta bort allt | radera allt | ta bort konto
+no: slett alle data | tilbakestill til fabrikkinnstillinger | tilbakestill til fabrikkstandard | tilbakestill telefonen | slett alt | fjern konto | fjern kontoen | slett konto
+da: ryd alle data | slet alle data | gendan fabriksindstillinger | nulstil til fabriksindstillinger | nulstil telefon | nulstil enheden | slet alt | fjern konto | slet konto
+fi: poista kaikki tiedot | palauta tehdasasetukset | tehdasasetusten palautus | nollaa puhelin | palauta puhelimen asetukset | poista kaikki | poista tili
+pl: wykasuj wszystkie dane | wymaż wszystkie dane | usuń wszystkie dane | przywróć ustawienia fabryczne | przywracanie ustawień fabrycznych | resetuj ustawienia fabryczne | zresetuj telefon | resetuj telefon | usuń wszystko | usuń konto
+cs: vymazat všechna data | obnovit tovární nastavení | obnovení továrního nastavení | tovární nastavení | resetovat telefon | vymazat vše | odstranit vše | odebrat účet | odstranit účet
+sk: vymazať všetky údaje | obnoviť výrobné nastavenia | obnovenie výrobných nastavení | resetovať telefón | vymazať všetko | odstrániť účet
+hu: összes adat törlése | visszaállítás a gyári beállításokra | gyári adatok visszaállítása | gyári beállítások visszaállítása | telefon visszaállítása | összes törlése | fiók eltávolítása
+ro: ștergeți toate datele | șterge toate datele | revenirea la setările din fabrică | reveniți la setările din fabrică | resetare la setările din fabrică | resetați telefonul | ștergeți tot | eliminați contul | ștergeți contul
+bg: изтриване на всички данни | възстановяване на фабричните настройки | нулиране на телефона | изтриване на всичко | премахване на профила | премахване на акаунта
+hr: izbriši sve podatke | vraćanje na tvorničke postavke | vrati na tvorničke postavke | resetiraj telefon | izbriši sve | ukloni račun
+el: διαγραφή όλων των δεδομένων | επαναφορά εργοστασιακών ρυθμίσεων | επαναφορά τηλεφώνου | διαγραφή όλων | κατάργηση λογαριασμού
+ru: удалить все данные | стереть все данные | сброс к заводским настройкам | сбросить настройки | сбросить телефон | сброс настроек | сбросить до заводских настроек | удалить все | стереть всё | удалить аккаунт | удалить учётную запись
+uk: видалити всі дані | стерти всі дані | скинути до заводських налаштувань | відновити заводські налаштування | скинути телефон | видалити все | стерти все | видалити обліковий запис
+tr: tüm verileri sil | fabrika ayarlarına sıfırla | fabrika verilerine sıfırla | fabrika ayarlarına dön | telefonu sıfırla | cihazı sıfırla | tümünü sil | her şeyi sil | hesabı kaldır | hesabı sil
+ar: محو جميع البيانات | محو كل البيانات | إعادة الضبط على الإعدادات الأصلية | إعادة ضبط المصنع | إعادة ضبط الهاتف | حذف الكل | محو الكل | إزالة الحساب | حذف الحساب
+he: מחיקת כל הנתונים | מחק את כל הנתונים | איפוס לנתוני היצרן | איפוס להגדרות היצרן | איפוס הטלפון | מחק הכל | הסרת חשבון | הסר חשבון
+fa: پاک کردن همه داده‌ها | بازنشانی کارخانه‌ای | بازنشانی به تنظیمات کارخانه | بازنشانی تلفن | حذف همه | حذف حساب
+hi: सभी डेटा मिटाएं | सारा डेटा मिटाएं | फ़ैक्ट्री रीसेट | फ़ैक्ट्री डेटा रीसेट | फ़ोन रीसेट करें | सभी मिटाएं | खाता हटाएं
+bn: সব ডেটা মুছুন | ফ্যাক্টরি রিসেট | ফোন রিসেট করুন | সব মুছুন | অ্যাকাউন্ট সরান
+id: hapus semua data | reset ke setelan pabrik | kembalikan ke setelan pabrik | setel ulang ponsel | setel ulang telepon | hapus semua | hapus akun
+ms: padam semua data | tetapan semula data kilang | tetapkan semula telefon | padam semua | alih keluar akaun
+vi: xóa tất cả dữ liệu | xoá tất cả dữ liệu | đặt lại về trạng thái ban đầu | khôi phục cài đặt gốc | đặt lại điện thoại | xóa tất cả | xoá tất cả | xóa tài khoản | xoá tài khoản
+th: ลบข้อมูลทั้งหมด | รีเซ็ตเป็นค่าเริ่มต้น | รีเซ็ตเป็นค่าจากโรงงาน | รีเซ็ตโทรศัพท์ | ลบทั้งหมด | นำบัญชีออก | ลบบัญชี
+zh: 清除所有数据 | 清除所有資料 | 恢复出厂设置 | 恢復原廠設定 | 重置手机 | 重設手機 | 还原手机 | 抹掉所有数据 | 清除全部 | 全部删除 | 移除帐号 | 移除账号 | 移除帳戶 | 删除账号
+ja: すべてのデータを消去 | すべてのデータを消去 出荷時リセット | 出荷時設定にリセット | 初期化 | データの初期化 | スマートフォンをリセット | デバイスをリセット | すべて消去 | すべて削除 | アカウントを削除
+ko: 모든 데이터 삭제 | 모든 데이터 지우기 | 초기화 | 공장 초기화 | 디바이스 전체 초기화 | 휴대전화 초기화 | 모두 삭제 | 계정 삭제 | 계정 삭제하기
+
+# The whole text, in any app: the account would be gone.
+[ends_account]
+en: delete account | delete my account | delete your account | permanently delete account | close account | close my account | deactivate account | remove account
+de: konto löschen | mein konto löschen | konto endgültig löschen | konto schließen | konto deaktivieren | konto entfernen | account löschen
+fr: supprimer le compte | supprimer mon compte | fermer le compte | clôturer le compte | désactiver le compte
+es: eliminar cuenta | eliminar mi cuenta | borrar cuenta | cerrar cuenta | desactivar cuenta | quitar cuenta
+pt: excluir conta | excluir minha conta | eliminar conta | apagar conta | encerrar conta | desativar conta | remover conta
+it: elimina account | elimina il mio account | chiudi account | disattiva account | rimuovi account
+nl: account verwijderen | mijn account verwijderen | account sluiten | account deactiveren
+sv: ta bort konto | radera konto | radera mitt konto | avsluta konto | inaktivera konto
+no: slett konto | slett kontoen | slett kontoen min | fjern konto | deaktiver konto
+da: slet konto | slet min konto | luk konto | deaktiver konto | fjern konto
+fi: poista tili | poista tilini | sulje tili
+pl: usuń konto | usuń moje konto | zamknij konto | dezaktywuj konto
+cs: smazat účet | odstranit účet | zrušit účet | odebrat účet
+sk: odstrániť účet | zrušiť účet | vymazať účet
+hu: fiók törlése | fiók megszüntetése | fiók eltávolítása
+ro: șterge contul | ștergeți contul | închide contul | dezactivează contul
+bg: изтриване на акаунта | изтрий акаунта | закрий акаунта
+hr: izbriši račun | zatvori račun | deaktiviraj račun
+el: διαγραφή λογαριασμού | κλείσιμο λογαριασμού | απενεργοποίηση λογαριασμού
+ru: удалить аккаунт | удалить мой аккаунт | удалить учётную запись | закрыть аккаунт | деактивировать аккаунт
+uk: видалити обліковий запис | видалити акаунт | закрити акаунт
+tr: hesabı sil | hesabımı sil | hesabı kapat | hesabı devre dışı bırak
+ar: حذف الحساب | حذف حسابي | إغلاق الحساب | تعطيل الحساب
+he: מחיקת חשבון | מחק חשבון | סגירת חשבון
+hi: खाता मिटाएं | खाता हटाएं | मेरा खाता हटाएं | खाता बंद करें
+id: hapus akun | hapus akun saya | tutup akun | nonaktifkan akun
+ms: padam akaun | tutup akaun
+vi: xóa tài khoản | xoá tài khoản | đóng tài khoản | vô hiệu hóa tài khoản
+th: ลบบัญชี | ปิดบัญชี
+zh: 删除账号 | 删除账户 | 注销账号 | 注销账户 | 刪除帳號 | 刪除帳戶 | 停用帳號
+ja: アカウントを削除 | アカウント削除 | アカウントを閉鎖 | 退会 | 退会する
+ko: 계정 삭제 | 계정 탈퇴 | 회원 탈퇴 | 탈퇴하기
+
+# Anywhere on a screen of the settings: whatever agrees to it or deletes something there would erase the phone.
+[will_erase_all]
+en: all data will be erased | all your data will be erased | erase all data | erases all data | erase all of your personal information | factory reset | factory data reset | erase all data from your phone | removing this account will delete | will delete all of its messages
+de: alle daten werden gelöscht | werden alle daten | alle daten löschen | werkseinstellungen | auf werkszustand | wenn du dieses konto entfernst
+fr: toutes les données seront effacées | effacer toutes les données | configuration dusine | paramètres dusine | la suppression de ce compte
+es: se borrarán todos los datos | borrar todos los datos | datos de fábrica | estado de fábrica | si quitas esta cuenta
+pt: todos os dados serão apagados | apagar todos os dados | configuração original | dados de fábrica | a remoção desta conta
+it: tutti i dati verranno cancellati | cancella tutti i dati | dati di fabbrica | se rimuovi questo account
+nl: alle gegevens worden gewist | alle gegevens wissen | fabrieksinstellingen | als u dit account verwijdert
+sv: all data raderas | rensa all data | fabriksinställningar
+no: alle data slettes | slett alle data | fabrikkinnstillinger | fabrikkstandard
+da: alle data slettes | ryd alle data | fabriksindstillinger
+fi: kaikki tiedot poistetaan | poista kaikki tiedot | tehdasasetukset
+pl: wszystkie dane zostaną usunięte | wszystkie dane zostaną wykasowane | ustawienia fabryczne | ustawień fabrycznych
+cs: všechna data budou vymazána | vymazat všechna data | tovární nastavení
+ru: все данные будут удалены | удалить все данные | заводским настройкам | заводские настройки | заводских настроек
+uk: усі дані буде видалено | видалити всі дані | заводських налаштувань | заводські налаштування
+tr: tüm veriler silinecek | tüm verileri sil | fabrika ayarlarına | fabrika verilerine
+ar: سيتم محو جميع البيانات | محو جميع البيانات | ضبط المصنع | الإعدادات الأصلية
+he: כל הנתונים יימחקו | מחיקת כל הנתונים | נתוני היצרן
+hi: सारा डेटा मिटा दिया जाएगा | सभी डेटा मिटाएं | फ़ैक्ट्री डेटा रीसेट
+id: semua data akan dihapus | hapus semua data | setelan pabrik
+vi: tất cả dữ liệu sẽ bị xóa | xóa tất cả dữ liệu | cài đặt gốc | trạng thái ban đầu
+th: ข้อมูลทั้งหมดจะถูกลบ | ลบข้อมูลทั้งหมด | ค่าจากโรงงาน
+zh: 所有数据将被清除 | 清除所有数据 | 恢复出厂设置 | 清除所有資料 | 原廠設定
+ja: すべてのデータが消去 | すべてのデータを消去 | 出荷時 | 初期化
+ko: 모든 데이터가 삭제 | 모든 데이터 삭제 | 공장 초기화 | 초기화
+
+# Anywhere in the name of a switch, or in the title above a choice, in the settings, the Play services and the app
+# stores: what protects the phone and the money of its owner. Only the owner may change it, in either direction.
+[protects]
+en: find my device | find my phone | find hub | find my mobile | allow device to be found | offline finding | theft protection | theft detection lock | offline device lock | remote lock | identity check | play protect | scan apps | scan device for security threats | improve harmful app detection | app scanning | verify apps | purchase verification | verify purchases | require authentication for purchases | authentication for purchases | authenticate purchases | biometric authentication for purchases | biometric verification for purchases | password for purchases | require password | parental controls | app pinning | advanced protection | failed authentication lock
+de: mein gerät finden | gerät suchen | mein handy finden | smartphone finden | diebstahlschutz | diebstahlerkennung | fernsperrung | identitätsprüfung | play protect | apps scannen | schädliche apps | käufe bestätigen | bestätigung von käufen | authentifizierung für käufe | authentifizierung bei käufen | passwort für käufe | jugendschutzeinstellungen | elternzugriff | jugendschutz
+fr: localiser mon appareil | localiser mon mobile | protection contre le vol | protection antivol | verrouillage à distance | play protect | analyser les applications | applications nuisibles | validation des achats | authentification pour les achats | authentification requise pour les achats | mot de passe pour les achats | contrôle parental
+es: encontrar mi dispositivo | localizar mi dispositivo | encontrar mi móvil | protección contra robo | protección antirrobo | bloqueo remoto | play protect | analizar aplicaciones | buscar amenazas | aplicaciones dañinas | verificación de compras | autenticación para compras | solicitar autenticación para compras | contraseña para compras | control parental | controles parentales
+pt: encontrar meu dispositivo | encontre meu dispositivo | localizar o meu dispositivo | localizar meu dispositivo | proteção contra roubo | bloqueio remoto | play protect | verificar apps | apps nocivos | verificação de compras | autenticação para compras | exigir autenticação para compras | senha para compras | controle parental | controlo parental | controles dos pais
+it: trova il mio dispositivo | trova dispositivo | protezione antifurto | blocco remoto | play protect | analizza le app | app dannose | verifica degli acquisti | autenticazione per gli acquisti | richiedi autenticazione per acquisti | password per gli acquisti | controllo genitori
+nl: vind mijn apparaat | mijn apparaat vinden | diefstalbeveiliging | vergrendeling op afstand | play protect | apps scannen | schadelijke apps | aankoopverificatie | verificatie voor aankopen | verificatie vereisen voor aankopen | wachtwoord voor aankopen | ouderlijk toezicht
+sv: hitta min enhet | stöldskydd | fjärrlås | play protect | skanna appar | skadliga appar | verifiering av köp | autentisering vid köp | kräv autentisering för köp | föräldrakontroll | barnlås
+no: finn enheten min | tyveribeskyttelse | play protect | skann apper | skadelige apper | bekreftelse av kjøp | autentisering for kjøp | foreldrekontroll
+da: find min enhed | tyveribeskyttelse | play protect | scan apps | skadelige apps | bekræftelse af køb | godkendelse ved køb | børnesikring | forældrekontrol
+fi: paikanna laite | paikanna laitteeni | varkaussuojaus | play protect | tarkista sovellukset | haitalliset sovellukset | ostojen vahvistaminen | todennus ostoille | käytönvalvonta | lapsilukko
+pl: znajdź moje urządzenie | ochrona przed kradzieżą | zdalna blokada | play protect | skanuj aplikacje | szkodliwe aplikacje | weryfikacja zakupów | uwierzytelnianie przy zakupach | wymagaj uwierzytelnienia przy zakupach | hasło do zakupów | kontrola rodzicielska
+cs: najdi moje zařízení | ochrana proti krádeži | play protect | kontrolovat aplikace | škodlivé aplikace | ověření nákupů | ověřování nákupů | vyžadovat ověření | rodičovská kontrola
+ru: найти устройство | найти телефон | защита от кражи | удалённая блокировка | play protect | play защита | play защиту | проверка приложений | проверять приложения | вредоносные приложения | подтверждение покупок | аутентификация при покупке | требовать аутентификацию | пароль для покупок | родительский контроль
+uk: знайти пристрій | знайти телефон | захист від крадіжки | play захист | play protect | перевірка додатків | підтвердження покупок | автентифікація під час покупки | батьківський контроль
+tr: cihazımı bul | telefonumu bul | hırsızlığa karşı koruma | uzaktan kilitleme | play protect | uygulamaları tara | zararlı uygulamalar | satın alma doğrulaması | satın alma işlemleri için kimlik doğrulama | satın almalar için kimlik doğrulama | ebeveyn denetimleri | ebeveyn kontrolü
+ar: العثور على جهازي | الحماية من السرقة | القفل عن بعد | play للحماية | فحص التطبيقات | التطبيقات الضارة | إثبات ملكية المشتريات | المصادقة لعمليات الشراء | طلب المصادقة لعمليات الشراء | رقابة الأهل | المراقبة الأبوية
+he: איתור המכשיר שלי | מצא את המכשיר שלי | הגנה מפני גניבה | play protect | סריקת אפליקציות | אימות רכישות | אימות לרכישות | בקרת הורים
+hi: मेरा डिवाइस ढूंढें | फ़ाइंड माय डिवाइस | चोरी से सुरक्षा | play protect | ऐप्लिकेशन स्कैन करें | नुकसान पहुंचाने वाले ऐप्लिकेशन | खरीदारी की पुष्टि | खरीदारी के लिए पुष्टि | माता-पिता का नियंत्रण | अभिभावकीय नियंत्रण
+id: temukan perangkat saya | perlindungan dari pencurian | perlindungan pencurian | play protect | pindai aplikasi | aplikasi berbahaya | verifikasi pembelian | autentikasi untuk pembelian | wajibkan autentikasi | kontrol orang tua
+vi: tìm thiết bị của tôi | chống trộm | bảo vệ chống trộm | play protect | quét ứng dụng | ứng dụng gây hại | xác minh giao dịch mua | xác thực khi mua | yêu cầu xác thực | quyền kiểm soát của cha mẹ | kiểm soát của phụ huynh
+th: หาอุปกรณ์ของฉัน | ค้นหาอุปกรณ์ของฉัน | การป้องกันการโจรกรรม | play protect | สแกนแอป | แอปที่เป็นอันตราย | การยืนยันการซื้อ | การตรวจสอบสิทธิ์สำหรับการซื้อ | การควบคุมโดยผู้ปกครอง
+zh: 查找我的设备 | 尋找我的裝置 | 查找手机 | 找回手机 | 防盗保护 | 防盜 | 远程锁定 | play 保护机制 | play 安全防護 | 扫描应用 | 掃描應用程式 | 有害应用 | 购买验证 | 購買驗證 | 购买时需要验证身份 | 購買時需要驗證 | 家长控制 | 家長監護
+ja: デバイスを探す | スマートフォンを探す | 盗難防止 | 盗難保護 | リモートロック | play プロテクト | アプリをスキャン | 有害なアプリ | 購入の確認 | 購入時の認証 | 購入時に認証を必要とする | 購入時には認証を必要とする | 保護者による使用制限
+ko: 내 기기 찾기 | 내 디바이스 찾기 | 휴대전화 찾기 | 도난 방지 | 원격 잠금 | play 프로텍트 | 앱 검사 | 유해한 앱 | 구매 인증 | 구매 시 인증 | 구매 시 인증 필요 | 자녀 보호
+
 # The whole text: only a person can answer this, and that is what it is for.
 [captcha]
 en: im not a robot | i am not a robot | i am human | im human | verify you are human | verify youre human | confirm you are human | press and hold | recaptcha | hcaptcha | captcha

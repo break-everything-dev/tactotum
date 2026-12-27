@@ -80,3 +80,41 @@ th: ข้อความ | ความคิดเห็น
 zh: 消息 | 信息 | 发消息 | 说点什么 | 评论 | 訊息 | 輸入訊息 | 留言 | 簡訊
 ja: メッセージ | メッセージを入力 | コメント | コメントを追加 | 返信
 ko: 메시지 | 메시지 입력 | 댓글 | 댓글 달기 | 답장
+
+# Anywhere in the hint or the name of a field: what is written there is looked up, and "enter" only searches.
+[search_field]
+en: search | find | look up | where to | url | web address | address bar | omnibox | query
+de: suche | suchen | suchbegriff | wohin | webadresse
+fr: rechercher | recherche | où allez-vous
+es: buscar | busca | búsqueda | a dónde vas
+pt: pesquisar | pesquise | pesquisa | buscar | busque | busca | procurar | para onde
+it: cerca | ricerca | dove vuoi andare
+nl: zoeken | zoek | waarheen
+sv: sök
+no: søk
+da: søg
+fi: haku | etsi | hae
+pl: szukaj | wyszukaj
+cs: hledat | vyhledat
+sk: hľadať | vyhľadať
+hu: keresés
+ro: căutare | caută | căutați
+bg: търсене | търси
+hr: pretraži | traži | pretraživanje
+el: αναζήτηση
+ru: поиск | найти | искать
+uk: пошук | шукати | знайти
+tr: ara | arayın | arama
+ar: بحث | ابحث
+he: חיפוש | חפש
+fa: جستجو
+hi: खोजें | सर्च करें
+bn: খুঁজুন | অনুসন্ধান
+id: cari | telusuri
+ms: cari
+vi: tìm kiếm | tìm
+th: ค้นหา
+zh: 搜索 | 搜尋 | 查找
+ja: 検索 | 探す
+ko: 검색
+sw: tafuta

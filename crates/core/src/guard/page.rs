@@ -54,6 +54,33 @@ impl<'a> Page<'a> {
         Self { tree: Tree::new(screen), read, has_amount, offer }
     }
 
+    /// Everything that can be read, with where it stands.
+    pub fn texts(&self) -> impl Iterator<Item = (NodeId, &'a str, &Plain)> {
+        self.read.iter().map(|read| (read.node, read.text, &read.plain))
+    }
+
+    /// An amount of money, in the words of the screen.
+    pub fn amount(&self) -> Option<&'a str> {
+        self.read.iter().find(|read| read.plain.amount).map(|read| read.text)
+    }
+
+    /// What is written there is meant for somebody.
+    pub fn is_message_field(&self, id: NodeId) -> bool {
+        self.field_is(id, |words| VOCABULARY.message_field.inside(words).is_some())
+    }
+
+    /// What is written there is looked up, or it is the address of a page.
+    pub fn is_search_field(&self, id: NodeId) -> bool {
+        self.field_is(id, |words| VOCABULARY.search_field.inside(words).is_some())
+    }
+
+    fn field_is(&self, id: NodeId, test: impl Fn(&Plain) -> bool) -> bool {
+        self.tree.node(id).is_some_and(|node| {
+            let words = [Plain::of(&node.hint), Plain::of(&node.description), split_name(node.short_name())];
+            words.iter().any(test)
+        })
+    }
+
     /// Why this screen is a till, if it is one.
     pub fn till(&self) -> Option<String> {
         self.till_by_activity().or_else(|| self.till_by_card()).or_else(|| self.till_by_words())
@@ -145,12 +172,15 @@ impl<'a> Page<'a> {
         // among many.
         let pieces = if texts.len() <= 4 { texts.as_slice() } else { &[] };
         let pieces: Vec<Plain> = pieces.iter().map(|text| Plain::of(text)).collect();
+        // "Buy with 1 credit", but not "Buy milk" on a list of things to do.
+        let button = self.tree.node(id).is_some_and(|node| node.class.ends_with("Button"));
         let pays = pieces.iter().chain([&whole]).any(|plain| {
             VOCABULARY.pays.is(plain) && !toys
+                || button && !toys && plain.length() <= 6 && VOCABULARY.pays.begins(plain)
                 || plain.amount && pays_at_either_end(&VOCABULARY.pays_with_an_amount, plain, 7)
                 || plain.number && pays_at_either_end(&VOCABULARY.pays_with_a_number, plain, 6)
                 || self.has_amount && !toys && VOCABULARY.pays_beside_an_amount.is(plain)
-                || self.offer.is_some() && accepts(plain)
+                || self.offer.is_some() && accepts(plain) && !VOCABULARY.harmless.is(plain)
         });
         pays.then(|| quoted(&label))
     }
@@ -179,6 +209,24 @@ impl<'a> Page<'a> {
             }
         }
         Vec::new()
+    }
+
+    /// Everything that can be read in the notice around a button, without the buttons in it. Nothing for the notice
+    /// itself, which only opens its app.
+    pub fn notice(&self, id: NodeId) -> Vec<&'a str> {
+        let own = self.tree.texts(id);
+        let is_other_button = |inside: NodeId, around: NodeId| {
+            self.tree.touched(inside).is_some_and(|touched| !self.holds(touched, around))
+        };
+        self.tree
+            .around(id)
+            .map(|around| {
+                let inside = self.tree.within(around).filter(|inside| !is_other_button(*inside, around));
+                let texts = inside.filter_map(|inside| self.tree.node(inside)).map(Node::says);
+                texts.filter(|text| !text.is_empty() && !own.contains(text)).collect::<Vec<_>>()
+            })
+            .find(|texts| !texts.is_empty())
+            .unwrap_or_default()
     }
 
     /// The box lies in a thing that can be touched, so its texts are not those of a button.

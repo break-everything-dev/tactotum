@@ -13,11 +13,15 @@
 //! switch USB debugging / on       a line with a switch
 //! field Card number               a field with a faint text in it
 //! focused Message                 the same with the cursor in it
+//! focusedbutton Buy now           a button that has the focus
+//! tab Orders                      one of several tabs, or `opentab Orders` for the one that is open
 //! secret Password                 a field that hides what is written
 //! dialogue                        what follows lies in a box of its own
-//! do write Hello                  instead of a tap: write, enter, back, home, scroll, swipe, hold, open <package>
+//! do write Hello                  instead of a tap: write, enter, back, home, scroll, swipe, hold, open <package>,
+//!                                 sideways (a swipe), nowhere (a tap where nothing is)
 //! allow send                      the task may do this: send, delete, only <package>
-//! = money                         what the guard says: fine, app, money, pay, owner, send, delete, elsewhere
+//! = money                         what the guard says: fine, app, money, pay, owner, send, delete, elsewhere, blind;
+//!                                 or stop, for anything but fine
 //! ```
 
 #![allow(clippy::unwrap_used, reason = "a table that cannot be read should stop the test")]
@@ -25,7 +29,7 @@
 use tactotum_core::{
     gesture::{Direction, Gesture, Key, Target},
     guard::{Guard, Refusal},
-    screen::{Generation, Node, NodeId, Rect, Screen, Size},
+    screen::{Generation, Node, NodeId, Point, Rect, Screen, Size},
     task::Allowed,
 };
 
@@ -52,6 +56,7 @@ impl Case {
                     Refusal::Send(_) => "send",
                     Refusal::Delete(_) => "delete",
                     Refusal::NotThisApp(_) => "elsewhere",
+                    Refusal::Blind(_) => "blind",
                 };
                 (kind, refusal.to_string())
             }
@@ -143,6 +148,11 @@ fn gesture(deed: &str, target: NodeId, screen: &Screen) -> Gesture {
             let from = screen.node(target).unwrap().bounds.centre();
             Gesture::Swipe { from, to: from, millis: 300 }
         }
+        "sideways" => {
+            let from = screen.node(target).unwrap().bounds.centre();
+            Gesture::Swipe { from, to: Point { x: from.x + 400, ..from }, millis: 300 }
+        }
+        "nowhere" => Gesture::Tap(Target::Point(Point { x: 540, y: 2350 })),
         "open" => Gesture::Open { package: rest.into() },
         _ => panic!("what is {deed}?"),
     }
@@ -166,6 +176,13 @@ fn add(screen: &mut Screen, parent: NodeId, kind: &str, rest: &str) -> NodeId {
     match kind {
         "text" => screen.nodes.push(Node { class: "TextView".into(), text, ..node }),
         "button" => screen.nodes.push(Node { class: "Button".into(), text, clickable: true, ..node }),
+        "focusedbutton" => {
+            screen.nodes.push(Node { class: "Button".into(), text, clickable: true, focused: true, ..node });
+        }
+        "tab" | "opentab" => {
+            let selected = kind == "opentab";
+            screen.nodes.push(Node { class: "Tab".into(), text, clickable: true, selected, ..node });
+        }
         "icon" => {
             screen.nodes.push(Node {
                 class: "ImageButton".into(),

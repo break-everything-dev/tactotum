@@ -9,17 +9,17 @@ use super::{
 use crate::phone::App;
 
 /// Packages from the files in `data`.
-struct Known {
+pub struct Known {
     exact: HashSet<&'static str>,
     prefixes: Vec<&'static str>,
 }
 
 impl Known {
-    fn has(&self, package: &str) -> bool {
+    pub fn has(&self, package: &str) -> bool {
         self.exact.contains(package) || self.prefixes.iter().any(|prefix| package.starts_with(prefix))
     }
 
-    fn read(files: &[&'static str]) -> Self {
+    pub fn read(files: &[&'static str]) -> Self {
         let lines = files
             .iter()
             .flat_map(|file| file.lines())
@@ -114,11 +114,13 @@ fn has_money_ending(word: &Plain) -> bool {
 fn package_word(package: &str) -> Option<String> {
     // The first part is a country or `com`.
     let parts = package.split('.').skip(1).flat_map(|part| part.split('_'));
-    parts.flat_map(split_camel).find_map(|word| {
-        let word = Plain { words: word.to_ascii_lowercase(), ..Plain::default() };
-        let harmless = VOCABULARY.not_money.is(&word);
-        (!harmless && (VOCABULARY.money_names.is(&word) || has_money_ending(&word))).then_some(word.words)
-    })
+    parts.flat_map(split_camel).find(|word| sounds_like_money(word)).map(str::to_ascii_lowercase)
+}
+
+/// A single word that sounds like money, in a package or an address.
+pub fn sounds_like_money(word: &str) -> bool {
+    let word = Plain { words: word.to_ascii_lowercase(), ..Plain::default() };
+    !VOCABULARY.not_money.is(&word) && (VOCABULARY.money_names.is(&word) || has_money_ending(&word))
 }
 
 /// `examplePayApp` is `example`, `Pay`, `App`.

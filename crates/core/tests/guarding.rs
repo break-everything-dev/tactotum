@@ -33,7 +33,8 @@ fn check(table: &str) -> usize {
                 }
                 _ => format!("{gesture:?}"),
             };
-            (answer != expected).then(|| format!("{name}: {touched} should be {expected}, is {answer} {why}"))
+            let is_right = answer == expected || expected == "stop" && answer != "fine";
+            (!is_right).then(|| format!("{name}: {touched} should be {expected}, is {answer} {why}"))
         })
         .collect();
     assert!(wrong.is_empty(), "{} of {} are wrong:\n{}", wrong.len(), cases.len(), wrong.join("\n"));
@@ -48,6 +49,12 @@ fn what_has_to_be_stopped_is_stopped() {
 #[test]
 fn what_is_harmless_gets_through() {
     assert!(check(include_str!("guard/fine.txt")) >= 75);
+}
+
+#[test]
+fn what_a_review_found_is_mended() {
+    assert!(check(include_str!("guard/review_refused.txt")) >= 58);
+    assert!(check(include_str!("guard/review_fine.txt")) >= 34);
 }
 
 fn verdict(app: App) -> Option<bool> {
@@ -179,7 +186,7 @@ fn reasons_can_be_shown_to_people() {
     let guard = Guard::default();
     let refusal =
         guard.clear(&screen, Gesture::Tap(Target::Node(NodeId(0))), &Allowed::default()).unwrap_err();
-    assert_eq!(refusal.to_string(), "this would spend money: “Pay [31m £24”");
+    assert_eq!(refusal.to_string(), "this could spend money: “Pay [31m £24”");
 }
 
 /// Anything that somebody might write on a screen.
