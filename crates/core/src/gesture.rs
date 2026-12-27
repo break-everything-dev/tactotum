@@ -105,4 +105,6 @@ pub struct Intent {
     pub gesture: Gesture,
     /// The screen that whoever wanted it was looking at.
     pub seen: Generation,
+    /// The look that the numbers of its nodes come from: see [`Screen::look`](crate::screen::Screen::look).
+    pub look: u64,
 }

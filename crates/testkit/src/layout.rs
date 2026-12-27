@@ -45,6 +45,7 @@ impl<'a> Layout<'a> {
     pub fn new(page: &'a Page, dress: Dress, generation: Generation) -> Self {
         let screen = Screen {
             generation,
+            look: 0,
             package: page.package.clone(),
             activity: page.activity.clone(),
             windows: vec![page.package.clone()],

@@ -137,7 +137,7 @@ impl Guard {
                 self.may_do(&page, &gesture, allowed)?;
             }
         }
-        Ok(Cleared(Intent { gesture, seen: screen.generation }))
+        Ok(Cleared(Intent { gesture, seen: screen.generation, look: screen.look }))
     }
 
     /// Why this screen is about money, or `None` if it is not. For whoever wants to know before touching anything.

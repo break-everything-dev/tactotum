@@ -109,6 +109,8 @@ pub struct Node {
 pub struct Screen {
     /// Which windows it belongs to.
     pub generation: Generation,
+    /// Which look at the phone this was. Numbers of nodes belong to one look, even if the windows stay the same.
+    pub look: u64,
     /// The package of the app in front, such as `com.example.player`.
     pub package: String,
     /// The part of the app, such as `com.example.player.MainActivity`. Empty if Android did not say.
