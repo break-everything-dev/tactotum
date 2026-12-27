@@ -1987,10 +1987,18 @@ dependencies = [
  "serde_json",
  "tactotum-adb",
  "tactotum-core",
+ "tactotum-film",
  "thiserror",
  "tokio",
  "tracing",
  "zeroize",
+]
+
+[[package]]
+name = "tactotum-film"
+version = "0.1.0"
+dependencies = [
+ "thiserror",
 ]
 
 [[package]]

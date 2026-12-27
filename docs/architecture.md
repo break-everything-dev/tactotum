@@ -43,6 +43,7 @@ the same things. Nothing is installed on the phone: the helper and scrcpy's serv
 |---|---|---|
 | `core` | what a screen, a gesture, a task, a schedule, a route and a memory are; the guard; the ports `Phone` and `Model` | the time, files, sockets: it is told everything |
 | `adb` | how to talk to the ADB server: shells, files, sockets on the phone, pairing, who is connected | what any of it is for |
+| `film` | how a film is kept in an MP4 file that survives a power cut, and how it is read again | where the frames come from |
 | `device` | one phone: the helper, the moving image, films, waking and unlocking. Is a `Phone` | tasks, models |
 | `models` | Ollama, OpenAI-compatible services, Anthropic, Gemini. Each is a `Model` | phones |
 | `pilot` | getting a task done: look, decide, act, check; walking and mending routes; turning a demonstration into instructions; what to remember | ADB, HTTP, files |
@@ -53,8 +54,8 @@ the same things. Nothing is installed on the phone: the helper and scrcpy's serv
 | `window` | the program `tactotum-window`. Needs Qt | anything but the protocol |
 | `testkit` | a made-up phone with made-up apps, and a model with a script, for tests and for trying things out | |
 
-`core` depends on none of the others. `device`, `models`, `pilot` and `store` depend only on `core` (and
-`device` on `adb`); `service` joins them. Cargo sees to it that nobody takes a shortcut.
+`core`, `adb` and `film` depend on none of the others. `device`, `models`, `pilot` and `store` depend only on `core`
+(and `device` on `adb` and `film`); `service` joins them. `window` may use `film` to show a film. Cargo sees to it that nobody takes a shortcut.
 
 ## How a screen is read
 
