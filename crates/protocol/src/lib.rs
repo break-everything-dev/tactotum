@@ -1,12 +1,15 @@
 //! What the service and its clients say to each other.
 //!
-//! A client connects to a local socket and sends one JSON object per line, a [`Call`]. The service answers with
-//! one line for each, a [`Line::Reply`] with the same number, in any order. After [`Request::Subscribe`] it also
-//! sends [`Line::News`] whenever something happens.
+//! A client connects to a local socket, at [`address`], and sends one JSON object per line, a [`Call`]. The
+//! service answers with one line for each, a [`Line::Reply`] with the same number, in any order. After
+//! [`Request::Subscribe`] it also sends [`Line::News`] whenever something happens.
 //!
 //! [`Request::Mirror`] turns the connection into a stream of the phone's screen, see [`mirror`].
 
 pub mod mirror;
+mod place;
+
+pub use place::{address, home, window_address};
 
 use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
