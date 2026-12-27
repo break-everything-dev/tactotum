@@ -187,7 +187,9 @@ fn stop_waits_until_the_phone_was_given_back() {
         std::thread::sleep(Duration::from_millis(50));
     }
     house.run(&["service", "stop"]);
-    // It has hung up because it is over, not because it was about to be.
+    // It has hung up because it is over, not because it was about to be. So the next one can begin at once.
+    let lock = std::fs::File::open(house.home.path().join("state/lock")).unwrap();
+    assert!(lock.try_lock().is_ok(), "it is still there");
     let begun = Instant::now();
     while house.service.try_wait().unwrap().is_none() {
         assert!(begun.elapsed() < Duration::from_millis(500), "it is still there");

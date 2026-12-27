@@ -3,6 +3,7 @@
 //! It is a socket in a folder that belongs to the user alone. Whoever comes in all the same must be the same user.
 
 use std::io;
+use std::os::fd::AsFd as _;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -88,12 +89,15 @@ async fn serve(stream: UnixStream, desk: Arc<Desk>) {
     let mut reading = BufReader::new(reading);
     let (out, mut outbox) = mpsc::channel::<Letter>(WAITING);
     let writer = tokio::spawn(async move {
-        while let Some(Letter { line, written }) = outbox.recv().await {
+        while let Some(Letter { line, last }) = outbox.recv().await {
             if write_line(&mut writing, &line).await.is_err() {
                 return None;
             }
-            // Nobody may be waiting for that.
-            let _ = written.map(|written| written.send(()));
+            if let Some(last) = last {
+                stay_open_to_the_end(writing);
+                let _ = last.send(());
+                return None;
+            }
         }
         Some(writing)
     });
@@ -109,16 +113,26 @@ async fn serve(stream: UnixStream, desk: Arc<Desk>) {
     }
 }
 
+/// Leaves it to the system to hang up, when it clears up after this program. So whoever has asked for the end learns
+/// from it that every phone has been given back, everything is written and the next service may begin.
+fn stay_open_to_the_end(writing: OwnedWriteHalf) {
+    if let Ok(line) = writing.as_ref().as_fd().try_clone_to_owned() {
+        std::mem::forget(line);
+    }
+    // Otherwise it says goodbye now.
+    writing.forget();
+}
+
 /// A line on its way to a client.
 struct Letter {
     line: Line,
-    /// Hears when it has been written.
-    written: Option<oneshot::Sender<()>>,
+    /// Nothing comes after it. Hears when it has been written.
+    last: Option<oneshot::Sender<()>>,
 }
 
 impl From<Line> for Letter {
     fn from(line: Line) -> Self {
-        Self { line, written: None }
+        Self { line, last: None }
     }
 }
 
@@ -172,15 +186,9 @@ async fn listen(
             }
             Request::Quit => {
                 // The answer comes first, since the connection ends with the service.
-                let (written, is_written) = oneshot::channel();
-                let _ = out.send(Letter { line: answer(Ok(Reply::Done)), written: Some(written) }).await;
+                let (last, is_written) = oneshot::channel();
+                let _ = out.send(Letter { line: answer(Ok(Reply::Done)), last: Some(last) }).await;
                 let _ = is_written.await;
-                // Then it stays open until every phone has been given back and the program is over, so that whoever has
-                // asked can wait for that.
-                let out = out.clone();
-                tokio::spawn(async move {
-                    out.closed().await;
-                });
                 desk.leave();
                 return None;
             }
