@@ -89,6 +89,9 @@ pub fn answer(words: &str, schema: &Value) -> Value {
         json!({ "anew": [] })
     } else if asks_for("there") {
         json!({ "there": false, "x": 0, "y": 0 })
+    } else if asks_for("sentence") {
+        let knows = words.contains("after breakfast");
+        json!({ "sentence": if knows { "Every day at 08:30" } else { "" } })
     } else if asks_for("sum") {
         let numbers = words.split(|letter: char| !letter.is_ascii_digit());
         json!({ "sum": numbers.filter_map(|number| number.parse::<u32>().ok()).sum::<u32>() })

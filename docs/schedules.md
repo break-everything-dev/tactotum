@@ -55,6 +55,9 @@ $ tactotum when "every day at 9 or 10"
 “or” leaves open which one is meant. Say “and” for both, or name just one.
 ```
 
+If you have chosen a model, `tactotum when` and `tactotum add --when` ask it what you mean before they give up. It may only
+answer with one of the sentences above, which is shown to you and saved in the task, so no model is needed later on.
+
 A schedule follows the clock and the calendar. *When I get home*, *at sunset* and *if it rains* cannot be schedules. But a
 condition can stand in the instructions: *Every day at 7*, *“If the weather app says rain, …”*.
 

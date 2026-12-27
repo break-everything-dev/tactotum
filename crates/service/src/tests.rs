@@ -383,6 +383,17 @@ async fn skip_and_pause_keep_the_phone_alone() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_model_may_only_answer_with_a_schedule_that_can_be_read_back() {
+    let house = House::new();
+    let ask = |when: &str| house.desk.ask(Request::InterpretSchedule { when: when.into() });
+    let Ok(Reply::Reading(reading)) = ask("shortly after breakfast").await else { panic!("not understood") };
+    assert_eq!((reading.plain.as_str(), reading.notes.len()), ("Every day at 08:30", 1));
+    let Ok(Reply::Reading(reading)) = ask("at noon").await else { panic!("not understood") };
+    assert_eq!(reading.plain, "Every day at 12:00", "that needs no model");
+    assert!(ask("whenever it suits you best").await.is_err());
+}
+
+#[tokio::test(start_paused = true)]
 async fn what_was_shown_becomes_a_task_with_its_route() {
     let mut house = House::new();
     let phone = PhoneId("made-up".into());

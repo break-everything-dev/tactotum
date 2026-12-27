@@ -148,6 +148,12 @@ pub enum Request {
         /// Such as `every weekday at 7:30`.
         when: String,
     },
+    /// Have a model say in our words what a schedule means that [`Request::ReadSchedule`] did not understand. Takes as
+    /// long as a model does. Answered with [`Reply::Reading`]; if its owner agrees, `plain` is what has to be saved.
+    InterpretSchedule {
+        /// What somebody has written.
+        when: String,
+    },
     /// What is due in the days to come. Answered with [`Reply::Upcoming`].
     Upcoming {
         /// How many days.

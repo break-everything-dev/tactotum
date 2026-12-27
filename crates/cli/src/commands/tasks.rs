@@ -4,7 +4,8 @@ use std::io::Read as _;
 use std::path::Path;
 
 use tactotum_core::task::{Allowed, Memory, Task, TaskId, WhenInUse};
-use tactotum_protocol::{Reply, Request, Skip, TaskCard, just_once};
+use tactotum_core::text::plain;
+use tactotum_protocol::{Reading, Reply, Request, Skip, TaskCard, just_once};
 
 use super::{Desk, Done, confirm, edit, strange};
 use crate::arguments::{How, InUse, May, What, YesNo};
@@ -50,7 +51,16 @@ impl Desk {
     /// Puts what was typed into a task.
     async fn apply(&mut self, task: &mut Task, what: What) -> Done {
         if let Some(when) = what.when {
-            task.when = when;
+            task.when = match self.understand(&when).await? {
+                // The file says it in words that need no model.
+                (reading, true) => {
+                    if !self.json {
+                        show::line(format!("A model has read “{}” like this:", plain(&when, 80)));
+                    }
+                    reading.plain
+                }
+                _ => when,
+            };
         }
         if let Some(title) = what.title {
             task.title = title;
@@ -149,10 +159,22 @@ impl Desk {
         self.save(Task { enabled: on, ..task }).await
     }
 
+    /// What a schedule means, and whether it took a model to understand it.
+    async fn understand(&mut self, when: &str) -> Result<(Reading, bool), Trouble> {
+        let read = Request::ReadSchedule { when: when.to_owned() };
+        let Reply::Reading(reading) = self.client.ask(read).await? else { return Err(strange()) };
+        if reading.problem.is_none() {
+            return Ok((reading, false));
+        }
+        // If no model can help either, the first answer says best what is wrong.
+        match self.client.ask(Request::InterpretSchedule { when: when.to_owned() }).await {
+            Ok(Reply::Reading(interpreted)) => Ok((interpreted, true)),
+            _ => Ok((reading, false)),
+        }
+    }
+
     pub async fn when(&mut self, when: String) -> Done {
-        let Reply::Reading(reading) = self.client.ask(Request::ReadSchedule { when }).await? else {
-            return Err(strange());
-        };
+        let (reading, _) = self.understand(&when).await?;
         if self.json {
             show::json(&reading);
         } else {
@@ -237,5 +259,5 @@ fn row(card: &TaskCard) -> Vec<String> {
     } else {
         "when you start it".to_owned()
     };
-    vec![task.id.0.clone(), tactotum_core::text::plain(&task.title, 40), card.reading.plain.clone(), state]
+    vec![task.id.0.clone(), plain(&task.title, 40), card.reading.plain.clone(), state]
 }

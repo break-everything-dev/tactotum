@@ -55,3 +55,4 @@
 {"id":91,"request":{"set_code":{"phone":"made-up","code":{"pattern":"1478"}}}}
 {"id":92,"request":{"skip":{"task":"lights","how":"today"}}}
 {"id":93,"request":{"mirror":{"phone":"made-up","longest":800}}}
+{"id":94,"request":{"interpret_schedule":{"when":"shortly after breakfast"}}}

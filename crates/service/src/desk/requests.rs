@@ -75,6 +75,7 @@ impl Desk {
             Request::SetKey { service, key } => self.set_key(&service, Some(&key)).await.map(done),
             Request::ForgetKey { service } => self.set_key(&service, None).await.map(done),
             Request::TryModel(choice) => self.try_model(&choice).await,
+            Request::InterpretSchedule { when } => self.interpret(&when).await.map(Reply::Reading),
 
             request => self.ask_about_tasks(request),
         }

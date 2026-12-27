@@ -4,6 +4,7 @@
 
 mod cards;
 mod examine;
+mod interpret;
 mod memory;
 mod phones;
 mod requests;
