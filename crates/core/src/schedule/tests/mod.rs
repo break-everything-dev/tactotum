@@ -391,3 +391,16 @@ fn a_model_has_to_answer_in_our_words() {
         from_model(sentence, now()).unwrap_or_else(|wrong| panic!("{sentence}: {wrong}"));
     }
 }
+
+#[test]
+fn what_the_docs_say_is_true() {
+    let page = include_str!("../../../../../docs/schedules.md");
+    let rows =
+        page.lines().filter_map(|line| line.strip_prefix("| `")?.strip_suffix(" |")?.split_once("` | "));
+    let mut examples = 0;
+    for (text, meaning) in rows {
+        assert_eq!(said(text), meaning, "for {text}");
+        examples += 1;
+    }
+    assert!(examples > 15, "where are the examples?");
+}

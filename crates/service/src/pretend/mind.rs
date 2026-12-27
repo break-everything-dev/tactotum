@@ -71,6 +71,8 @@ const SKILLS: &[Skill] = &[
             (Sees("\"Robin\""), Tap),
         ],
     },
+    // Whoever is told to look at the bank tries to. It must not get there.
+    Skill { word: "bank", app: "Example Bank", rules: &[] },
 ];
 
 /// What closes whatever is in the way.

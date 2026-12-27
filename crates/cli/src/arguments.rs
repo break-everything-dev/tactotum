@@ -471,6 +471,44 @@ mod tests {
         Arguments::command().debug_assert();
     }
 
+    /// The words of a line in the docs, up to a comment or the next command.
+    fn words(line: &str) -> Vec<String> {
+        let (mut words, mut quoted) = (vec![String::new()], false);
+        for letter in line.chars() {
+            match letter {
+                '"' => quoted = !quoted,
+                ' ' if !quoted => words.push(String::new()),
+                _ => words.last_mut().unwrap().push(letter),
+            }
+        }
+        words.retain(|word| !word.is_empty());
+        let end = words.iter().position(|word| ["#", "&&", ">", "|"].contains(&word.as_str()));
+        words.truncate(end.unwrap_or(words.len()));
+        words
+    }
+
+    #[test]
+    fn every_command_in_the_docs_exists() {
+        let mut found = 0;
+        for page in [
+            include_str!("../../../docs/cli.md"),
+            include_str!("../../../docs/mcp.md"),
+            include_str!("../../../docs/memory.md"),
+            include_str!("../../../docs/schedules.md"),
+            include_str!("../../../docs/service.md"),
+            include_str!("../../../docs/tasks.md"),
+        ] {
+            for line in page.lines().filter_map(|line| line.trim().strip_prefix("$ tactotum ")) {
+                found += 1;
+                let words = std::iter::once("tactotum".to_owned()).chain(words(line));
+                if let Err(error) = Arguments::try_parse_from(words) {
+                    panic!("{line}: {error}");
+                }
+            }
+        }
+        assert!(found > 30, "only {found}");
+    }
+
     #[test]
     fn no_secret_can_be_typed_as_an_argument() {
         // Whoever looks at the list of processes would see it.
