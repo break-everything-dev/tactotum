@@ -5,6 +5,8 @@ scripts/check.sh            # everything that has to pass, except the window and
 scripts/check.sh window     # the window; needs Qt 6.8 or newer and `qmake` in the PATH
 scripts/check.sh helper     # the helper on the phone; needs the Android SDK
 scripts/check-phone.sh      # does real things on a real Android; needs an emulator or a phone to spare
+scripts/try-package.sh      # unpacks, installs and uninstalls what scripts/package.sh has made
+scripts/check-whole.sh      # all of it as its owner would use it; only on computers of CI: the workflow “Whole”
 ```
 
 Read [docs/architecture.md](docs/architecture.md) first. It says which crate may know what, and Cargo
