@@ -55,6 +55,9 @@ final class Lock {
     /** When a pattern was drawn last. */
     private long drawnAt;
 
+    /** When we opened the phone, or 0 if it was open before or has been locked since. */
+    private volatile long openedAt;
+
     /** The kind that the phone wanted, if we got so far as to see it. */
     String wanted;
 
@@ -88,6 +91,20 @@ final class Lock {
      * @param code the code, which is wiped here
      */
     String open(String kind, byte[] code) {
+        boolean wasClosed = !state.isAwake() || state.isCovered();
+        String result = tryToOpen(kind, code);
+        if (wasClosed && result.equals(OPEN)) {
+            openedAt = SystemClock.uptimeMillis();
+        }
+        return result;
+    }
+
+    /** The phone is open because of us, and nobody has touched it since. Otherwise it is in somebody's hands. */
+    boolean liesOpen() {
+        return openedAt > 0 && !state.isTouchedSince(openedAt) && !state.isCovered();
+    }
+
+    private String tryToOpen(String kind, byte[] code) {
         try {
             wanted = null;
             if (!wake()) {
@@ -381,6 +398,7 @@ final class Lock {
 
     /** Turns the screen off and locks the phone, whatever its owner has set as the time until it locks by itself. */
     boolean close() {
+        openedAt = 0;
         Log.attempt(
                 "lock at once",
                 () -> Hidden.call(Hidden.method(manager.getClass(), "lockNow", Bundle.class), manager, (Object) null));

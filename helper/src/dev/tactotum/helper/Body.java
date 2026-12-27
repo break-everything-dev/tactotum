@@ -232,6 +232,10 @@ final class Body {
 
     /** Somebody has hung up. What they wanted is over. */
     void release(Client client) {
+        if (client.hasVanished() && lock.liesOpen()) {
+            // They may be back in a moment. If not, we have to be awake to lock the phone.
+            Log.attempt("stay awake", () -> state.linger(2 * Server.GRACE_MILLIS));
+        }
         end(client);
         removeNotice(client);
         Log.attempt("stop watching", () -> stopWatching(client));
@@ -242,5 +246,12 @@ final class Body {
             notices.forget();
         }
         automation.close();
+    }
+
+    /** Nobody is left who could lock the phone. */
+    void lockWhatWeOpened() {
+        if (lock.liesOpen()) {
+            lock.close();
+        }
     }
 }

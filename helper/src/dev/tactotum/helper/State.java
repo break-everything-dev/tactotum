@@ -108,6 +108,16 @@ final class State {
         }
     }
 
+    /** Keeps the screen on for a while, and with it the processor. */
+    void linger(long millis) {
+        power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "tactotum:linger").acquire(millis);
+    }
+
+    /** A person has touched the glass or pressed the button since then. */
+    boolean isTouchedSince(long time) {
+        return glass.last() > time;
+    }
+
     JSONObject tell() throws JSONException {
         long now = SystemClock.uptimeMillis();
         long used = now - lastUse();

@@ -6,9 +6,10 @@ pub(crate) mod wire;
 use std::{
     collections::HashMap,
     sync::{
-        Arc, Mutex, PoisonError,
+        Arc, Mutex, PoisonError, Weak,
         atomic::{AtomicU64, Ordering},
     },
+    time::Duration,
 };
 
 use serde::{Deserialize, de::DeserializeOwned};
@@ -27,6 +28,9 @@ type Reply = Result<(Box<RawValue>, Vec<u8>), PhoneError>;
 
 /// Who waits for which answer. `None` when the connection is gone and nobody will answer any more.
 type Waiting = Arc<Mutex<Option<HashMap<u64, oneshot::Sender<Reply>>>>>;
+
+/// How often we say that we are still there. The helper gives up on us after three times as long.
+const SIGN_OF_LIFE: Duration = Duration::from_secs(10);
 
 /// A helper that runs on the phone, and our connection to it.
 #[derive(Debug)]
@@ -125,11 +129,31 @@ impl Helper {
         Ok((answer, bytes))
     }
 
-    /// Hangs up. The helper ends by itself a little later, unless somebody comes back.
+    /// Says something that wants no answer.
+    async fn say(&self, what: &str) -> Result<(), PhoneError> {
+        let words = serde_json::json!({ "do": what }).to_string();
+        wire::write(&mut *self.writer.lock().await, words.as_bytes(), &[]).await.map_err(lost)
+    }
+
+    /// Hangs up. The helper ends by itself a little later, unless somebody comes back. Because we have said good-bye,
+    /// it leaves the phone as it is. If we vanish without a word, it locks what we have opened.
     pub(crate) async fn hang_up(&self) {
+        let _ = self.say("bye").await;
         let _ = self.writer.lock().await.shutdown().await;
         self.listener.abort();
         lock(&self.waiting).take();
+    }
+}
+
+/// Tells the helper again and again that we are still there, for as long as somebody needs it. It would not learn from
+/// ADB for a long time that a laptop has gone out of reach of the Wi-Fi.
+pub(crate) async fn stay_in_touch(helper: Weak<Helper>) {
+    loop {
+        tokio::time::sleep(SIGN_OF_LIFE).await;
+        let Some(helper) = helper.upgrade() else { return };
+        if helper.say("here").await.is_err() {
+            return;
+        }
     }
 }
 

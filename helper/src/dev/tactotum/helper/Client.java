@@ -1,6 +1,7 @@
 package dev.tactotum.helper;
 
 import android.net.LocalSocket;
+import android.os.SystemClock;
 import java.io.IOException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -15,6 +16,8 @@ final class Client {
     private final Consumer<Client> left;
     private final Wire wire;
     private final ExecutorService workers = Executors.newCachedThreadPool();
+    private volatile long heard = SystemClock.uptimeMillis();
+    private volatile boolean saidGoodbye;
 
     Client(LocalSocket socket, Body body, Consumer<Client> left) throws IOException {
         this.socket = socket;
@@ -31,7 +34,13 @@ final class Client {
         try {
             while (true) {
                 Wire.Message message = wire.read();
+                heard = SystemClock.uptimeMillis();
                 JSONObject request = new JSONObject(message.words);
+                String what = request.optString("do");
+                saidGoodbye = what.equals("bye");
+                if (saidGoodbye || what.equals("here")) {
+                    continue; // Neither wants an answer.
+                }
                 workers.execute(() -> answer(request, message.bytes));
             }
         } catch (IOException | JSONException e) {
@@ -45,6 +54,21 @@ final class Client {
             // It is closed already.
         }
         left.accept(this);
+    }
+
+    /** The laptop went without a word: it was killed, it sleeps, the cable was pulled, or it is out of reach. */
+    boolean hasVanished() {
+        return !saidGoodbye;
+    }
+
+    /** When we last heard of the laptop. */
+    long heard() {
+        return heard;
+    }
+
+    /** Ends the connection from our side. */
+    void hangUp() {
+        Log.attempt("hang up", socket::shutdownInput); // Whoever reads there wakes up and tidies up.
     }
 
     private void answer(JSONObject request, byte[] bytes) {

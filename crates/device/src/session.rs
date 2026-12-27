@@ -19,7 +19,7 @@ use tokio::{
 
 use crate::{
     Camera, Code, Filming, Locked, Notice, Posted, Showing, Trouble, Viewer, Work, Working,
-    helper::{Helper, wire},
+    helper::{Helper, stay_in_touch, wire},
     image::Studio,
     unlock,
 };
@@ -225,6 +225,7 @@ impl Session {
         }
         *place = Some(Arc::clone(&helper));
         drop(place);
+        tokio::spawn(stay_in_touch(Arc::downgrade(&helper)));
         lock(&self.skills).can_touch = helper.skills.can_touch;
         // The helper has to look for the glass first, and nobody has to wait for that.
         let (session, asked) = (Weak::clone(&self.itself), Arc::clone(&helper));

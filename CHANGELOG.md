@@ -19,8 +19,8 @@ What users notice. The format follows [Keep a Changelog](https://keepachangelog.
   gives the phone back as it was. Films and pictures are thrown away after three days.
 - A film of every run that is there even if the laptop loses its power in the middle, with the phone's sound from Android 13
   on. The phone can be turned meanwhile, and its own screen can stay dark.
-- A sleeping phone is woken, unlocked with PIN, password or pattern, and locked again. A code is tried once, and never sent
-  over Wi-Fi without encryption.
+- A sleeping phone is woken, unlocked with PIN, password or pattern, and locked again, even if the laptop vanishes in
+  the middle. A code is tried once, and never sent over Wi-Fi without encryption.
 - A finger on the phone ends a run at once. The notice before a task also comes on the phone, with *Skip*, *Later* and
   *Start now*.
 - Android 9 and newer, by cable or Wi-Fi. Nothing is installed on the phone, and nothing is left behind.

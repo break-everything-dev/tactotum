@@ -6,6 +6,7 @@ import android.net.LocalSocket;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.Process;
+import android.os.SystemClock;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,7 +15,15 @@ import org.json.JSONObject;
 /** Waits for the laptop, and ends everything when it has gone for good. */
 final class Server {
     /** A cable that wobbles comes back within this time. */
-    private static final long GRACE_MILLIS = 20_000;
+    static final long GRACE_MILLIS = 20_000;
+
+    /**
+     * The laptop says every ten seconds that it is there. One that is out of reach of the Wi-Fi says nothing, and ADB
+     * does not notice that for a long time.
+     */
+    private static final long SILENCE_MILLIS = 30_000;
+
+    private static final long CHECK_MILLIS = 5_000;
 
     private final String name;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -22,6 +31,9 @@ final class Server {
     private final Runnable leave = this::end;
     private final Body body;
     private LocalServerSocket door;
+
+    /** The last one who was here did not say good-bye. */
+    private boolean abandoned;
 
     Server(String name, String version) {
         this.name = name;
@@ -35,6 +47,7 @@ final class Server {
             throw new IllegalStateException("cannot listen", e);
         }
         main.postDelayed(leave, GRACE_MILLIS);
+        main.postDelayed(this::missTheSilent, CHECK_MILLIS);
         Thread thread = new Thread(this::welcome, "door");
         thread.start();
         System.out.println("ready"); // For whoever has started us.
@@ -72,10 +85,23 @@ final class Server {
         synchronized (clients) {
             clients.remove(client);
             if (clients.isEmpty()) {
+                abandoned = client.hasVanished();
                 main.removeCallbacks(leave);
                 main.postDelayed(leave, GRACE_MILLIS);
             }
         }
+    }
+
+    private void missTheSilent() {
+        long now = SystemClock.uptimeMillis();
+        synchronized (clients) {
+            for (Client client : clients) {
+                if (now - client.heard() > SILENCE_MILLIS) {
+                    client.hangUp();
+                }
+            }
+        }
+        main.postDelayed(this::missTheSilent, CHECK_MILLIS);
     }
 
     /** Tells everybody. */
@@ -101,8 +127,10 @@ final class Server {
             }
         }
         body.close();
+        if (abandoned) {
+            body.lockWhatWeOpened();
+        }
         Log.info("good-bye");
         System.exit(0);
     }
-
 }

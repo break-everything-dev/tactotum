@@ -17,6 +17,12 @@ import java.lang.reflect.Constructor;
  *
  * <p>We are not an app, so nobody has made a context for us. A thread object for the system's own context is made by
  * hand; the services then look at the name of the package, which has to belong to our user.
+ *
+ * <p>This file follows {@code Workarounds.java} and {@code FakeContext.java} of scrcpy 5.2
+ * (https://github.com/Genymobile/scrcpy), copyright (C) 2018 Genymobile, copyright (C) 2018-2026 Romain Vimont,
+ * licensed under the Apache License, version 2.0: see {@code crates/device/assets/scrcpy/LICENSE}. Changed for
+ * Tactotum: both were put together and written anew around {@link Hidden}, what we do not need was left out, a step that
+ * fails does not end the program, and {@link #manager} was added.
  */
 final class Shell extends ContextWrapper {
     static final String PACKAGE = "com.android.shell";

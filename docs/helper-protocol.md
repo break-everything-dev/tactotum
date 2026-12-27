@@ -15,6 +15,10 @@ helper along and only speaks with one that was built from the same file, so ther
    what ADB is; apps on the phone are turned away.
 4. When nobody has been connected for 20 seconds, the helper ends. What a connection has begun (work, a notice,
    watching) ends with that connection.
+5. The laptop says `here` every ten seconds. The helper hangs up on one from which it has heard nothing for 30 seconds,
+   because ADB does not notice for a long time that a laptop is out of reach of the Wi-Fi.
+6. Who leaves on purpose says `bye`, and the phone stays as it is. If the last one has gone without it, the helper locks
+   the phone before it ends, provided that it has opened it itself and nobody has touched the glass since.
 
 ## Messages
 
@@ -51,6 +55,8 @@ comes without being asked for: `{"news": …}`.
 | `watch` | | nothing. From now on, `moment` is news |
 | `stop_watching` | | the last `Screen` |
 | `quit` | | none; the helper ends |
+| `here` | | none |
+| `bye` | | none; the laptop hangs up |
 
 Kinds of failure: `screen_changed`, `gone`, `out_of_bounds`, `taken_over` (in all four nothing was touched),
 `no_such_app`, `other`.

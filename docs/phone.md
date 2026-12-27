@@ -81,6 +81,12 @@ We say that a code was wrong only if the phone has shown it: the field was empti
 lock screen says something else than before. If the phone stays locked without either, we say that we do not know why.
 In both cases the code is not tried again.
 
+If the laptop vanishes, there is nobody who could tell the phone to lock again. So the helper remembers that it has
+opened the phone, and locks it when it has been alone for 20 seconds: a cable that wobbles is back by then. Over Wi-Fi it
+takes up to 35 seconds more until it notices. It does not lock what a person has opened, or has touched since. It outlives
+the shell that has started it, but not Android ending ADB itself with everything that belongs to it, for example when USB
+debugging is turned off. Then the phone stays open until its own time is up.
+
 How we tell encrypted Wi-Fi from the old kind: the name of the connection says so, or the port is the one that the
 phone gives as its encrypted one. If in doubt, it counts as not encrypted.
 
@@ -105,12 +111,19 @@ hears of every click on the phone, as a screen reader does. Behind the word on e
 without width, others for each notice, so that our *Later* can be told from everybody else's. (An interface of our own
 as the target of the button was tried first: Android 10 to 16 only pass taps on to what Android itself has made.)
 
+## Who else can use the phone
+
+Whoever can reach ADB's server on this computer (at `127.0.0.1:5037`, which means every user and most programs) can use a
+phone that has allowed this computer. That is how ADB works and not our doing, but we start the server if there is none,
+and leave it running. `adb kill-server` ends this until a program needs ADB again; turning off USB debugging on the phone
+ends it for good.
+
 ## Known limits
 
 - All of this was tried on Google's emulators, Android 9 to 16, and never on a real phone. Makers change their lock
   screens, and so unlocking is the likeliest thing to need work on a phone in the hand.
-- A wrong pattern is sometimes reported as "does not say why" instead of "wrong": seen once on Android 15 in the last
-  run on eight versions. A pattern leaves no field behind that is emptied, so there is only the message to go by.
+- On Android 15 a wrong pattern is reported as "does not say why" instead of "wrong", and so the test `a_pattern_is_drawn`
+  fails there. A pattern leaves no field behind that is emptied, so there is only the message to go by.
 - A film that begins right after unlocking may get no picture at all. Seen once, on Android 13, and we do not know why.
   The error is told, and there is no film then.
 - Pairing and connecting over Wi-Fi were only tried against a made-up ADB server.
