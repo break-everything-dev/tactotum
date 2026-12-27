@@ -75,5 +75,5 @@ One test needs a keyring and is left out otherwise. In a session where GNOME Key
 $ cargo test -p tactotum-service --lib -- --ignored keyring
 ```
 
-What clients and the service say to each other is described in `crates/protocol/src/lib.rs`. An example of every line stands
+What clients and the service say to each other is described in `crates/protocol/src/`. An example of every line stands
 in `crates/protocol/tests/version_1/`, and a test sees to it that they stay understood.
