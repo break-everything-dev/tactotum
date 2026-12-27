@@ -34,7 +34,7 @@ What users notice. The format follows [Keep a Changelog](https://keepachangelog.
   guarantee; `docs/guard.md` says how good it is.
   Messages are only sent and things only deleted if the task may, or if you say yes to that one message. Only what
   Tactotum has written itself in the same run is ever sent; a draft of yours is neither sent nor touched, and what was not
-  sent is taken out of the field again.
+  sent is taken out of the field again. The same goes for an assistant that uses your phone through Tactotum.
 - The command `tactotum` for everything that the window can do, with JSON for scripts.
 - A package for Linux that brings everything except `adb` and installs for one user, without a password.
   `tactotum uninstall` removes the program as well.

@@ -16,13 +16,13 @@ use tactotum_core::run::{Outcome, Run, RunId};
 use tactotum_core::screen::{Node, Screen};
 use tactotum_core::settings::{ModelChoice, ModelService, ModelSet, Provider, Settings};
 use tactotum_core::task::{Allowed, Memory, Task, TaskId, WhenInUse};
-use tactotum_protocol::{News, Reply, Request, Skip};
+use tactotum_protocol::{Failure, News, Reply, Request, Skip};
 use tactotum_store::Folders;
 use tokio::sync::broadcast;
 use tokio::time::Instant;
 
 use crate::clockwork;
-use crate::desk::Desk;
+use crate::desk::{Caller, Desk};
 use crate::pictures::Pictures;
 use crate::pretend::{PretendPhones, world_with};
 use crate::real::RealMinds;
@@ -52,6 +52,7 @@ pub struct House {
     pub desk: Arc<Desk>,
     pub phones: Arc<PretendPhones>,
     news: broadcast::Receiver<News>,
+    caller: Caller,
 }
 
 impl House {
@@ -68,7 +69,7 @@ impl House {
         let world = change(World { clock: Arc::new(clock), ..world_with(phones.clone()) });
         let desk = Desk::open(world, Store::open(&Folders::in_one(home.path())).unwrap()).unwrap();
         tokio::spawn(clockwork::run(desk.clone()));
-        Self { home, news: desk.listen(), desk, phones }
+        Self { home, news: desk.listen(), desk, phones, caller: Caller::default() }
     }
 
     /// The service ends, and a new one begins with what is on the disk.
@@ -81,7 +82,12 @@ impl House {
     }
 
     pub async fn ask(&self, request: Request) -> Reply {
-        self.desk.ask(request).await.unwrap()
+        self.try_ask(request).await.unwrap()
+    }
+
+    /// As one and the same client.
+    pub async fn try_ask(&self, request: Request) -> Result<Reply, Failure> {
+        self.desk.ask(request, &self.caller).await
     }
 
     pub async fn save(&self, task: Task) -> TaskId {
@@ -284,7 +290,7 @@ async fn it_asks_before_it_sends_something_and_takes_silence_for_a_no() {
         let run = house.ended().await;
         assert_eq!(done(&run), answer == Some(true), "{run:?}");
         let run = run.id;
-        assert!(house.desk.ask(Request::Answer { run, yes: true }).await.is_err(), "nobody asks any more");
+        assert!(house.try_ask(Request::Answer { run, yes: true }).await.is_err(), "nobody asks any more");
     }
 }
 
@@ -300,7 +306,7 @@ async fn a_bank_that_was_left_open_does_not_stop_a_task_that_has_nothing_to_do_w
         look: None,
         allowed: None,
     };
-    assert!(house.desk.ask(open()).await.is_err(), "not even by hand");
+    assert!(house.try_ask(open()).await.is_err(), "not even by hand");
     // Its owner has opened it.
     let harmless = Settings { harmless: vec![bank.into()], ..Settings::default() };
     house.ask(Request::SaveSettings(Box::new(harmless))).await;
@@ -347,7 +353,7 @@ async fn whoever_wants_no_film_gets_no_pictures_either() {
         let id = house.save(Task { film, ..lights("") }).await;
         let run = house.run_now(&id).await;
         assert_eq!(house.ended().await.film, film);
-        let picture = house.desk.ask(Request::StepPicture { run: run.clone(), step: 1 }).await;
+        let picture = house.try_ask(Request::StepPicture { run: run.clone(), step: 1 }).await;
         assert_eq!((picture.is_ok(), house.desk.store.films.runs().contains(&run)), (film, film));
     }
 }
@@ -357,7 +363,7 @@ async fn a_till_is_not_shown_to_anybody_not_even_as_a_picture() {
     let house = House::new();
     let phone = PhoneId("made-up".into());
     house.ask(Request::Wake { phone: phone.clone() }).await;
-    let look = || house.desk.ask(Request::Look { phone: phone.clone(), picture: Some(600) });
+    let look = || house.try_ask(Request::Look { phone: phone.clone(), picture: Some(600) });
     let gesture = Gesture::open("com.example.bazaar");
     house.ask(Request::Touch { phone: phone.clone(), gesture, seen: None, look: None, allowed: None }).await;
     assert!(look().await.is_ok(), "a shop may be looked at");
@@ -385,7 +391,7 @@ async fn a_look_from_before_is_no_way_past_the_guard() {
     house.ask(Request::Wake { phone: phone.clone() }).await;
     let touch = |gesture, look: Option<u64>| {
         let allowed = look.is_some().then(Allowed::default);
-        house.desk.ask(Request::Touch { phone: phone.clone(), gesture, seen: None, look, allowed })
+        house.try_ask(Request::Touch { phone: phone.clone(), gesture, seen: None, look, allowed })
     };
     touch(Gesture::open("com.example.lumen"), None).await.unwrap();
     let Reply::Seen { screen, .. } = house.ask(Request::Look { phone: phone.clone(), picture: None }).await
@@ -481,7 +487,7 @@ async fn a_shared_notebook_is_not_taken_from_a_run_that_writes_in_it() {
     house.ask(Request::WriteNotebook(Notebook { name: "home".into(), text: "- Quiet".into() })).await;
     house.run_now(&id).await;
     house.busy_with("Asking").await;
-    let delete = || house.desk.ask(Request::DeleteNotebook { name: "home".into() });
+    let delete = || house.try_ask(Request::DeleteNotebook { name: "home".into() });
     assert!(delete().await.is_err());
     house.ended().await;
     house.ask(Request::DeleteNotebook { name: "home".into() }).await;
@@ -525,7 +531,7 @@ async fn skip_and_pause_keep_the_phone_alone() {
 #[tokio::test(start_paused = true)]
 async fn a_model_may_only_answer_with_a_schedule_that_can_be_read_back() {
     let house = House::new();
-    let ask = |when: &str| house.desk.ask(Request::InterpretSchedule { when: when.into() });
+    let ask = |when: &str| house.try_ask(Request::InterpretSchedule { when: when.into() });
     let Ok(Reply::Reading(reading)) = ask("shortly after breakfast").await else { panic!("not understood") };
     assert_eq!((reading.plain.as_str(), reading.notes.len()), ("Every day at 08:30", 1));
     let Ok(Reply::Reading(reading)) = ask("at noon").await else { panic!("not understood") };

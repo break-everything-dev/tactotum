@@ -91,14 +91,14 @@ async fn the_evening_that_was_pressed_is_left_out_also_after_a_restart() {
     let Reply::Upcoming(due) = house.ask(Request::Upcoming { days: 3 }).await else { panic!("nothing due") };
     house.ask(Request::Skip { task: id.clone(), how: Skip::At(due[1].at) }).await;
     let wrong = Request::Skip { task: id.clone(), how: Skip::At(due[1].at + 1.minute()) };
-    assert!(house.desk.ask(wrong).await.unwrap_err().what.contains("not due at that time"));
+    assert!(house.try_ask(wrong).await.unwrap_err().what.contains("not due at that time"));
     house.restart();
     for day in ["27 19:30", "29 19:30"] {
         let run = house.ended().await;
         assert_eq!(house.time(run.started), day);
     }
     let today = Request::Skip { task: id, how: Skip::Today };
-    let nothing = house.desk.ask(today).await.unwrap_err();
+    let nothing = house.try_ask(today).await.unwrap_err();
     assert!(nothing.what.contains("not due any more today"), "{nothing}");
 }
 
@@ -117,7 +117,7 @@ async fn a_pause_says_until_when_and_ends_by_itself() {
     let now = status(&house).await;
     assert!(!now.paused && now.paused_until.is_none());
     assert!(
-        house.desk.ask(Request::Pause { paused: true, until: Some(until) }).await.is_err(),
+        house.try_ask(Request::Pause { paused: true, until: Some(until) }).await.is_err(),
         "that is over"
     );
 }

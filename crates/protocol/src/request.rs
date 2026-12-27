@@ -254,7 +254,8 @@ pub enum Request {
         #[serde(default)]
         look: Option<u64>,
         /// What it may do. `None`: a person does it and has decided for themselves. Programs that act for a person
-        /// have to say what they were allowed. Money is out of bounds for everybody.
+        /// have to say what they were allowed, and send only what they have written themselves over the same connection.
+        /// Money is out of bounds for everybody.
         #[serde(default)]
         allowed: Option<Allowed>,
     },

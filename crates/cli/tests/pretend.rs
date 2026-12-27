@@ -228,18 +228,31 @@ fn an_assistant_does_not_touch_what_it_has_not_seen() {
     assert!(one.tool("phone_tap", &json!({ "x": 500, "y": 200 })).is_ok(), "now it knows what is there");
 }
 
+/// Tries to send and to replace what stands in the field, and goes back to the list of chats.
+fn not_from_the_one_before(assistant: &mut Assistant, chat: &str) -> String {
+    let write = json!({ "on": number(chat, "] field"), "text": "Good evening!" });
+    let send = json!({ "on": number(chat, "“Send”") });
+    for (tool, arguments) in [("phone_tap", send), ("phone_write", write)] {
+        let refused = assistant.tool(tool, &arguments).unwrap_err();
+        assert!(refused.contains("a draft that is not yours"), "{refused}");
+    }
+    let mut chats = chat.to_owned();
+    while chats.contains("] field") {
+        chats = assistant.tool("phone_press", &json!({ "key": "back" })).unwrap();
+    }
+    chats
+}
+
 #[test]
 fn an_assistant_can_use_the_phone_but_not_send_anything_unless_it_may() {
     let house = House::new();
-    for (options, may) in [(&[][..], false), (&["--may-send"][..], true)] {
+    for (options, with, may) in [(&[][..], "Robin", false), (&["--may-send"][..], "Mum", true)] {
         let mut assistant = Assistant::new(&house, options);
         assistant.tool("phone_wake", &json!({})).unwrap();
         let chats = assistant.tool("phone_open", &json!({ "app": "Chatter" })).unwrap();
-        let chat = if chats.contains("] field") {
-            chats
-        } else {
-            assistant.tool("phone_tap", &json!({ "on": number(&chats, "Robin") })).unwrap()
-        };
+        // The one before has left its draft there.
+        let chats = if may { not_from_the_one_before(&mut assistant, &chats) } else { chats };
+        let chat = assistant.tool("phone_tap", &json!({ "on": number(&chats, with) })).unwrap();
         let write = json!({ "on": number(&chat, "] field"), "text": "Good morning!" });
         let written = assistant.tool("phone_write", &write).unwrap();
         let sent = assistant.tool("phone_tap", &json!({ "on": number(&written, "“Send”") }));

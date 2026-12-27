@@ -8,6 +8,7 @@ use tactotum_core::run::Outcome;
 use tactotum_device::{Locked, Trouble};
 use tactotum_protocol::{Failure, Reply, Request, Secret, UnlockCode};
 
+use crate::desk::Caller;
 use crate::pretend::Verdict;
 use crate::tests::{House, done, lights};
 
@@ -30,7 +31,7 @@ async fn set_code(house: &House) {
 }
 
 async fn wake(house: &House) -> Result<Reply, Failure> {
-    let answer = house.desk.ask(Request::Wake { phone: phone() });
+    let answer = house.try_ask(Request::Wake { phone: phone() });
     tokio::time::timeout(Duration::from_mins(5), answer).await.expect("the phone does not answer")
 }
 
@@ -58,7 +59,7 @@ async fn a_wrong_code_is_sent_once_whoever_asks_and_also_after_a_restart() {
             let refused = wake(&house).await.unwrap_err();
             assert!(refused.what.contains("not sent again"), "{refused}");
         }
-        assert!(house.desk.ask(Request::TryUnlock { phone: phone() }).await.is_err());
+        assert!(house.try_ask(Request::TryUnlock { phone: phone() }).await.is_err());
         house.restart();
         assert!(wake(&house).await.is_err());
         house.save(lights("every 30 minutes")).await;
@@ -115,7 +116,8 @@ async fn unlocking_by_hand_gives_a_code_one_more_try_and_no_more() {
 async fn a_code_that_nobody_lives_to_hear_of_counts_as_refused() {
     let mut house = house(Verdict::Silence).await;
     let desk = Arc::clone(&house.desk);
-    let waking = tokio::spawn(async move { desk.ask(Request::Wake { phone: phone() }).await });
+    let waking =
+        tokio::spawn(async move { desk.ask(Request::Wake { phone: phone() }, &Caller::default()).await });
     tokio::time::sleep(Duration::from_secs(2)).await;
     assert_eq!(codes(&house), 1);
     waking.abort();

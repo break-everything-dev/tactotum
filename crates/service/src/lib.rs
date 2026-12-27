@@ -10,6 +10,8 @@ mod clock;
 mod clockwork;
 mod desk;
 mod door;
+#[cfg(test)]
+mod drafts_tests;
 mod kernel;
 mod leftovers;
 mod log;

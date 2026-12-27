@@ -15,8 +15,8 @@ use tactotum_core::task::Allowed;
 use tactotum_device::Trouble;
 use tactotum_protocol::{AppCard, Failure, NearbyPhone, News, PhoneCard, Reply};
 
-use super::Desk;
 use super::again::{again, names_a_thing};
+use super::{Caller, Desk};
 use crate::store::{failure, phone_trouble};
 use crate::world::Handset;
 
@@ -160,13 +160,14 @@ impl Desk {
     }
 
     /// Does something by hand, or for a program. It goes past the guard like everything else.
-    pub async fn touch(&self, phone: &PhoneId, touch: Touch) -> Result<(), Failure> {
+    pub async fn touch(&self, phone: &PhoneId, touch: Touch, by: &Caller) -> Result<(), Failure> {
         let Touch { gesture, seen, look, allowed } = touch;
         // A program does not get in the way of a task. A person may.
         let queue = self.queue(phone);
         let _turn =
             if allowed.is_some() { Some(queue.try_lock().map_err(|_| in_use_by_a_task())?) } else { None };
-        // Whoever does it with their own hand has decided to send or delete something.
+        // Whoever does it with their own hand has decided to send or delete something, whoever has written it.
+        let program = allowed.is_some().then_some(by);
         let allowed = allowed.unwrap_or(Allowed { send: true, delete: true, apps: Vec::new() });
         let handset = self.handset(phone).await?;
         let guard = self.guard(&*handset).await?;
@@ -187,9 +188,17 @@ impl Desk {
         };
         let cleared =
             guard.clear(&screen, gesture, &allowed).map_err(|refusal| failure(refusal.to_string(), None))?;
+        let gesture = &cleared.intent().gesture;
+        if let Some(program) = program {
+            program.may(phone, &guard, &screen, gesture)?;
+        }
         handset.act(&cleared).await.map_err(lost)?;
         // Whoever looks next should see what has come of it.
         let _ = handset.settle(QUIET, LONG_ENOUGH).await;
+        if let Some(program) = program {
+            let now = if program.wants_to_see(phone, gesture) { handset.look().await.ok() } else { None };
+            program.has_done(phone, &guard, &screen, gesture, now.as_ref());
+        }
         Ok(())
     }
 

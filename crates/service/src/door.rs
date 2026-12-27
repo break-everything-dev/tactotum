@@ -18,7 +18,7 @@ use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::{broadcast, mpsc, oneshot};
 use zeroize::Zeroize as _;
 
-use crate::desk::Desk;
+use crate::desk::{Caller, Desk};
 use crate::pictures::Pictures;
 use crate::store::{failure, phone_trouble};
 use crate::world::View;
@@ -154,6 +154,7 @@ async fn listen(
     let mut line = Vec::new();
     let mut knows_us = false;
     let mut hears_news = false;
+    let caller = Arc::new(Caller::default());
     loop {
         line.clear();
         match (&mut *reading).take(LONGEST).read_until(b'\n', &mut line).await {
@@ -208,9 +209,9 @@ async fn listen(
             },
             _ => {}
         }
-        let (desk, out) = (desk.clone(), out.clone());
+        let (desk, out, caller) = (desk.clone(), out.clone(), caller.clone());
         tokio::spawn(async move {
-            let result = desk.ask(call.request).await;
+            let result = desk.ask(call.request, &caller).await;
             let _ = out.send(Line::Reply { id, result }.into()).await;
         });
     }

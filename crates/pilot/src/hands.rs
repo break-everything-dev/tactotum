@@ -274,7 +274,7 @@ impl Flight<'_> {
 
     /// If this sends something: what, and to whom, in words on which its owner can decide.
     async fn sending(&mut self, screen: &Screen, gesture: &Gesture, words: &str) -> Going<Option<String>> {
-        if !self.is_sending(screen, gesture) {
+        if !self.guard.is_sending(screen, gesture) {
             return Ok(None);
         }
         let fields = screen

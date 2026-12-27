@@ -5,6 +5,7 @@
 
 mod apps;
 mod care;
+mod drafts;
 mod fields;
 mod gates;
 mod hosts;
@@ -29,6 +30,7 @@ use crate::{
     words::{comparable, quoted},
 };
 use care::Care;
+pub use drafts::{field_of, is_same, is_same_field, stands_in};
 pub use fields::Field;
 use gates::Touching;
 use hosts::Address;

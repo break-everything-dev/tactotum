@@ -8,12 +8,11 @@ use std::time::Duration;
 
 use tactotum_core::{
     gesture::{Gesture, Key, Target},
-    guard::{Field, Refusal},
+    guard::{field_of, is_same, is_same_field, stands_in},
     route::{Route, RouteDeed, find},
     run::Outcome,
     screen::{Node, NodeId, Screen, tree::Tree},
     task::Allowed,
-    words::comparable,
 };
 
 use crate::{
@@ -47,18 +46,13 @@ impl Flight<'_> {
     /// Writing would replace what somebody else has written and not sent yet.
     pub async fn spare_their_draft(&mut self, screen: &Screen, gesture: &Gesture) -> Going<()> {
         let Gesture::Write { target, text, .. } = gesture else { return Ok(()) };
-        let tree = Tree::new(screen);
-        let id = match target {
-            Some(Target::Node(id)) => Some(*id),
-            Some(Target::Point(point)) => tree.at(*point),
-            None => screen.iter().find(|(_, node)| node.focused).map(|(id, _)| id),
-        };
+        let id = field_of(screen, target.as_ref());
         let is_theirs = |(there, node): &(NodeId, &Node)| {
             Some(*there) == id && self.whose(node) == Whose::Theirs && !is_same(&node.text, text)
         };
-        let theirs = self.filled(screen).into_iter().find(is_theirs);
+        let theirs = self.guard.filled(screen).into_iter().find(is_theirs);
         match theirs {
-            Some((id, _)) if self.goes_to_somebody(screen, id) => Err(self.their_draft(screen).await?),
+            Some((id, _)) if self.guard.goes_to_somebody(screen, id) => Err(self.their_draft(screen).await?),
             _ => Ok(()),
         }
     }
@@ -71,11 +65,12 @@ impl Flight<'_> {
         let since_the_last = self.trace.iter().rev().take_while(|deed| !deed.sends);
         let earlier: Vec<Screen> =
             since_the_last.filter(of_the_same_app).map(|deed| deed.before.clone()).collect();
-        let Some(page) = [screen].into_iter().chain(&earlier).find(|page| !self.filled(page).is_empty())
+        let Some(page) =
+            [screen].into_iter().chain(&earlier).find(|page| !self.guard.filled(page).is_empty())
         else {
             return Ok(None);
         };
-        let filled = self.filled(page);
+        let filled = self.guard.filled(page);
         let not_ours = || filled.iter().filter(|(_, node)| self.whose(node) != Whose::Ours);
         // What the task speaks of may be left over from a run that was cut off.
         let is_theirs =
@@ -93,13 +88,7 @@ impl Flight<'_> {
             self.trace.iter().any(|deed| writes(&deed.what))
                 || route.steps[at + 1..].iter().any(|step| writes(&step.deed))
         };
-        self.is_sending(screen, gesture) && !is_written()
-    }
-
-    /// The guard calls this sending.
-    pub fn is_sending(&self, screen: &Screen, gesture: &Gesture) -> bool {
-        let nothing_goes_out = Allowed { send: false, delete: true, apps: Vec::new() };
-        matches!(self.guard.clear(screen, gesture.clone(), &nothing_goes_out), Err(Refusal::Send(_)))
+        self.guard.is_sending(screen, gesture) && !is_written()
     }
 
     /// The model is about to leave a page on which it has written something and not sent it.
@@ -175,8 +164,10 @@ impl Flight<'_> {
 
     /// A message of this run that can be read in its field.
     fn our_draft(&self, screen: &Screen) -> Option<(NodeId, String)> {
-        let ours = self.filled(screen).into_iter().filter(|(_, node)| self.whose(node) != Whose::Theirs);
-        ours.map(|(id, node)| (id, node.text.clone())).find(|(id, _)| self.goes_to_somebody(screen, *id))
+        let ours =
+            self.guard.filled(screen).into_iter().filter(|(_, node)| self.whose(node) != Whose::Theirs);
+        ours.map(|(id, node)| (id, node.text.clone()))
+            .find(|(id, _)| self.guard.goes_to_somebody(screen, *id))
     }
 
     /// The messages that were written since something was sent, and not taken back.
@@ -185,7 +176,8 @@ impl Flight<'_> {
         let is_message = |(at, deed): &(usize, &Deed)| {
             let RouteDeed::Write { field, text, .. } = &deed.what else { return false };
             let goes = |screen: &Screen| {
-                find(&Tree::new(screen), field).is_some_and(|found| self.goes_to_somebody(screen, found.node))
+                find(&Tree::new(screen), field)
+                    .is_some_and(|found| self.guard.goes_to_somebody(screen, found.node))
             };
             !text.is_empty()
                 && !self.withdrawn.iter().any(|(when, gone)| when > at && is_same(gone, text))
@@ -193,30 +185,6 @@ impl Flight<'_> {
                 && (goes(&deed.before) || deed.after.as_ref().is_some_and(goes))
         };
         self.trace.iter().enumerate().skip(since).filter(is_message).map(|(_, deed)| deed).collect()
-    }
-
-    /// Fields with something in them that would go out with a message.
-    fn filled<'s>(&self, screen: &'s Screen) -> Vec<(NodeId, &'s Node)> {
-        let has_text = |node: &Node| {
-            node.editable
-                && !node.password
-                && !node.text.trim().is_empty()
-                && node.text.trim() != node.hint.trim()
-        };
-        let filled = screen.iter().filter(|(_, node)| has_text(node));
-        filled.filter(|(id, _)| self.guard.field(screen, *id) != Field::Search).collect()
-    }
-
-    /// What is written into this field is for other people: its name says so, or there is a button beside it that sends.
-    fn goes_to_somebody(&self, screen: &Screen, id: NodeId) -> bool {
-        let sends = |id: NodeId| self.is_sending(screen, &Gesture::Tap(Target::Node(id)));
-        match self.guard.field(screen, id) {
-            Field::Message => true,
-            Field::Search => false,
-            Field::Other => screen
-                .iter()
-                .any(|(id, node)| node.touchable() && !node.editable && node.enabled && sends(id)),
-        }
     }
 
     fn whose(&self, node: &Node) -> Whose {
@@ -230,13 +198,13 @@ impl Flight<'_> {
             return Whose::Ours;
         }
         // What the app has made of it: of "Robin", for example, the address of Robin.
-        let same_field = |other: &&Node| {
-            other.editable
-                && (&other.name, &other.hint, &other.class) == (&node.name, &node.hint, &node.class)
-                && !(node.name.is_empty() && node.hint.is_empty())
-        };
         let there = |screen: &Screen| {
-            screen.nodes.iter().find(same_field).map(|field| field.text.trim().to_owned()).unwrap_or_default()
+            screen
+                .nodes
+                .iter()
+                .find(|other| is_same_field(node, other))
+                .map(|field| field.text.trim().to_owned())
+                .unwrap_or_default()
         };
         for deed in self.trace.iter().rev() {
             let Some(after) = &deed.after else { continue };
@@ -259,26 +227,6 @@ impl Flight<'_> {
             "{draft}. I have not touched it, and nothing was sent. Send it or delete it, and then start the task again."
         )))
     }
-}
-
-/// The same words. An app may put a blank behind them, or make a picture of a smiley.
-fn is_same(one: &str, other: &str) -> bool {
-    let letters = |text: &str| -> String {
-        text.chars().filter(|letter| letter.is_alphanumeric()).flat_map(char::to_lowercase).collect()
-    };
-    let (one, other) = (one.trim(), other.trim());
-    !one.is_empty() && (one == other || !letters(one).is_empty() && letters(one) == letters(other))
-}
-
-/// All words of the one stand in the other, in this order and as whole words.
-fn stands_in(text: &str, other: &str) -> bool {
-    let words = |text: &str| {
-        let words = comparable(text);
-        let words: Vec<&str> =
-            words.split(|letter: char| !letter.is_alphanumeric()).filter(|word| !word.is_empty()).collect();
-        format!(" {} ", words.join(" "))
-    };
-    !text.trim().is_empty() && words(other).contains(&words(text))
 }
 
 pub fn with(outcome: Outcome, more: &str) -> Outcome {

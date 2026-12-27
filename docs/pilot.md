@@ -129,6 +129,9 @@ posts, comments, mails and forms.
   nothing is touched any more; then the run says what is left, and where.
 - **A route that sends without writing is not learnt**, and one from another day is refused.
 
+Programs that touch the phone through the service, such as an assistant, are held to the first two rules as well
+(`service/src/desk/drafts.rs`): what counts is what they have written over the same connection.
+
 What it cannot see: a photo that somebody has put into a draft, and texts in apps that do not tell what is in their
 fields. Fields that an app has filled in by itself, such as a signature or a name in a form, count as somebody else's, so
 a task may stop there without need.

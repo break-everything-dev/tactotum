@@ -30,6 +30,8 @@ Others want something like this in their configuration:
 - **Money.** Apps and screens that deal with it are refused, and are not even shown.
 - **Send or delete**, unless you have said so when you set it up: `tactotum mcp --may-send --may-delete`. With `do_task` it can
   ask for something to be sent, and you are asked in the window or on the desktop.
+- **Send your drafts**, whatever it may do otherwise. Only what it has written itself since it was started goes out. What
+  somebody else has begun to write, you or another assistant, it can neither send nor change.
 - **Unlock codes and keys** are never given to it.
 - **Get in the way** of a task that is running.
 

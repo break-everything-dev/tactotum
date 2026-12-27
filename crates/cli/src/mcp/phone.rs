@@ -7,7 +7,7 @@ use tactotum_core::gesture::{Gesture, Target};
 use tactotum_core::phone::{Phone, PhoneId};
 use tactotum_core::screen::{NodeId, Screen};
 use tactotum_core::task::Allowed;
-use tactotum_protocol::{Reply, Request};
+use tactotum_protocol::{Reply, Request, VERSION};
 use tokio::sync::Mutex;
 
 use super::screen::list;
@@ -29,6 +29,9 @@ pub struct Hands {
     seen: Mutex<HashMap<PhoneId, Screen>>,
     /// Phones that were locked before they were woken for the assistant.
     woken: Mutex<HashSet<PhoneId>>,
+    /// The connection for everything that is done on a phone. The service knows by it what this assistant has written,
+    /// and sends nothing else.
+    line: Mutex<Option<Client>>,
 }
 
 /// Says why something does not work.
@@ -49,10 +52,10 @@ pub fn text(text: impl Into<String>) -> Content {
 impl Hands {
     pub fn new(may_send: bool, may_delete: bool) -> Self {
         let allowed = Allowed { send: may_send, delete: may_delete, apps: Vec::new() };
-        Self { allowed, seen: Mutex::default(), woken: Mutex::default() }
+        Self { allowed, seen: Mutex::default(), woken: Mutex::default(), line: Mutex::default() }
     }
 
-    /// Asks the service. Each tool has a connection of its own, so that several can work at the same time.
+    /// Asks the service. Each question has a connection of its own, so that several can be answered at the same time.
     pub async fn ask(&self, request: Request) -> Result<Reply, String> {
         let asked = async { Client::call_or_start().await?.ask(request).await };
         asked.await.map_err(|trouble| say(&trouble))
@@ -87,8 +90,23 @@ impl Hands {
             return Err("Call phone_screen first: numbers and places come from what it shows.".to_owned());
         }
         let allowed = Some(self.allowed.clone());
-        self.ask(Request::Touch { phone: phone.clone(), gesture, seen: None, look, allowed }).await?;
+        let touch = Request::Touch { phone: phone.clone(), gesture, seen: None, look, allowed };
+        self.act(touch).await.map_err(|trouble| say(&trouble))?;
         self.look(phone, false).await
+    }
+
+    async fn act(&self, touch: Request) -> Result<Reply, Trouble> {
+        let mut line = self.line.lock().await;
+        // The service may have begun anew. That is found out with something that can be asked twice.
+        let is_there = match line.as_mut() {
+            Some(client) => client.ask(Request::Hello { version: VERSION }).await.is_ok(),
+            None => false,
+        };
+        if !is_there {
+            *line = Some(Client::call_or_start().await?);
+        }
+        let client = line.as_mut().ok_or(Trouble::NotRunning)?;
+        client.ask(touch).await
     }
 
     pub async fn wake(&self, phone: &PhoneId) -> Outcome {

@@ -5,8 +5,8 @@ use std::sync::Arc;
 use tactotum_core::schedule;
 use tactotum_protocol::{Failure, News, Reply, Request, VERSION};
 
-use super::Desk;
 use super::phones::Touch;
+use super::{Caller, Desk};
 use crate::runner::Wish;
 use crate::store::{failure, phone_trouble};
 
@@ -17,7 +17,7 @@ const MOST_TIMES: usize = 1000;
 
 impl Desk {
     /// Answers a request. [`Request::Mirror`] is the business of the door.
-    pub async fn ask(self: &Arc<Self>, request: Request) -> Result<Reply, Failure> {
+    pub async fn ask(self: &Arc<Self>, request: Request, by: &Caller) -> Result<Reply, Failure> {
         let done = |()| Reply::Done;
         match request {
             Request::Hello { .. } => {
@@ -55,7 +55,7 @@ impl Desk {
             Request::CancelShowing { phone } => self.cancel_showing(&phone).await.map(done),
             Request::Mirror { .. } => Err(failure("this connection cannot show the screen", None)),
             Request::Touch { phone, gesture, seen, look, allowed } => {
-                self.touch(&phone, Touch { gesture, seen, look, allowed }).await.map(done)
+                self.touch(&phone, Touch { gesture, seen, look, allowed }, by).await.map(done)
             }
             Request::Look { phone, picture } => self.look(&phone, picture).await,
             Request::Wake { phone } => self.wake(&phone).await.map(done),
