@@ -149,6 +149,17 @@ impl View {
     }
 }
 
+/// What a page calls itself: the first thing at its top that can be read and does nothing.
+pub fn title(screen: &Screen) -> Option<&str> {
+    let tree = Tree::new(screen);
+    let at_the_top = |node: &Node| node.bounds.centre().y < screen.size.height / 5;
+    screen
+        .iter()
+        .filter(|(id, node)| at_the_top(node) && !node.says().is_empty() && tree.touched(*id).is_none())
+        .map(|(_, node)| node.says())
+        .next()
+}
+
 /// A text that belongs to nothing that can be touched.
 fn reading(tree: &Tree<'_>, id: NodeId, node: &Node) -> Option<String> {
     let says = node.says();

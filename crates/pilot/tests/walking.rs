@@ -350,6 +350,8 @@ async fn detours_are_not_learned() {
     let model = script([
         json!([{ "act": "open", "app": "Lumen" }]),
         json!([{ "act": "tap", "on": "Kitchen" }]),
+        // Whoever leaves a page at once is asked whether that is meant.
+        json!([{ "act": "key", "name": "back" }]),
         json!([{ "act": "key", "name": "back" }]),
         json!([{ "act": "scroll", "way": "down" }]),
         json!([{ "act": "tap", "on": "Living room" }]),

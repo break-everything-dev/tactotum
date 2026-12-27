@@ -14,6 +14,7 @@ use crate::{
     flight::{Flight, Going, lost},
     hands::{Act, Did},
     obstacles::{is_blank, is_loading, way_past},
+    trace::told,
     walk::{route_act, target},
 };
 
@@ -204,7 +205,7 @@ impl Flight<'_> {
         let Some(looks) = Looks::of(&Tree::new(screen), node) else { return Ok(()) };
         self.landed(screen);
         let deed = RouteDeed::Tap(looks);
-        let words = deed.in_words();
+        let words = told(&deed);
         let act = Act { aside: true, ..route_act(Gesture::Tap(Target::Node(node)), deed, None) };
         if self.act(screen, act).await? == Did::Yes {
             self.note(&format!("{words}, because something was in the way"));

@@ -1,6 +1,6 @@
 //! Working out what to do, with a model: look, ask, do, look again.
 
-use std::sync::Arc;
+use std::{fmt::Write, sync::Arc};
 
 use tactotum_core::{
     ports::{Message, Model, Part, Question, Speaker},
@@ -17,6 +17,7 @@ use crate::{
     circles::Progress,
     flight::{Flight, Going, lost},
     prompt,
+    trace::told,
     view::View,
     wishes::{self, Possible, Wish},
 };
@@ -57,19 +58,12 @@ impl Flight<'_> {
             self.check(&screen)?;
             let print = landmarks::fingerprint(&screen);
             if let Some(deed) = self.trace.last() {
-                let changed = !deed.was_in_vain();
-                let state = deed.new_state();
-                self.circles.stepped(changed);
-                if let Some(on) = state
-                    && let Some(line) = self.history.last_mut().filter(|line| !line.ends_with(" now)"))
+                self.circles.stepped(!deed.was_in_vain());
+                let words = told(&deed.what);
+                if let Some(effect) = deed.effect()
+                    && let Some(line) = self.history.last_mut().filter(|line| line.ends_with(&words))
                 {
-                    line.push_str(if on { " (it is ON now)" } else { " (it is OFF now)" });
-                }
-                if !changed
-                    && let Some(line) =
-                        self.history.last_mut().filter(|line| !line.contains("nothing changed"))
-                {
-                    line.push_str(" (nothing changed)");
+                    let _ = write!(line, " ({effect})");
                 }
             }
             let progress = self.circles.deciding(print);
@@ -146,6 +140,7 @@ impl Flight<'_> {
         }
         now.push('\n');
         now.push_str(&prompt::screen(&app, &view.text));
+        now.push_str(&prompt::reminder(&self.job.instructions, self.history.last()));
         parts.extend(picture.clone().map(Part::Picture));
         parts.push(Part::Text(now));
         let sees =

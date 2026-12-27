@@ -16,7 +16,9 @@ use tokio::time::Instant;
 use crate::{
     flight::{Flight, Going, lost},
     hands::{Act, Did},
+    trace::told,
     view::View,
+    walk::target,
     wishes::{Decision, Wish},
     work::{Asked, sentence},
 };
@@ -81,6 +83,9 @@ impl Flight<'_> {
                     None => screen = self.look().await?,
                 }
             }
+            if index == 0 && self.has_second_thoughts(&wish, node, &screen, print) {
+                return Ok(Asked::Going);
+            }
             let gestures = match self.what_is_meant(wish, node.zip(looks), &screen, picture).await? {
                 Meant::Gestures(gestures) => gestures,
                 Meant::Done(say) => match self.accept_done(&say) {
@@ -90,7 +95,7 @@ impl Flight<'_> {
                 Meant::Nothing => break,
             };
             for (position, (gesture, deed)) in gestures.into_iter().enumerate() {
-                let words = deed.in_words();
+                let words = told(&deed);
                 let first = index == 0 && position == 0;
                 if first && self.circles.trying(print, &words) >= 2 {
                     self.note(&format!(
@@ -130,6 +135,56 @@ impl Flight<'_> {
         Ok(Asked::Going)
     }
 
+    /// What small models do although it leads nowhere: they leave the page that they have just reached, and switch off
+    /// what they have just switched on. They are told so once. Whoever insists has a reason.
+    fn has_second_thoughts(
+        &mut self,
+        wish: &Wish,
+        node: Option<NodeId>,
+        screen: &Screen,
+        print: u64,
+    ) -> bool {
+        let Some(last) = self.trace.last().filter(|deed| !deed.was_in_vain() && !deed.aside) else {
+            return false;
+        };
+        let leaves = matches!(wish, Wish::Press(Key::Back | Key::Home));
+        if leaves && matches!(last.what, RouteDeed::Tap(_) | RouteDeed::Open { .. }) {
+            // The first time in a run, and whenever this page has been left like that before.
+            let insists = self.asked_to_stay == Some(self.trace.len());
+            if !insists && (self.asked_to_stay.is_none() || self.left.contains(&print)) {
+                self.asked_to_stay = Some(self.trace.len());
+                self.note(
+                    "You wanted to leave this page, which the last step has brought up. That was not done. If the task is \
+                     done, answer \"done\". If not, look for the next step on this page",
+                );
+                return true;
+            }
+            self.left.insert(print);
+        }
+        if let (Wish::Tap(_), Some(node)) = (wish, node.and_then(|id| screen.node(id)))
+            && node.checkable
+        {
+            let tree = Tree::new(screen);
+            let is_it = |looks: &Looks| {
+                find(&tree, looks).and_then(|found| tree.node(found.node)).is_some_and(|found| found == node)
+            };
+            let own = self.trace.iter().rev().find(|deed| {
+                deed.known.is_none() && target(&deed.what).is_some_and(is_it) && deed.new_state().is_some()
+            });
+            if own.and_then(crate::trace::Deed::new_state) == Some(node.checked)
+                && self.circles.trying(print, "undo") == 0
+            {
+                let state = if node.checked { "ON" } else { "OFF" };
+                self.note(&format!(
+                    "You wanted to touch a switch again that is {state} because of you. That would undo it, so it was not \
+                     done. If everything is as the task wants it, answer \"done\". If not, do what is still missing"
+                ));
+                return true;
+            }
+        }
+        false
+    }
+
     async fn what_is_meant(
         &mut self,
         wish: Wish,
@@ -158,6 +213,14 @@ impl Flight<'_> {
             }
             Wish::Write { text, enter, .. } => {
                 let Some((id, field)) = thing else { return Ok(Meant::Nothing) };
+                if !screen.node(id).is_some_and(|node| node.editable) {
+                    // Often this is what the field hides behind: a search that opens, or the person to be written to.
+                    self.note("That is no field to write into, so it was only tapped. Write as soon as there is a field");
+                    return Ok(Meant::Gestures(vec![(
+                        Gesture::Tap(Target::Node(id)),
+                        RouteDeed::Tap(field),
+                    )]));
+                }
                 let gesture =
                     Gesture::Write { target: Some(Target::Node(id)), text: text.clone(), replace: true };
                 let mut gestures = vec![(gesture, RouteDeed::Write { field, text, replace: true })];

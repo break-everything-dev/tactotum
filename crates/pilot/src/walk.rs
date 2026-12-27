@@ -20,6 +20,7 @@ use crate::{
     hands::{Act, Did},
     obstacles::is_loading,
     reach::{MOST_ASIDE, PATIENCE_WITH_STRANGERS, Reached, STILL, in_the_way},
+    trace::told,
     work::Asked,
 };
 
@@ -121,7 +122,7 @@ impl Flight<'_> {
                 }
             }
         };
-        let words = deed.in_words();
+        let words = told(&deed);
         match self.act(&screen, route_act(gesture, deed, Some(at))).await? {
             Did::Yes => {
                 self.note(&words);
@@ -173,7 +174,7 @@ impl Flight<'_> {
         let step = &route.steps[at];
         self.note(&format!(
             "(In an earlier run the next step was this: {}. It cannot simply be repeated: {why}. Decide how to go on)",
-            step.deed.in_words()
+            told(&step.deed)
         ));
         loop {
             let before = self.trace.len();

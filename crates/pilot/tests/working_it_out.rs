@@ -51,12 +51,19 @@ async fn the_screen_is_told_briefly_and_completely() {
     let model = script(lamp_answers());
     fly(&phone, job(LAMP), &models(&model)).await;
     let asked = model.asked();
-    let room = screen_of(&asked[2]);
+    let words = screen_of(&asked[2]);
+    let (room, reminder) = words.split_once("\n\n").unwrap();
+    // What a small model reads last is what it goes by.
+    assert!(
+        reminder.contains("Last step: 2. Tap “Living room” (now on the page “Living room”)"),
+        "{reminder}"
+    );
+    assert!(reminder.starts_with(&format!("The task was: {LAMP}")), "{reminder}");
     assert_eq!(
         room,
         "<screen app=\"Lumen\">\n[1] icon \"Navigate up\"\n- \"Living room\"\n[2] switch \"Ceiling lamp\" is OFF\n\
          [3] switch \"Reading lamp\" is OFF\n[4] switch \"Fairy lights\" is ON\n\
-         [5] button \"All lights off\"\n</screen>\nWhat next?"
+         [5] button \"All lights off\"\n</screen>"
     );
     let rooms = screen_of(&asked[1]);
     assert!(rooms.contains("[2] button \"Hall\" (1 light on)"), "{rooms}");
@@ -176,6 +183,63 @@ async fn a_window_that_is_still_empty_is_not_taken_for_a_painted_one() {
         let known = Job { route: Some(route.clone()), ..job(LAMP) };
         is_done(&fly(&phone, known, &Models::default()).await);
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn nobody_undoes_at_once_what_has_just_been_done() {
+    let phone = FakePhone::default();
+    let model = script([
+        json!([{ "act": "open", "app": "Lumen" }]),
+        json!([{ "act": "tap", "on": "Living room" }]),
+        json!([{ "act": "key", "name": "back" }]),
+        json!([{ "act": "tap", "on": "Ceiling lamp" }]),
+        json!([{ "act": "tap", "on": "Ceiling lamp" }]),
+        json!([{ "act": "done", "say": "It is on." }]),
+    ]);
+    let report = fly(&phone, job(LAMP), &models(&model)).await;
+    is_done(&report);
+    assert!(lamp_is_on(&phone));
+    assert_eq!(what(&report), ["Opened Lumen", "Tapped “Living room”", "Tapped “Ceiling lamp”"]);
+    let asked = model.asked();
+    assert!(words(&asked[3]).contains("You wanted to leave this page"));
+    assert!(words(&asked[4]).contains("Tap “Ceiling lamp” (it is ON now)"));
+    assert!(words(&asked[5]).contains("a switch again that is ON because of you"));
+}
+
+#[tokio::test(start_paused = true)]
+async fn whoever_insists_may_go_back_and_switch_off() {
+    let phone = FakePhone::default();
+    let twice = |deed: Value| [json!([deed.clone()]), json!([deed])];
+    let mut answers = vec![
+        json!([{ "act": "open", "app": "Lumen" }]),
+        json!([{ "act": "tap", "on": "Living room" }]),
+        json!([{ "act": "tap", "on": "Ceiling lamp" }]),
+    ];
+    answers.extend(twice(json!({ "act": "tap", "on": "Ceiling lamp" })));
+    answers.extend(twice(json!({ "act": "key", "name": "back" })));
+    answers.push(json!([{ "act": "done", "say": "It was on for a moment." }]));
+    let report = fly(&phone, job("Let the ceiling lamp flash once."), &models(&script(answers))).await;
+    is_done(&report);
+    assert!(!lamp_is_on(&phone));
+    assert_eq!(what(&report)[3..], ["Tapped “Ceiling lamp”", "Pressed back"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn writing_on_a_button_touches_it() {
+    let phone = FakePhone::default();
+    let mut job = job("Say hello to Robin in Chatter.");
+    job.allowed.send = true;
+    let model = script([
+        json!([{ "act": "open", "app": "Chatter" }]),
+        json!([{ "act": "write", "on": "\"Robin\"", "text": "Hello" }]),
+        json!([{ "act": "write", "on": "Write a message", "text": "Hello" }]),
+        json!([{ "act": "tap", "on": "\"Send\"" }]),
+        json!([{ "act": "done", "say": "Sent." }]),
+    ]);
+    let report = fly(&phone, job, &models(&model)).await;
+    is_done(&report);
+    assert_eq!(what(&report)[1], "Tapped “Robin”");
+    assert_eq!(phone.facts("com.example.chatter")["Robin"], json!(["Hello"]));
 }
 
 #[tokio::test(start_paused = true)]

@@ -50,6 +50,10 @@ pub struct Flight<'a> {
     pub sent: BTreeSet<String>,
     /// Apps whose list stays blank, however long one waits.
     pub blank: BTreeSet<String>,
+    /// After so many steps the model was asked not to leave a page that it had just reached.
+    pub asked_to_stay: Option<usize>,
+    /// Pages that it has left like that.
+    pub left: BTreeSet<u64>,
     /// How often the model wanted to touch something that it must not.
     pub refused: u32,
     /// How often something was gone when it was to be touched.
@@ -91,6 +95,8 @@ impl<'a> Flight<'a> {
             granted: None,
             sent: BTreeSet::new(),
             blank: BTreeSet::new(),
+            asked_to_stay: None,
+            left: BTreeSet::new(),
             refused: 0,
             missed: 0,
             anew: BTreeSet::new(),
