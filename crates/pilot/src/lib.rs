@@ -29,7 +29,8 @@ pub async fn run(
     stop: &Stop,
 ) -> Report {
     let _ = (job, models, guard, company, stop);
-    tracing::debug!(presence = ?phone.presence().await, "nothing is done yet");
+    let presence = phone.presence().await;
+    tracing::debug!(?presence, "nothing is done yet");
     Report {
         outcome: Outcome::Failed("Tactotum cannot do this yet.".into()),
         steps: Vec::new(),

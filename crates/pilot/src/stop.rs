@@ -34,9 +34,11 @@ impl Stop {
     /// Comes back when the run is to be stopped, with the reason.
     pub async fn wanted(&self) -> String {
         let mut changes = self.0.subscribe();
+        // Let go of the channel at once: whoever waits here may be moved to another thread.
+        let reason = changes.wait_for(Option::is_some).await.map(|reason| reason.clone());
         // The sender lives as long as `self`, so the wait cannot fail.
-        match changes.wait_for(Option::is_some).await {
-            Ok(reason) => reason.clone().unwrap_or_default(),
+        match reason {
+            Ok(reason) => reason.unwrap_or_default(),
             Err(_) => std::future::pending().await,
         }
     }
