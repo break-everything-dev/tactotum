@@ -17,7 +17,7 @@ use tokio::time::Instant;
 
 use crate::{
     flight::{Flight, Going, lost},
-    hands::{Act, Did},
+    hands::{Act, Did, STARTING},
     obstacles::is_loading,
     reach::{MOST_ASIDE, PATIENCE_WITH_STRANGERS, Reached, STILL, in_the_way},
     trace::told,
@@ -241,7 +241,9 @@ impl Flight<'_> {
                 since = Instant::now();
                 continue;
             }
-            let patience = if is_loading(&screen) || self.is_strange(route, &tree) {
+            let patience = if screen.blank {
+                STARTING
+            } else if is_loading(&screen) || self.is_strange(route, &tree) {
                 PATIENCE_WITH_STRANGERS
             } else {
                 STILL * 2

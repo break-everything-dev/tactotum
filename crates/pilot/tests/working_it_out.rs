@@ -170,7 +170,7 @@ fn chatterbox(other: bool) -> Arc<ScriptedModel> {
 async fn a_window_that_is_still_empty_is_not_taken_for_a_painted_one() {
     let route = lamp_route().await;
     // Warm, and on a slow phone that has not started the app since yesterday.
-    for blank_millis in [1_800, 10_000] {
+    for blank_millis in [1_800, 20_000] {
         let trouble = Trouble { blank_millis, ..Trouble::default() };
         let phone = FakePhone::default();
         phone.trouble(trouble);
@@ -183,6 +183,15 @@ async fn a_window_that_is_still_empty_is_not_taken_for_a_painted_one() {
         let known = Job { route: Some(route.clone()), ..job(LAMP) };
         is_done(&fly(&phone, known, &Models::default()).await);
     }
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_app_that_never_shows_anything_ends_the_run() {
+    let phone = FakePhone::default();
+    phone.trouble(Trouble { blank_millis: 3_600_000, ..Trouble::default() });
+    let report = fly(&phone, job(LAMP), &models(&script(lamp_answers()))).await;
+    let says = "Lumen has not shown anything for half a minute.";
+    assert!(matches!(&report.outcome, Outcome::Failed(why) if why == says), "{:?}", report.outcome);
 }
 
 #[tokio::test(start_paused = true)]

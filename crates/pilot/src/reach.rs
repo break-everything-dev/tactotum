@@ -12,8 +12,8 @@ use tokio::time::Instant;
 
 use crate::{
     flight::{Flight, Going, lost},
-    hands::{Act, Did},
-    obstacles::{is_blank, is_loading, way_past},
+    hands::{Act, Did, STARTING},
+    obstacles::{is_loading, way_past},
     trace::told,
     walk::{route_act, target},
 };
@@ -90,10 +90,10 @@ impl Flight<'_> {
             if still != Some(print) {
                 (still, still_since) = (Some(print), Instant::now());
             }
-            let loading = is_loading(&screen)
-                || self.is_opening(&screen)
-                || is_blank(&screen) && self.has_just_opened();
-            let over = if loading {
+            let loading = screen.blank || is_loading(&screen) || self.is_opening(&screen);
+            let over = if screen.blank {
+                waited >= STARTING
+            } else if loading {
                 waited >= PATIENCE_WHILE_LOADING
             } else if followed && self.is_strange(route, &tree) {
                 waited >= PATIENCE_WITH_STRANGERS
@@ -190,8 +190,11 @@ impl Flight<'_> {
         loop {
             let screen = self.look().await?;
             self.check(&screen)?;
-            if self.has_followed(route, &Tree::new(&screen), since.elapsed()) && !is_loading(&screen)
-                || since.elapsed() >= PATIENCE
+            let patience = if screen.blank { STARTING } else { PATIENCE };
+            if self.has_followed(route, &Tree::new(&screen), since.elapsed())
+                && !is_loading(&screen)
+                && !screen.blank
+                || since.elapsed() >= patience
             {
                 self.landed(&screen);
                 return Ok(screen);

@@ -113,7 +113,7 @@ impl World {
     /// For how long nothing has moved, and when it is worth looking again.
     pub fn stillness(&self, now: Instant) -> (Duration, Option<Instant>) {
         let restless = self.popup.is_none()
-            && (self.loads_until.is_some() && !self.is_blank
+            && (self.loads_until.is_some()
                 || self.front.is_some_and(|index| self.apps[index].restless()) && self.draws_at.is_none());
         let last = if restless { now } else { self.changed.max(self.moves_until.min(now)) };
         (now.saturating_duration_since(last), self.next())
@@ -178,6 +178,7 @@ impl World {
         }
         let dress = self.dress.get(&empty.screen.package).copied().unwrap_or_default();
         self.shown = page.draw(dress, self.scrolled, generation);
+        self.shown.screen.blank = self.is_blank && self.popup.is_none();
         self.changed = now;
         self.moves_until = now + self.pace.animation;
         if let (Some(_), Some(app)) = (&self.popup, self.front) {

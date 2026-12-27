@@ -16,7 +16,7 @@ use tokio::time::Instant;
 
 use crate::{
     flight::{Flight, Going, capital, lost},
-    obstacles::{is_blank, is_loading, is_locked, needs_a_person, way_past},
+    obstacles::{is_loading, is_locked, needs_a_person, way_past},
     trace::Deed,
 };
 
@@ -30,9 +30,8 @@ const NO_EFFECT: Duration = Duration::from_millis(1_200);
 const RESTLESS: Duration = Duration::from_millis(2_500);
 /// The longest that we wait for something that says it is loading.
 const LOADING: Duration = Duration::from_secs(12);
-/// The longest that we wait for a window to be filled, unless its app has just been started, which takes longer. An app
-/// that paints everything itself looks the same, so this is done once for each app and never again.
-const BLANK: Duration = Duration::from_secs(3);
+/// The longest that we wait for a window that holds nothing yet. The first start of a large app takes long.
+pub const STARTING: Duration = Duration::from_secs(30);
 
 /// Something to be done.
 #[derive(Debug, Clone)]
@@ -229,11 +228,12 @@ impl Flight<'_> {
             if (is_loading(&screen) || self.is_opening(&screen)) && waited < LOADING {
                 continue;
             }
-            if is_blank(&screen) && !self.blank.contains(&screen.package) {
-                if waited < if self.has_just_opened() { LOADING } else { BLANK } {
+            if screen.blank {
+                if waited < STARTING {
                     continue;
                 }
-                self.blank.insert(screen.package.clone());
+                let app = self.label(&screen.package).await?;
+                return Err(Outcome::Failed(format!("{app} has not shown anything for half a minute.")));
             }
             // Before the first change we may still be looking at what was there before.
             let followed = before != Some(print) || waited >= NO_EFFECT;
@@ -253,13 +253,6 @@ impl Flight<'_> {
         self.trace.last().filter(|deed| deed.after.is_none()).is_some_and(
             |deed| matches!(&deed.what, RouteDeed::Open { package, .. } if *package != screen.package),
         )
-    }
-
-    /// The last thing that was done was to open an app, and nobody has seen yet what came of it.
-    pub fn has_just_opened(&self) -> bool {
-        self.trace
-            .last()
-            .is_some_and(|deed| deed.after.is_none() && matches!(deed.what, RouteDeed::Open { .. }))
     }
 
     /// Ends the run if nobody but the owner can go on here, or if this is about money.
