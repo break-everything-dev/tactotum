@@ -49,7 +49,10 @@ fn inside(folders: &Folders) -> (Vec<(PathBuf, u64)>, Vec<PathBuf>) {
     // With a home of its own, it lies among the settings.
     let own_home = data.starts_with(settings);
     let autostart = settings.parent().filter(|_| !own_home).map(|all| all.join(AUTOSTART));
-    let places = texts.chain(known).chain(autostart).filter(|path| path.symlink_metadata().is_ok());
+    let written = [folders.tasks(), folders.notebooks(), settings.to_owned(), data.to_owned()];
+    let drafts = written.iter().flat_map(|folder| drafts(folder));
+    let known = texts.chain(known).chain(autostart).chain(drafts);
+    let places = known.filter(|path| path.symlink_metadata().is_ok());
     let places = places.map(|path| (path.clone(), size(&path))).collect();
     (
         places,
@@ -65,6 +68,24 @@ fn texts(folder: &Path) -> Vec<PathBuf> {
         .collect();
     texts.sort_unstable();
     texts
+}
+
+/// What a program of ours was writing when it was ended, before it took the place of the file: `.settings.toml.4711~`.
+fn drafts(folder: &Path) -> Vec<PathBuf> {
+    let is_ours = |name: &str| {
+        let draft = name.strip_prefix('.').and_then(|name| name.strip_suffix('~'));
+        draft.and_then(|draft| draft.rsplit_once('.')).is_some_and(|(file, process)| {
+            let known = IN_SETTINGS.contains(&file)
+                || IN_DATA.contains(&file)
+                || Path::new(file).extension().is_some_and(|ending| ending == "md");
+            known && !process.is_empty() && process.bytes().all(|byte| byte.is_ascii_digit())
+        })
+    };
+    let entries = fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.path());
+    let mut drafts: Vec<PathBuf> =
+        entries.filter(|path| path.file_name().and_then(|name| name.to_str()).is_some_and(is_ours)).collect();
+    drafts.sort_unstable();
+    drafts
 }
 
 fn size(path: &Path) -> u64 {
@@ -155,6 +176,27 @@ mod tests {
         fs::remove_file(ours.join("tasks/README")).unwrap();
         delete_files(&[], &all).unwrap();
         assert!(!ours.exists());
+    }
+
+    #[test]
+    fn what_was_being_written_when_the_service_was_ended_goes_too() {
+        let home = tempfile::tempdir().unwrap();
+        let ours = home.path().join("tactotum");
+        let folders = Folders::in_one(&ours);
+        folders.prepare().unwrap();
+        for file in ["data/.tactotum.sqlite.5213~", ".settings.toml.7~", "tasks/.lights.md.12~"] {
+            fs::write(ours.join(file), "12345").unwrap();
+        }
+        let of_others = [".holiday.txt.12~", "tasks/.lights.md.swp~", "tasks/lights.md~"];
+        for file in of_others {
+            fs::write(ours.join(file), "mine").unwrap();
+        }
+        let (places, all) = inside(&folders);
+        let drafts = places.iter().filter(|(path, _)| path.to_string_lossy().ends_with('~'));
+        assert_eq!(drafts.count(), 3, "{places:?}");
+        delete_files(&places, &all).unwrap();
+        assert!(!ours.join("data").exists());
+        assert!(of_others.iter().all(|file| ours.join(file).exists()));
     }
 
     #[test]
