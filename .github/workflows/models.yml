@@ -44,6 +44,8 @@ jobs:
           MODEL: ${{ matrix.model }}
           TIMES: ${{ inputs.times }}
           ONLY: ${{ inputs.only }}
+          # Not in target, or gigabytes would end up in the cache.
+          TACTOTUM_OLLAMA: ${{ runner.temp }}/ollama
         run: |
           set -o pipefail
           scripts/real-models.sh "$MODEL" "$TIMES" "$ONLY" | tee result.txt

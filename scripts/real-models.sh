@@ -3,7 +3,7 @@
 # Usage: scripts/real-models.sh qwen3:4b            each task three times
 #        scripts/real-models.sh qwen3:4b 5 lamp     five times, only tasks with "lamp" in their name
 # Ollama and the models come from their makers and are checked against the values below. They are kept in
-# target/ollama, and an Ollama that is installed on this computer is left alone.
+# target/ollama, or where TACTOTUM_OLLAMA says. An Ollama that is installed on this computer is left alone.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -25,14 +25,16 @@ digest=${MODELS[${model:-none}]:-}
 [[ -n $digest ]] || { echo "Name one of these models: ${!MODELS[*]}" >&2; exit 1; }
 [[ $times =~ ^[1-9][0-9]?$ ]] || { echo "How often? A number from 1 to 99." >&2; exit 1; }
 
-home=$PWD/target/ollama
+home=${TACTOTUM_OLLAMA:-$PWD/target/ollama}
 mkdir -p "$home/models"
 if [[ ! -x $home/$VERSION/bin/ollama ]]; then
     archive=$home/ollama.tar.zst
     curl --fail --location --silent --show-error --output "$archive" \
         "https://github.com/ollama/ollama/releases/download/v$VERSION/ollama-linux-amd64.tar.zst"
     echo "$SHA256  $archive" | sha256sum --check --quiet || { rm "$archive"; exit 1; }
-    mkdir -p "$home/unpacking"
+    # What is left of an earlier try would be in the way.
+    rm -rf "$home/unpacking" "${home:?}/$VERSION"
+    mkdir "$home/unpacking"
     # What graphics cards need is large, and is not needed here.
     tar --extract --zstd --file "$archive" --directory "$home/unpacking" --exclude='*cuda*' --exclude='*vulkan*'
     rm "$archive"
