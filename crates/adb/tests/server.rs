@@ -1,5 +1,5 @@
 //! Talks to a made-up ADB server.
-#![allow(missing_docs)]
+#![allow(missing_docs, clippy::unwrap_used)]
 
 mod fake;
 
