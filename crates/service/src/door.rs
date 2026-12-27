@@ -14,7 +14,7 @@ use tactotum_protocol::{Call, Failure, Line, News, Reply, Request, VERSION};
 use tokio::io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _, BufReader};
 use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::net::{UnixListener, UnixStream};
-use tokio::sync::{broadcast, mpsc};
+use tokio::sync::{broadcast, mpsc, oneshot};
 use zeroize::Zeroize as _;
 
 use crate::desk::Desk;
@@ -86,12 +86,14 @@ fn is_ours(stream: &UnixStream) -> bool {
 async fn serve(stream: UnixStream, desk: Arc<Desk>) {
     let (reading, mut writing) = stream.into_split();
     let mut reading = BufReader::new(reading);
-    let (out, mut outbox) = mpsc::channel::<Line>(WAITING);
+    let (out, mut outbox) = mpsc::channel::<Letter>(WAITING);
     let writer = tokio::spawn(async move {
-        while let Some(line) = outbox.recv().await {
+        while let Some(Letter { line, written }) = outbox.recv().await {
             if write_line(&mut writing, &line).await.is_err() {
                 return None;
             }
+            // Nobody may be waiting for that.
+            let _ = written.map(|written| written.send(()));
         }
         Some(writing)
     });
@@ -99,15 +101,24 @@ async fn serve(stream: UnixStream, desk: Arc<Desk>) {
         mirror = listen(&mut reading, &out, &desk) => mirror,
         () = desk.left() => None,
     };
-    if desk.is_leaving() {
-        // The answer to whoever has asked for the end is still on its way.
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
     drop(out);
     let Some(mirror) = mirror else { return };
     // Whoever watches gets nothing but frames, once the last line has been written.
     if let Ok(Some(writing)) = writer.await {
         watch(&mut reading, writing, &desk, &mirror).await;
+    }
+}
+
+/// A line on its way to a client.
+struct Letter {
+    line: Line,
+    /// Hears when it has been written.
+    written: Option<oneshot::Sender<()>>,
+}
+
+impl From<Line> for Letter {
+    fn from(line: Line) -> Self {
+        Self { line, written: None }
     }
 }
 
@@ -119,7 +130,7 @@ struct Mirror {
 /// Reads calls and has them answered, until the client leaves or wants to watch a phone.
 async fn listen(
     reading: &mut BufReader<OwnedReadHalf>,
-    out: &mpsc::Sender<Line>,
+    out: &mpsc::Sender<Letter>,
     desk: &Arc<Desk>,
 ) -> Option<Mirror> {
     let mut line = Vec::new();
@@ -146,12 +157,12 @@ async fn listen(
                     "this program and the service that is running are of different versions",
                     "Restart the service: “tactotum service restart”.",
                 );
-                let _ = out.send(answer(Err(versions))).await;
+                let _ = out.send(answer(Err(versions)).into()).await;
                 return None;
             }
             Request::Hello { .. } => knows_us = true,
             _ if !knows_us => {
-                let _ = out.send(answer(Err(failure("the first thing to say is hello", None)))).await;
+                let _ = out.send(answer(Err(failure("the first thing to say is hello", None))).into()).await;
                 return None;
             }
             Request::Subscribe if !hears_news => {
@@ -159,13 +170,27 @@ async fn listen(
                 // First listen, then look: so nothing is missed in between.
                 tokio::spawn(pass_on(desk.listen(), out.clone()));
             }
+            Request::Quit => {
+                // The answer comes first, since the connection ends with the service.
+                let (written, is_written) = oneshot::channel();
+                let _ = out.send(Letter { line: answer(Ok(Reply::Done)), written: Some(written) }).await;
+                let _ = is_written.await;
+                // Then it stays open until every phone has been given back and the program is over, so that whoever has
+                // asked can wait for that.
+                let out = out.clone();
+                tokio::spawn(async move {
+                    out.closed().await;
+                });
+                desk.leave();
+                return None;
+            }
             Request::Mirror { phone, longest, .. } => match desk.handset(&phone).await {
                 Ok(_) => {
-                    let _ = out.send(answer(Ok(Reply::Done))).await;
+                    let _ = out.send(answer(Ok(Reply::Done)).into()).await;
                     return Some(Mirror { phone, longest });
                 }
                 Err(failure) => {
-                    let _ = out.send(answer(Err(failure))).await;
+                    let _ = out.send(answer(Err(failure)).into()).await;
                     continue;
                 }
             },
@@ -174,13 +199,13 @@ async fn listen(
         let (desk, out) = (desk.clone(), out.clone());
         tokio::spawn(async move {
             let result = desk.ask(call.request).await;
-            let _ = out.send(Line::Reply { id, result }).await;
+            let _ = out.send(Line::Reply { id, result }.into()).await;
         });
     }
 }
 
 /// A line that cannot be read. If it has a number, somebody is waiting for an answer.
-async fn refuse(line: &[u8], out: &mpsc::Sender<Line>, error: &serde_json::Error) {
+async fn refuse(line: &[u8], out: &mpsc::Sender<Letter>, error: &serde_json::Error) {
     #[derive(Deserialize)]
     struct Numbered {
         id: u64,
@@ -192,12 +217,12 @@ async fn refuse(line: &[u8], out: &mpsc::Sender<Line>, error: &serde_json::Error
             "the service does not understand this request",
             "Both programs should be of one version.",
         );
-        let _ = out.send(Line::Reply { id, result: Err(what) }).await;
+        let _ = out.send(Line::Reply { id, result: Err(what) }.into()).await;
     }
 }
 
 /// Passes news on. Whoever is too slow is told to ask again for everything.
-async fn pass_on(mut news: broadcast::Receiver<News>, out: mpsc::Sender<Line>) {
+async fn pass_on(mut news: broadcast::Receiver<News>, out: mpsc::Sender<Letter>) {
     loop {
         let lines = match news.recv().await {
             Ok(news) => vec![news],
@@ -205,7 +230,7 @@ async fn pass_on(mut news: broadcast::Receiver<News>, out: mpsc::Sender<Line>) {
             Err(broadcast::error::RecvError::Closed) => return,
         };
         for news in lines {
-            if out.send(Line::News(news)).await.is_err() {
+            if out.send(Line::News(news).into()).await.is_err() {
                 return;
             }
         }

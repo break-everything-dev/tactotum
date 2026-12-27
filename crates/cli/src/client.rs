@@ -15,8 +15,8 @@ use zeroize::Zeroize as _;
 
 use crate::unit;
 
-/// How long the service may take to start.
-const PATIENCE: Duration = Duration::from_secs(15);
+/// How long the service may take to start, also if the one before has to give a phone back first.
+const PATIENCE: Duration = Duration::from_secs(40);
 /// How often to knock meanwhile.
 const KNOCK: Duration = Duration::from_millis(50);
 
@@ -96,7 +96,11 @@ impl Client {
             if let Some(service) = &mut started
                 && let Some(why) = last_words(service).await?
             {
-                return Err(Trouble::new(why, None));
+                if !why.contains("running already") {
+                    return Err(Trouble::new(why, None));
+                }
+                // Another command was quicker, or the one before is still giving a phone back.
+                *service = start()?;
             }
             if begun.elapsed() > PATIENCE {
                 return Err(Trouble::new(
@@ -187,9 +191,5 @@ async fn last_words(service: &mut Child) -> Result<Option<String>, Trouble> {
         stderr.read_to_string(&mut words).await?;
     }
     let words = words.trim();
-    // Another command may have been quicker, and then all is well.
-    if words.contains("running already") {
-        return Ok(None);
-    }
     Ok(Some(if words.is_empty() { "The service could not be started.".to_owned() } else { words.to_owned() }))
 }

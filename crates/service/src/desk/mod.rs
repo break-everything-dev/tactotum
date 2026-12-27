@@ -182,11 +182,6 @@ impl Desk {
         }
     }
 
-    /// Whether the service is about to end.
-    pub fn is_leaving(&self) -> bool {
-        *self.leaving.borrow()
-    }
-
     /// Waits until the service is about to end.
     pub async fn left(&self) {
         // The sender lives as long as the desk.

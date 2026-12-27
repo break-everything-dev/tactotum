@@ -178,6 +178,26 @@ fn commands_say_with_a_number_how_it_went() {
 }
 
 #[test]
+fn stop_waits_until_the_phone_was_given_back() {
+    let mut house = House::new();
+    house.run(&["do", "--no-wait", "Open Lumen and switch on the ceiling lamp in the living room"]);
+    let begun = Instant::now();
+    while house.is_locked() {
+        assert!(begun.elapsed() < Duration::from_secs(20), "the run does not begin");
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    house.run(&["service", "stop"]);
+    // It has hung up because it is over, not because it was about to be.
+    let begun = Instant::now();
+    while house.service.try_wait().unwrap().is_none() {
+        assert!(begun.elapsed() < Duration::from_millis(500), "it is still there");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    let log = std::fs::read_to_string(house.home.path().join("state/tactotum.log")).unwrap_or_default();
+    assert!(!log.contains("could not be"), "{log}");
+}
+
+#[test]
 fn there_is_only_one_service() {
     let house = House::new();
     let second = house.try_run(&["service", "--pretend"]);

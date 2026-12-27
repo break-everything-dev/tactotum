@@ -85,8 +85,9 @@ async fn end() -> Result<bool, Trouble> {
         // It may be of another version, and then this is what people want most.
         Err(trouble) => return Err(trouble),
     };
-    client.ask(Request::Quit).await?;
-    // It hangs up when every phone has been given back.
+    // Whether the answer or the end comes first makes no difference to whoever wants the end.
+    client.send(Request::Quit).await?;
+    // It hangs up when every phone has been given back and it is over.
     while client.next_news().await.is_ok() {}
     for _ in 0..600 {
         if matches!(Client::call().await, Err(Trouble::NotRunning)) {
