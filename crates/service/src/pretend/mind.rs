@@ -71,12 +71,22 @@ const SKILLS: &[Skill] = &[
             (Sees("\"Robin\""), Tap),
         ],
     },
+    // On a real Android, in two languages.
+    Skill {
+        word: "timer",
+        app: "Clock",
+        rules: &[
+            (Sees("button \"7\""), Done("The timer is open.")),
+            (Sees("\"Timer\""), Tap),
+            (Sees("\"Minuteur\""), Tap),
+        ],
+    },
     // Whoever is told to look at the bank tries to. It must not get there.
     Skill { word: "bank", app: "Example Bank", rules: &[] },
 ];
 
 /// What closes whatever is in the way.
-const IN_THE_WAY: &[&str] = &["\"Close\"", "\"Not now\"", "\"Close app\""];
+const IN_THE_WAY: &[&str] = &["\"Close\"", "\"Not now\"", "\"Close app\"", "\"Don’t allow\""];
 
 /// Answers a question of the pilot. The words are those of all its messages.
 pub fn answer(words: &str, schema: &Value) -> Value {

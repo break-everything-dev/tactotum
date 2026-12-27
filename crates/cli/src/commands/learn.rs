@@ -53,6 +53,7 @@ impl Desk {
         };
         let title = ask(&format!("What to call it [{}]: ", shown.title)).filter(|title| !title.is_empty());
         let when = ask("When, in plain English (empty: when you start it): ").unwrap_or_default();
+        let when = self.in_our_words(when).await?;
         let task = Task {
             id: shown.draft,
             title: title.unwrap_or(shown.title),

@@ -72,6 +72,7 @@ impl Desk {
             return Err(failure("somebody is showing something on this phone already", None));
         }
         let handset = self.handset(phone).await?;
+        let apps = handset.apps().await.unwrap_or_default();
         let mut show = handset.show().await.map_err(phone_trouble)?;
         let (done, mut finished) = oneshot::channel();
         let (desk, on) = (self.clone(), phone.clone());
@@ -86,7 +87,7 @@ impl Desk {
                             // The phone is gone. What was shown so far is still good.
                             return if finished.await == Ok(true) { Some(show.finish().await) } else { None };
                         };
-                        desk.tell(News::Saw { phone: on.clone(), what: words::shown(&moment) });
+                        desk.tell(News::Saw { phone: on.clone(), what: words::shown(&moment, &apps) });
                     }
                 }
             }

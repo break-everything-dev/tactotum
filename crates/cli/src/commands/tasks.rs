@@ -51,16 +51,7 @@ impl Desk {
     /// Puts what was typed into a task.
     async fn apply(&mut self, task: &mut Task, what: What) -> Done {
         if let Some(when) = what.when {
-            task.when = match self.understand(&when).await? {
-                // The file says it in words that need no model.
-                (reading, true) => {
-                    if !self.json {
-                        show::line(format!("A model has read “{}” like this:", plain(&when, 80)));
-                    }
-                    reading.plain
-                }
-                _ => when,
-            };
+            task.when = self.in_our_words(when).await?;
         }
         if let Some(title) = what.title {
             task.title = title;
@@ -157,6 +148,22 @@ impl Desk {
     pub async fn switch(&mut self, task: &str, on: bool) -> Done {
         let task = self.task(task).await?.task;
         self.save(Task { enabled: on, ..task }).await
+    }
+
+    /// A schedule as it should be saved: as it was written, or, if it took a model to understand it, in words that
+    /// need no model.
+    pub async fn in_our_words(&mut self, when: String) -> Result<String, Trouble> {
+        if when.trim().is_empty() {
+            return Ok(when);
+        }
+        let (reading, by_model) = self.understand(&when).await?;
+        if !by_model {
+            return Ok(when);
+        }
+        if !self.json {
+            show::line(format!("A model has read “{}” like this:", plain(&when, 80)));
+        }
+        Ok(reading.plain)
     }
 
     /// What a schedule means, and whether it took a model to understand it.
