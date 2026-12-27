@@ -8,7 +8,7 @@ use tactotum_core::settings::Settings;
 use tactotum_core::task::{Memory, TaskId};
 use tactotum_protocol::{
     AppCard, Due, Failure, Finding, Health, ModelCard, NearbyPhone, News, NotebookVersion, PhoneCard,
-    Question, Reply, Request, RunCard, SettingsCard, Shown, Skip, Status, TaskCard, VERSION,
+    Question, Reply, Request, RunCard, SettingsCard, Shown, Skip, Status, TaskCard, VERSION, Wish,
 };
 
 use super::made_up::{Book, PHONE};
@@ -31,10 +31,13 @@ pub struct State {
     pub settings: SettingsCard,
     pub problems: Vec<Failure>,
     pub paused: bool,
+    pub paused_until: Option<Timestamp>,
+    /// Runs that went wrong and that nobody has looked at.
+    pub attention: Vec<RunId>,
     /// The phone is dark and locked.
     pub asleep: bool,
-    /// Tasks that are left out once, and those that are put off until then.
-    skipped: Vec<TaskId>,
+    /// Times that are left out, and those that are put off until then.
+    skipped: Vec<(TaskId, Timestamp)>,
     moved: Vec<(TaskId, Timestamp)>,
 }
 
@@ -58,6 +61,8 @@ impl State {
             },
             problems: Vec::new(),
             paused: false,
+            paused_until: None,
+            attention: Vec::new(),
             asleep: false,
             skipped: Vec::new(),
             moved: Vec::new(),
@@ -76,7 +81,7 @@ impl State {
                     task: card.task.id.clone(),
                     title: card.task.title.clone(),
                     at: moved.map_or(at, |(_, to)| *to),
-                    skipped: place == 0 && self.skipped.contains(&card.task.id),
+                    skipped: self.skipped.contains(&(card.task.id.clone(), at)),
                     moved_from: moved.map(|_| at),
                 });
             }
@@ -93,9 +98,30 @@ impl State {
             problems: self.problems.clone(),
             questions: self.questions.clone(),
             paused: self.paused,
-            paused_until: None,
-            attention: Vec::new(),
+            paused_until: self.paused_until,
+            attention: self.unseen(),
         }
+    }
+
+    /// What went wrong and has not been looked at, the newest first.
+    fn unseen(&self) -> Vec<Run> {
+        let runs = self.runs.iter().filter(|card| self.attention.contains(&card.run.id));
+        let mut runs: Vec<_> = runs.map(|card| card.run.clone()).collect();
+        runs.sort_by_key(|run| std::cmp::Reverse(run.started));
+        runs
+    }
+
+    /// Leaves out what is due next, as often as somebody has said, or everything today.
+    fn leave_out(&mut self, task: &TaskId, how: &Skip) {
+        let today = self.now.today();
+        let due =
+            self.upcoming(60).into_iter().filter(|due| due.task == *task && !due.skipped).map(|due| due.at);
+        let times: Vec<_> = match how {
+            Skip::At(at) => vec![*at],
+            Skip::Today => due.filter(|at| self.now.day_of(*at) == today).collect(),
+            Skip::Next(times) => due.take(*times as usize).collect(),
+        };
+        self.skipped.extend(times.into_iter().map(|at| (task.clone(), at)));
     }
 
     /// Ends a run, if it is still going on.
@@ -132,7 +158,7 @@ impl State {
         self.runs.push(RunCard {
             run,
             steps: Vec::new(),
-            end_picture: false,
+            end_picture: true,
             film: None,
             kept: false,
             until: None,
@@ -151,9 +177,14 @@ impl State {
             }
             Request::Subscribe | Request::Status => Reply::Status(Box::new(self.status())),
             Request::Pause { paused, until } => {
-                self.paused = paused;
+                (self.paused, self.paused_until) = (paused, until);
                 return (Ok(Reply::Done), vec![News::Paused { paused, until }]);
             }
+            Request::Seen { run } => {
+                self.attention.retain(|other| run.as_ref().is_some_and(|run| run != other));
+                return (Ok(Reply::Done), vec![News::Attention(self.unseen())]);
+            }
+            Request::ReadWish { text } => Reply::Wish(self.wish(&text)),
             Request::Phones => Reply::Phones(self.phones.clone()),
             Request::Nearby => Reply::Nearby(self.nearby.clone()),
             Request::Presence { .. } => Reply::Presence(Presence {
@@ -240,11 +271,11 @@ impl State {
                     news.push(News::Answered { run: run.clone() });
                     news.push(News::Busy { run, what: "Tapping “Send”".into() });
                 } else {
-                    news = self.end(&run, Outcome::Stopped("You did not want it sent.".into()));
+                    news = self.end(&run, Outcome::Declined("You did not want it sent.".into()));
                 }
             }
-            Request::Skip { task, how: Skip::Today | Skip::Next(_) | Skip::At(_) } => {
-                self.skipped.push(task);
+            Request::Skip { task, how } => {
+                self.leave_out(&task, &how);
                 news.push(next(self));
             }
             Request::Later { task, minutes } => {
@@ -256,8 +287,8 @@ impl State {
                 }
                 news.push(next(self));
             }
-            Request::Unskip { task, .. } => {
-                self.skipped.retain(|other| *other != task);
+            Request::Unskip { task, at } => {
+                self.skipped.retain(|(other, when)| *other != task || at.is_some_and(|at| at != *when));
                 self.moved.retain(|(other, _)| *other != task);
                 news.push(next(self));
             }
@@ -384,6 +415,18 @@ impl State {
         (Ok(Reply::Task(Box::new(card))), vec![News::Tasks])
     }
 
+    /// Knows a time only at the end of a sentence, which is enough here.
+    fn wish(&self, text: &str) -> Wish {
+        let words: Vec<&str> = text.split_whitespace().collect();
+        let mut from = (1..words.len()).map(|from| (words[..from].join(" "), words[from..].join(" ")));
+        let found = from.find_map(|(instructions, when)| {
+            let reading = reading(&when, &self.now);
+            let sure = reading.problem.is_none() && !reading.plain.is_empty();
+            sure.then_some(Wish { instructions, when, reading })
+        });
+        found.unwrap_or_else(|| Wish { instructions: text.into(), ..Wish::default() })
+    }
+
     fn book(&self, name: &str) -> Option<&Book> {
         self.notebooks.iter().find(|book| book.card.notebook.name == name)
     }
@@ -416,15 +459,15 @@ fn apps() -> Vec<AppCard> {
         only_suspected,
     };
     vec![
-        card("bank", "First Harbour Bank", Some("It is a bank."), false),
+        card("bank", "First Harbour Bank", Some("it is known to deal with money"), false),
         card("bazaar", "Bazaar", None, false),
         card("chatter", "Chatter", None, false),
-        card("coins", "Coin Collector", Some("Its name sounds like money."), true),
+        card("coins", "Coin Collector", Some("its name sounds like money (“coin”)"), true),
         card("gems", "Little Grove", None, false),
         card("lumen", "Lumen", None, false),
         card("mosaic", "Mosaic", None, false),
         card("tonic", "Tonic", None, false),
-        card("wallet", "Pocket Wallet", Some("It can pay in shops."), false),
+        card("wallet", "Pocket Wallet", Some("it is known to deal with money"), false),
     ]
 }
 
@@ -449,11 +492,6 @@ fn examined() -> Vec<Finding> {
         found("Pixel 9 is connected by cable", Health::Good, None),
         found("The keyring is open", Health::Good, None),
         found("example-vl:8b answers in 1.2 s and can see pictures", Health::Good, None),
-        found(
-            "The service does not start when you log in",
-            Health::Fair,
-            Some("“tactotum service install” has systemd start it"),
-        ),
     ]
 }
 

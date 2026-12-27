@@ -123,7 +123,17 @@ Item {
             onClicked: line.started()
         }
 
+        // What has no time never starts by itself, so there is nothing to switch.
+        Item {
+            visible: !line.row.timed
+            width: flip.implicitWidth
+            height: 1
+        }
+
         Switch {
+            id: flip
+
+            visible: line.row.timed
             anchors.verticalCenter: parent.verticalCenter
             label: line.row.title + ": on its own time"
             on: line.row.on

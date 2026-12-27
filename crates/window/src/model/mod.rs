@@ -10,6 +10,7 @@ pub mod colours;
 pub mod day;
 pub mod decoder;
 pub mod diff;
+pub mod draft;
 pub mod editor;
 pub mod known;
 pub mod markdown;

@@ -13,17 +13,18 @@ Item {
             press("Weather and calendar. 14 seconds. Dry until four, then rain. Two appointments, the first at 9:15.");
             see("Read the forecast until tonight");
             see("The rain begins at four");
-            compare(lastAsked("step_picture").step, 1);
+            see("How it ended");
+            compare(lastAsked("step_picture").step, 0, "The end is what one wants to see first.");
             press("3. Opened the calendar");
             compare(lastAsked("step_picture").step, 3);
-            keyClick(Qt.Key_Right);
-            compare(lastAsked("step_picture").step, 4);
+            keyClick(Qt.Key_Left);
+            compare(lastAsked("step_picture").step, 2);
         }
 
         function test_a_film_is_played_and_its_steps_are_places_in_it() {
             begin("quiet");
             main.window.go("run", "0770", "");
-            see("0:00 of 0:07");
+            see("0:07 of 0:07");
             verify(asked("step_picture").length === 0, "The film shows everything.");
             const glass = all(main.window.contentItem).find(item => item instanceof PhoneGlass).glass;
             press("3. Switched on “Ceiling lamp”");
@@ -36,15 +37,40 @@ Item {
             tryCompare(glass, "position", 7000, 3000);
             verify(!glass.playing, "At the end it stands still.");
             const chosen = all(main.window.contentItem).find(item => item instanceof StepCard && item.chosen);
-            compare(chosen.row.number, 4, "The step that is being done is marked.");
+            verify(chosen.row.number === 4 || chosen.row.key === "end", "The step that is being done is marked.");
         }
 
-        function test_what_went_wrong_begins_at_the_end() {
+        function test_what_went_wrong_has_been_seen_once_it_was_looked_at() {
             begin("quiet");
+            see("One thing did not go as planned");
             main.window.go("run", "0820", "");
             see("The notice is still there.");
-            tryVerify(() => asked("step_picture").length > 0);
-            compare(lastAsked("step_picture").step, 4);
+            compare(lastAsked("seen").run, "0820");
+            press("Today");
+            verify(!words().includes("did not go as planned"));
+        }
+
+        function test_what_was_tried_once_can_be_tried_again_or_shown() {
+            begin("morning");
+            main.window.go("run", "0794", "");
+            press("Try it again");
+            compare(lastAsked("do").task.instructions, "Lamps off");
+            main.window.go("run", "0794", "");
+            press("Make it a task");
+            compare(find("What should be done?").text, "Lamps off");
+            press("Close");
+            main.window.go("run", "0794", "");
+            press("Show it how");
+            see("Teach it something");
+        }
+
+        function test_a_question_is_answered_where_one_looks() {
+            begin("question");
+            main.window.go("run", "0900", "");
+            see("May I tap “Send” in Chatter?");
+            press("No");
+            compare(lastAsked("answer").yes, false);
+            see("You said no");
         }
 
         function test_keeping_and_deleting() {
@@ -69,7 +95,7 @@ Item {
             begin("busy");
             main.window.go("run", "0900", "");
             see("Looking at the screen");
-            press("Stop");
+            press("Stop, Read the water meter");
             compare(lastAsked("stop").run, "0900");
             see("You pressed stop.");
         }

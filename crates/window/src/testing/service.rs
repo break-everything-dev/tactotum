@@ -16,9 +16,10 @@ use tactotum_core::run::{Outcome, RunId};
 use tactotum_protocol::mirror::{Header, Kind};
 use tactotum_protocol::{Call, Line, News, Reply, Request, address, home};
 
+use super::glass;
 use super::made_up::{Scene, state};
 use super::state::State;
-use super::{glass, steps};
+use super::stories::Story;
 use crate::model::time::Now;
 
 /// A pretend service that listens where the real one would.
@@ -141,7 +142,7 @@ impl Pretend {
             }
             let quits = request == Request::Quit;
             let (mut result, news) = match request {
-                Request::StepPicture { step, .. } => (Ok(picture(step)), Vec::new()),
+                Request::StepPicture { run, step } => (Ok(self.picture(&run, step)), Vec::new()),
                 request => lock(&self.inside.state).react(request),
             };
             if let Ok(Reply::Run(card)) = &mut result
@@ -168,9 +169,23 @@ impl Pretend {
         }
     }
 
+    /// What is done in this run, and how much of it has been done.
+    fn story(&self, run: &RunId) -> (Story, usize) {
+        let state = lock(&self.inside.state);
+        let card = state.runs.iter().find(|card| card.run.id == *run);
+        card.map_or((Story::Lights, 0), |card| (Story::of(&card.run.title), card.steps.len()))
+    }
+
+    fn picture(&self, run: &RunId, step: u32) -> Reply {
+        let moment = self.story(run).0.moment(step);
+        let bytes = moment.map(|moment| BASE64_STANDARD.encode(&moment.picture.bytes));
+        Reply::Picture { jpeg: bytes.unwrap_or_default() }
+    }
+
     /// Does the steps of a run, one after the other, at the pace of a real one.
     pub fn go_on(&self, run: &RunId) {
-        for step in steps::lights() {
+        let (story, done) = self.story(run);
+        for step in story.steps().into_iter().skip(done) {
             thread::sleep(Duration::from_millis(900));
             let going_on = self.change(|state| {
                 state.now.at = Timestamp::now();
@@ -182,7 +197,10 @@ impl Pretend {
             }
             self.tell(News::Step { run: run.clone(), step: Box::new(step) });
         }
-        let ended = Outcome::Done("The lamp in the kitchen is lit.".into());
+        let ended = Outcome::Done(match story {
+            Story::Meter => "Cold water 04812, warm water 02237. Both are written down.".into(),
+            _ => "The lamp in the kitchen is lit.".into(),
+        });
         for news in self.change(|state| state.end(run, ended)) {
             self.tell(news);
         }
@@ -196,8 +214,13 @@ impl Pretend {
             io::copy(&mut client, &mut io::sink())?;
             return Ok(());
         }
+        // The phone as the task that is running has left it, or the last thing that somebody has looked at.
+        let running = self.change(|state| {
+            state.runs.iter().find(|card| card.run.ended.is_none()).map(|card| card.run.id.clone())
+        });
+        let (story, done) = running.map_or((Story::Lights, 2), |run| self.story(&run));
         for (place, picture) in
-            glass::moments().iter().map(|moment| &moment.picture).cycle().skip(2).enumerate()
+            story.moments().iter().map(|moment| &moment.picture).cycle().skip(done).enumerate()
         {
             let header = Header {
                 kind: Kind::Jpeg,
@@ -218,11 +241,6 @@ impl Pretend {
         }
         Ok(())
     }
-}
-
-fn picture(step: u32) -> Reply {
-    let bytes = glass::moment(step).map(|moment| BASE64_STANDARD.encode(&moment.picture.bytes));
-    Reply::Picture { jpeg: bytes.unwrap_or_default() }
 }
 
 fn written(line: &Line) -> Vec<u8> {

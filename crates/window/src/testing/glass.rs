@@ -15,7 +15,7 @@ use tactotum_testkit::{FakePhone, Pace};
 
 const LUMEN: &str = "com.example.lumen";
 /// The longer side of the pictures.
-const LONGEST: u32 = 960;
+pub const LONGEST: u32 = 960;
 
 /// The screen from just before something was done, and what was touched then.
 pub struct Moment {
@@ -31,12 +31,6 @@ pub fn moments() -> &'static [Moment] {
         let runtime = tokio::runtime::Builder::new_current_thread().enable_time().build();
         runtime.map_or_else(|_| Vec::new(), |runtime| runtime.block_on(film()).unwrap_or_default())
     })
-}
-
-/// What belongs to a step with this number. Those that are too many see the end.
-pub fn moment(step: u32) -> Option<&'static Moment> {
-    let moments = moments();
-    moments.get((step as usize).saturating_sub(1)).or_else(|| moments.last())
 }
 
 async fn film() -> Result<Vec<Moment>, PhoneError> {

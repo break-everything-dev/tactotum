@@ -8,13 +8,16 @@ Page {
     id: page
 
     signal finished
+    signal stopWanted(string run)
 
     // How far one has come is worked out from what is there, not from what was pressed.
     readonly property bool phoneThere: handset.view.ready
     readonly property bool modelThere: preferences.view.models.decide !== ""
     // Somebody is content with the model, or wants another one.
     property bool contentWithModel: false
-    readonly property int step: !phoneThere ? 1 : !modelThere || !contentWithModel ? 2 : 3
+    // Somebody has said whether Tactotum should start by itself.
+    property bool askedAboutStart: preferences.view.starts
+    readonly property int step: !phoneThere ? 1 : !modelThere || !contentWithModel ? 2 : !askedAboutStart ? 3 : 4
     readonly property var latest: day.view.rows.filter(row => row.kind === "live" || row.kind === "ran").slice(-1)[0] ?? null
     property bool tried: false
 
@@ -167,9 +170,40 @@ Page {
     readonly property string modelName: preferences.view.models.options.find(one => one.key === preferences.view.models.decide)?.words ?? ""
 
     Stage {
+        number: 3
+        title: "After a restart"
+        done: page.askedAboutStart
+        again: "Change that"
+        onReopened: page.askedAboutStart = false
+        result: page.step < 3 ? "" : !page.askedAboutStart ? "Tasks are only done while Tactotum runs. Shall it start by itself whenever you log in? Only a small icon next to the clock appears." : preferences.view.starts ? "Tactotum starts by itself when you log in." : "Nothing is done after a restart until you open Tactotum."
+
+        Flow {
+            width: parent.width
+            spacing: Theme.gap2
+
+            Button {
+                look: "solid"
+                text: "Yes, start by itself"
+                onClicked: {
+                    preferences.setAutostart(true);
+                    page.askedAboutStart = true;
+                }
+            }
+
+            Button {
+                text: "No, I open it myself"
+                onClicked: {
+                    preferences.setAutostart(false);
+                    page.askedAboutStart = true;
+                }
+            }
+        }
+    }
+
+    Stage {
         id: first
 
-        number: 3
+        number: 4
         title: "Something harmless to begin with"
         done: page.tried && page.latest?.kind === "ran" && !page.latest.trouble
 
@@ -212,6 +246,14 @@ Page {
                 font: Theme.strong
             }
 
+            Button {
+                visible: page.latest?.kind === "live"
+                look: "solid"
+                symbol: "square"
+                text: "Stop"
+                onClicked: page.stopWanted(page.latest.run)
+            }
+
             Repeater {
                 model: Rows {
                     rows: page.tried && page.latest?.kind === "live" ? page.latest.steps : []
@@ -248,7 +290,7 @@ Page {
             x: first.done ? 0 : -Theme.gap3
             y: Theme.gap4
             look: first.done ? "solid" : "quiet"
-            text: first.done ? "That is all. Show me the day" : "Leave this for later"
+            text: first.done ? "That is all. Go to today" : "Leave this for later"
             onClicked: page.finished()
         }
     }

@@ -103,10 +103,20 @@ Part {
         }
     }
 
-    Words {
+    Column {
         width: parent.width
-        text: "To remove Tactotum and all that it has stored, enter “tactotum uninstall” in a terminal. It lists everything first and asks."
-        color: Theme.soft
+        spacing: Theme.gap2
+
+        Words {
+            width: parent.width
+            text: "To remove Tactotum, the program and all that it has stored, enter this in a terminal. It lists everything first, and asks."
+            color: Theme.soft
+        }
+
+        Command {
+            width: Math.min(parent.width, implicitWidth)
+            words: "tactotum uninstall"
+        }
     }
 
     Button {

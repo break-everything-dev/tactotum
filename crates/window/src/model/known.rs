@@ -1,5 +1,6 @@
 //! Everything that the service has told us, and what has to be asked when something changes.
 
+use jiff::Timestamp;
 use tactotum_core::{
     phone::Reach,
     run::{Run, RunId, Step},
@@ -60,6 +61,10 @@ pub struct Known {
     pub questions: Vec<Question>,
     /// Nothing starts by itself.
     pub paused: bool,
+    /// Until then, if somebody has said how long.
+    pub paused_until: Option<Timestamp>,
+    /// What went wrong and has not been looked at yet, the newest first.
+    pub attention: Vec<Run>,
     /// What is due until the end of tomorrow.
     pub upcoming: Option<Vec<Due>>,
     /// All tasks.
@@ -88,6 +93,22 @@ impl Known {
         self.live.iter().find(|live| live.run.id == *id)
     }
 
+    /// Whether something that is due then will not begin by itself, because everything is paused.
+    pub fn is_paused_at(&self, at: Timestamp) -> bool {
+        self.paused && self.paused_until.is_none_or(|until| at < until)
+    }
+
+    /// What a run does at this moment.
+    pub fn busy_with(&self, live: &Live) -> String {
+        if self.questions.iter().any(|question| question.run == live.run.id) {
+            "Waiting for you".into()
+        } else if live.busy.is_empty() {
+            "Looking at the screen".into()
+        } else {
+            live.busy.clone()
+        }
+    }
+
     /// The phone that a run uses. A run that has only just begun may not know it yet, and then it is the one that is
     /// there.
     pub fn phone_of(&self, run: &Run) -> String {
@@ -108,6 +129,8 @@ impl Known {
                 self.live = status.running.into_iter().map(Live::from).collect();
                 self.questions = status.questions;
                 self.paused = status.paused;
+                self.paused_until = status.paused_until;
+                self.attention = status.attention;
             }
             Reply::Phones(phones) => self.phones = Some(phones),
             Reply::Tasks(tasks) => self.tasks = Some(tasks),
@@ -157,7 +180,8 @@ impl Known {
                 self.questions.push(question);
             }
             News::Answered { run } => self.questions.retain(|question| question.run != run),
-            News::Paused { paused, .. } => self.paused = paused,
+            News::Paused { paused, until } => (self.paused, self.paused_until) = (paused, until),
+            News::Attention(runs) => self.attention = runs,
             News::Ended(run) => {
                 self.live.retain(|live| live.run.id != run.id);
                 self.questions.retain(|question| question.run != run.id);
@@ -167,7 +191,7 @@ impl Known {
             }
             News::Notebooks => return vec![Request::Notebooks],
             News::Settings => return vec![Request::Settings],
-            News::Attention(_) | News::Soon(_) | News::Saw { .. } | News::Problem(_) => {}
+            News::Soon(_) | News::Saw { .. } | News::Problem(_) => {}
         }
         Vec::new()
     }

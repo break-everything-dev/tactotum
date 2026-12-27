@@ -143,6 +143,11 @@ impl Hub {
         self.listeners.borrow_mut().retain(|listener| listener(happening));
     }
 
+    /// Says something that belongs to no page in particular.
+    pub fn say(&self, words: &str) {
+        self.tell(&Happening::Notice { words: words.to_owned(), trouble: false });
+    }
+
     /// Says that something went wrong which belongs to no page in particular.
     pub fn complain(&self, words: &str) {
         self.tell(&Happening::Notice { words: words.to_owned(), trouble: true });

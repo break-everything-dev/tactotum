@@ -1,11 +1,12 @@
 //! What surrounds the pages: where one can go, what stands in the way, and the icon next to the clock.
 
+use jiff::{Timestamp, ToSpan as _};
 use serde::Serialize;
 use tactotum_core::phone::{Link, Reach};
 use tactotum_protocol::{Failure, PhoneCard};
 
 use super::known::{Connection, Known};
-use super::time::counted;
+use super::time::{Now, counted};
 
 /// What surrounds the pages.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -22,8 +23,14 @@ pub struct View {
     pub paused: bool,
     /// The words for changing that.
     pub pause: String,
+    /// How long that lasts, in a few words.
+    pub paused_until: String,
+    /// The first days on which it could end, for whoever wants to pause for so many days.
+    pub pause_days: Vec<String>,
     /// Something is being done.
     pub running: bool,
+    /// What it is, for the button that stops it.
+    pub stops: Vec<Stop>,
     /// How many steps have been done so far by what runs, for the sign.
     pub steps: usize,
     /// How many questions wait.
@@ -43,6 +50,14 @@ pub struct Entry {
     pub waiting: usize,
 }
 
+/// Something that is being done and can be stopped.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Stop {
+    /// The run.
+    pub key: String,
+    pub title: String,
+}
+
 /// Something that stands in the way.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct Trouble {
@@ -50,6 +65,15 @@ pub struct Trouble {
     pub words: String,
     /// What the button beside it says. Empty: there is none.
     pub button: &'static str,
+}
+
+/// The longest pause with an end, in days.
+pub const PAUSE: u32 = 60;
+
+/// When a pause of so many days is over: with the first minute of the day after them.
+pub fn pause_end(now: &Now, days: u32) -> Timestamp {
+    let day = now.today().saturating_add(i64::from(days.clamp(1, PAUSE)).days());
+    now.zone.to_ambiguous_timestamp(day.at(0, 0, 0, 0)).compatible().unwrap_or(now.at)
 }
 
 /// What surrounds the pages.
@@ -63,7 +87,7 @@ pub fn view(known: &Known) -> View {
     let mut pages = vec![
         entry("today", "Today", String::new()),
         entry("tasks", "Tasks", tasks.unwrap_or_default()),
-        entry("show", "Show me", showing(known)),
+        entry("show", "Teach it", showing(known)),
         entry("phone", "Phone", phone(known)),
         entry("notebooks", "Notebooks", String::new()),
         entry("settings", "Settings", String::new()),
@@ -76,7 +100,18 @@ pub fn view(known: &Known) -> View {
         troubles: troubles(known),
         paused: known.paused,
         pause: if known.paused { "Go on" } else { "Pause everything" }.into(),
+        paused_until: match known.paused_until.filter(|_| known.paused) {
+            Some(until) => format!("Paused until {}", known.now.moment(until)),
+            None if known.paused => "Everything is paused".into(),
+            None => String::new(),
+        },
+        pause_days: (1..=PAUSE).map(|days| known.now.moment(pause_end(&known.now, days))).collect(),
         running: running.is_some(),
+        stops: known
+            .live
+            .iter()
+            .map(|live| Stop { key: live.run.id.0.clone(), title: live.run.title.clone() })
+            .collect(),
         steps: running.map_or(0, |live| live.steps.len()),
         waiting: known.questions.len(),
         tip: tip(known),
@@ -151,7 +186,10 @@ fn tip(known: &Known) -> String {
         return format!("Tactotum is working on “{}”", live.run.title);
     }
     if known.paused {
-        return "Tactotum is paused".into();
+        return match known.paused_until {
+            Some(until) => format!("Tactotum is paused until {}", known.now.moment(until)),
+            None => "Tactotum is paused".into(),
+        };
     }
     match known.upcoming.iter().flatten().find(|due| !due.skipped) {
         Some(due) => format!("Next, {}: {}", known.now.when(due.at), due.title),
@@ -173,5 +211,18 @@ mod tests {
         assert_eq!(troubles[0].words, "Nobody is there. Do this.");
         known.connection = Connection::Here;
         assert_eq!(view(&known).troubles[0].words, "No adb. Do this.");
+    }
+
+    #[test]
+    fn a_pause_of_some_days_ends_when_the_day_after_them_begins() {
+        let now = Now { at: "2026-12-27T22:32:00Z".parse().unwrap(), ..Now::default() };
+        assert_eq!(pause_end(&now, 1).to_string(), "2026-12-28T00:00:00Z");
+        assert_eq!(pause_end(&now, 8).to_string(), "2027-01-04T00:00:00Z");
+        let mut known = Known { now, paused: true, ..Known::default() };
+        known.paused_until = Some(pause_end(&known.now, 8));
+        let page = view(&known);
+        assert_eq!(page.paused_until, "Paused until Monday, 4 January");
+        assert_eq!(page.pause_days[0], "tomorrow");
+        assert_eq!(page.pause_days[7], "Monday, 4 January");
     }
 }

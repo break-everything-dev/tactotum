@@ -29,7 +29,7 @@ Page {
 
         Button {
             symbol: "hand"
-            text: "Show me one"
+            text: "Teach it one"
             tip: "Do it once on the phone, and Tactotum writes it down"
             onClicked: page.showingWanted()
         }

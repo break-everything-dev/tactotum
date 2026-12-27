@@ -1,11 +1,12 @@
 //! What an app shows: described in blocks, laid out as Android would, and drawn.
 
-use tactotum_core::screen::{Generation, Rect, Screen, Size};
+use tactotum_core::screen::{Generation, Picture, Rect, Screen, Size};
 
 use crate::{
     dress::Dress,
     layout::Layout,
-    paint::{Colour, Stroke},
+    letters::Letters,
+    paint::{Colour, Stroke, paint},
 };
 
 /// How large the made-up phone's screen is.
@@ -235,4 +236,13 @@ impl Page {
     pub fn draw(&self, dress: Dress, scrolled: i32, generation: Generation) -> Drawn {
         Layout::new(self, dress, generation).draw(scrolled)
     }
+}
+
+/// The list and the picture of a page by itself, for whoever wants to show an app that the phone does not have. The
+/// longer side of the picture is at most `longest`.
+pub fn photograph(page: &Page, longest: u32) -> Option<(Screen, Picture)> {
+    let generation = Generation::default();
+    let drawn = page.draw(Dress::default(), 0, generation);
+    let picture = paint(&drawn.strokes, &mut Letters::new(), SCREEN, generation, longest)?;
+    Some((drawn.screen, picture))
 }

@@ -11,7 +11,7 @@ Page {
 
     readonly property var view: showing.view
 
-    title: view.watching ? "I am watching" : "Show me how it is done"
+    title: view.watching ? "I am watching" : "Teach it something"
     widest: 1080
 
     Handset {
@@ -28,7 +28,7 @@ Page {
         width: page.room
         visible: page.view.phone === ""
         title: "First, a phone"
-        words: "To show something, the phone has to be connected."
+        words: "To see what you do, the phone has to be connected."
         button: "Connect the phone"
         onPressed: page.phoneWanted()
     }

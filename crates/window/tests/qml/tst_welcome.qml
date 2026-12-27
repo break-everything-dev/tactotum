@@ -25,9 +25,13 @@ Item {
             see("It works: answered in 1.2 s, and it can see pictures.");
             press("Go on with this one");
             see("Choose another one");
+            press("Yes, start by itself");
+            see("Tactotum starts by itself when you log in.");
             press("Look in the settings how full the battery is");
             compare(lastAsked("do").task.instructions, "Look in the settings how full the battery is");
             see("Unlocking the phone");
+            press("Stop");
+            compare(asked("stop").length, 1);
         }
 
         function test_it_can_be_left_and_taken_up_again() {

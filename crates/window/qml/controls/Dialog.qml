@@ -2,15 +2,20 @@ import QtQuick
 import QtQuick.Templates as T
 import Tactotum
 
-// Something that has to be decided before anything else. Escape is always "no".
+// Something that has to be decided before anything else. Escape and a press beside it are always "no", so "no" has to be
+// what nobody regrets.
 T.Dialog {
     id: dialog
 
     // The button that does it, and the one that does not.
     property string yes: ""
     property string no: "Cancel"
-    // Whether something is lost for good. Then Enter alone does not do it.
+    // A third way, where there is one.
+    property string other: ""
+    // Whether something is lost or allowed for good. Then "no" is what the eye and the Enter key find.
     property bool grave: false
+
+    signal otherwise
     property real widest: 480
 
     parent: T.Overlay.overlay
@@ -46,14 +51,24 @@ T.Dialog {
             Button {
                 visible: dialog.yes !== ""
                 focus: !dialog.grave
-                look: "solid"
+                look: dialog.grave ? "outline" : "solid"
                 text: dialog.yes
                 onClicked: dialog.accept()
             }
 
             Button {
+                visible: dialog.other !== ""
+                text: dialog.other
+                onClicked: {
+                    dialog.close();
+                    dialog.otherwise();
+                }
+            }
+
+            Button {
                 visible: dialog.no !== ""
                 focus: dialog.grave
+                look: dialog.grave ? "solid" : "outline"
                 text: dialog.no
                 onClicked: dialog.reject()
             }

@@ -21,10 +21,17 @@ Column {
         onPressed: part.preferences.findModels()
     }
 
+    // Whoever has none yet needs it at once.
+    PicksPart {
+        width: parent.width
+        visible: part.models.options.length === 0 && part.models.advice !== ""
+        preferences: part.preferences
+    }
+
     Setting {
         visible: part.models.options.length > 0
         title: "The model that decides"
-        note: "It is asked whenever something on the phone is new. Small and quick is better than large and slow. One that can see also gets along with games and maps."
+        note: "It is asked whenever something on the phone is new. One that can see also gets along with games and maps."
         stacked: true
 
         Column {
@@ -76,6 +83,18 @@ Column {
         }
     }
 
+    Fold {
+        width: parent.width
+        visible: part.models.options.length > 0
+        title: "Which one should I take?"
+        note: part.models.fits !== "" ? part.models.fits : "What we have tried, and what each of them needs"
+
+        PicksPart {
+            width: parent?.width ?? 0
+            preferences: part.preferences
+        }
+    }
+
     Setting {
         visible: !part.brief
         title: "Only ask models on this computer"
@@ -91,7 +110,7 @@ Column {
 
     Fold {
         width: parent.width
-        title: "Where models come from"
+        title: "Use one on the internet, or on another computer"
         note: part.models.services.map(service => service.label).join(", ")
 
         ServicesPart {

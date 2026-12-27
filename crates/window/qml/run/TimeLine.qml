@@ -52,14 +52,16 @@ Item {
     }
 
     Repeater {
-        model: line.steps
+        model: Rows {
+            rows: line.steps
+        }
 
         Pressable {
             id: mark
 
             required property int index
-            required property var modelData
-            readonly property real place: line.length > 0 ? Math.min(1, modelData.at / line.length) : modelData.share
+            required property var row
+            readonly property real place: line.length > 0 ? Math.min(1, row.at / line.length) : row.share
 
             x: tip.width / 2 + line.room * place - width / 2
             anchors.verticalCenter: parent.verticalCenter
@@ -75,7 +77,7 @@ Item {
                     width: Theme.sized(mark.hovered ? 22 : 18)
                     height: width
                     radius: width / 2
-                    color: mark.modelData.known ? (mark.place <= line.share + 0.0001 ? Theme.trace : Theme.ahead) : Theme.ground
+                    color: mark.row.known ? (mark.place <= line.share + 0.0001 ? Theme.trace : Theme.ahead) : Theme.ground
                     border.width: 3
                     border.color: mark.place <= line.share + 0.0001 ? Theme.trace : Theme.edge
                 }

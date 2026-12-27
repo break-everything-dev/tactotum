@@ -11,6 +11,8 @@ Page {
 
     signal closed
     signal taskWanted(string task)
+    signal newTaskWanted(string words)
+    signal showingWanted
 
     // The step that is looked at. While the run goes on, one looks at the phone itself.
     property int chosen: -1
@@ -61,10 +63,14 @@ Page {
                 begin();
         }
 
-        // Of what went wrong, the end is what one wants to see.
+        // How it ended is what one wants to see first.
         function begin() {
-            page.look(view.bad ? page.steps.length - 1 : 0);
+            page.look(page.steps.length - 1);
         }
+    }
+
+    Day {
+        id: day
     }
 
     Connections {
@@ -142,6 +148,20 @@ Page {
                     font: Theme.reportLarge
                 }
             }
+        }
+    }
+
+    Repeater {
+        model: Rows {
+            rows: day.view.questions.filter(question => question.run === page.run)
+        }
+
+        QuestionSheet {
+            required property var row
+
+            width: page.room
+            question: row
+            onAnswered: yes => day.answer(row.run, yes)
         }
     }
 
@@ -233,21 +253,28 @@ Page {
         spacing: Theme.gap2
 
         Button {
-            visible: log.view.live
-            look: "solid"
-            symbol: "square"
-            text: "Stop"
-            onClicked: log.stop()
-        }
-
-        Button {
-            visible: !log.view.live && log.view.task !== ""
+            visible: !log.view.live
             symbol: "play"
-            text: "Do it again"
+            text: log.view.bad ? "Try it again" : "Do it again"
             onClicked: {
                 log.again();
                 page.closed();
             }
+        }
+
+        Button {
+            visible: !log.view.live && log.view.bad
+            symbol: "hand"
+            text: "Show it how"
+            tip: "Do it once yourself, and Tactotum writes down how it goes"
+            onClicked: page.showingWanted()
+        }
+
+        Button {
+            visible: !log.view.live && log.view.task === ""
+            symbol: "calendar-plus"
+            text: "Make it a task"
+            onClicked: page.newTaskWanted(log.view.words)
         }
 
         Button {

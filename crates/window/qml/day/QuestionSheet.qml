@@ -7,7 +7,8 @@ Rectangle {
     id: sheet
 
     required property var question
-    required property var day
+
+    signal answered(bool yes)
 
     readonly property bool wide: width > Theme.sized(640)
 
@@ -60,14 +61,14 @@ Rectangle {
             symbol: "check"
             text: "Yes, do it"
             Accessible.description: sheet.question.what
-            onClicked: sheet.day.answer(sheet.question.run, true)
+            onClicked: sheet.answered(true)
         }
 
         Button {
             asking: true
             text: "No"
             Accessible.description: sheet.question.what
-            onClicked: sheet.day.answer(sheet.question.run, false)
+            onClicked: sheet.answered(false)
         }
     }
 }

@@ -65,7 +65,7 @@ Item {
         }
 
         function test_today_data() {
-            return looks(["busy", "quiet", "question", "many", "fresh", "trouble"]).filter(look => wanted("today-" + look.tag));
+            return looks(["busy", "quiet", "question", "many", "fresh", "trouble", "morning"]).filter(look => wanted("today-" + look.tag));
         }
 
         function test_today(look) {
@@ -75,6 +75,9 @@ Item {
             if (look.scene === "quiet") {
                 press("Skip, Fetch the parcel notice");
                 take("today-" + look.tag + "-skip", main.window.contentItem);
+                keyClick(Qt.Key_Escape);
+                press("Skip, Language lesson");
+                take("today-" + look.tag + "-skip-last", main.window.contentItem);
             }
         }
 
@@ -113,13 +116,14 @@ Item {
         }
 
         function test_run_data() {
-            return looks(["done", "failed", "live", "film"]).filter(look => wanted("run-" + look.tag));
+            return looks(["done", "failed", "live", "film", "asks"]).filter(look => wanted("run-" + look.tag));
         }
 
         function test_run(look) {
-            begin(look.scene === "live" ? "busy" : "quiet");
+            begin(look.scene === "live" ? "busy" : look.scene === "asks" ? "question" : "quiet");
             dress(look);
             main.window.go("run", {
+                "asks": "0900",
                 "done": "0810",
                 "failed": "0820",
                 "film": "0770",
@@ -130,7 +134,7 @@ Item {
                 click(all(main.window.contentItem).find(item => item instanceof StepCard && item.row.number === 2));
             }
             if (look.scene === "film") {
-                see("0:00 of 0:07");
+                see("0:07 of 0:07");
                 click(all(main.window.contentItem).find(item => item instanceof StepCard && item.row.number === 3));
                 see("0:02 of 0:07");
             }
@@ -165,9 +169,37 @@ Item {
                     }],
                 "notebooks-journal": ["quiet", "notebooks", () => press("What happened")],
                 "notebooks-none": ["fresh", "notebooks", () => {}],
+                "wish": ["quiet", "today", () => {
+                        find("What should be done now?").text = "Turn off the lamps every weekday at 22:30";
+                        see("takes that as its time");
+                    }],
+                "pause": ["quiet", "today", () => press("Pause everything")],
+                "paused": ["quiet", "today", () => {
+                        press("Pause everything");
+                        press("Until Sunday, 3 January");
+                        see("Paused until Sunday");
+                    }],
+                "unsaved": ["quiet", "today", () => {
+                        main.window.go("task", "evening-lights", "");
+                        const title = find("Title");
+                        title.text = "Lights";
+                        title.textEdited();
+                        main.window.go("today", "", "");
+                    }],
+                "timed": ["quiet", "today", () => {
+                        main.window.go("task", "", "Turn off the lamps every weekday at 22:30");
+                        see("out of your sentence");
+                    }],
+                "tip": ["quiet", "today", () => {
+                        const pause = find("Pause everything");
+                        mouseMove(pause, pause.width / 2, pause.height / 2);
+                        wait(800);
+                    }],
+                "bounds": ["quiet", "settings", () => press("It has nothing to do with money, Coin Collector")],
+                "picks": ["quiet", "settings", () => press("Which one should I take?")],
                 "settings": ["quiet", "settings", () => see("First Harbour Bank")],
                 "settings-models": ["quiet", "settings", () => {
-                        press("Where models come from");
+                        press("Use one on the internet, or on another computer");
                         press("Add a service");
                         press("A model for every job");
                     }]
@@ -189,7 +221,7 @@ Item {
         }
 
         function test_welcome_data() {
-            return looks(["welcome", "welcome-model", "welcome-task"]).filter(look => wanted(look.tag));
+            return looks(["welcome", "welcome-model", "welcome-start", "welcome-task"]).filter(look => wanted(look.tag));
         }
 
         function test_welcome(look) {
@@ -197,8 +229,10 @@ Item {
             if (look.scene === "welcome-model")
                 service.forgetModels();
             dress(look);
-            if (look.scene === "welcome-task")
+            if (look.scene === "welcome-start" || look.scene === "welcome-task")
                 press("Go on with this one");
+            if (look.scene === "welcome-task")
+                press("No, I open it myself");
             takeAll(look.tag);
         }
 
@@ -223,7 +257,7 @@ Item {
             dress(look);
             if (look.page === "run") {
                 main.window.go("run", "0770", "");
-                see("0:00 of 0:07");
+                see("0:07 of 0:07");
                 click(all(main.window.contentItem).find(item => item instanceof StepCard && item.row.number === 3));
                 see("0:02 of 0:07");
             }

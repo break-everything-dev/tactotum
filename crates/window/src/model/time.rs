@@ -71,6 +71,15 @@ impl Now {
         format!("{day} at {}", self.clock(at))
     }
 
+    /// The beginning of a day is a day and not a time: `Monday, 4 January`, but `tomorrow at 07:30`.
+    pub fn moment(&self, at: Timestamp) -> String {
+        let day = self.day(at);
+        if self.zone.to_datetime(at).time() != jiff::civil::Time::midnight() {
+            return self.when(at);
+        }
+        if matches!(day.as_str(), "Today" | "Tomorrow") { day.to_lowercase() } else { day }
+    }
+
     /// `In 13 minutes`, if that is soon enough to count.
     pub fn countdown(&self, at: Timestamp) -> Option<String> {
         let seconds = at.as_second() - self.at.as_second();

@@ -5,12 +5,16 @@ import Tactotum
 Item {
     id: line
 
+    // What is said about a time that stands in the words.
+    required property string wish
+
     signal once(string words)
     signal task(string words)
+    signal written(string words)
 
     readonly property bool wide: width > Theme.sized(680)
 
-    implicitHeight: wide ? Theme.sized(52) : Theme.sized(52) + Theme.gap2 + acts.height
+    implicitHeight: heard.visible ? heard.y + heard.height : wide ? words.height : acts.y + acts.height
 
     function clear() {
         words.text = "";
@@ -25,6 +29,7 @@ Item {
         font: Theme.written(18)
         label: "What should be done now?"
         placeholderText: "What should be done now?"
+        onTextChanged: line.written(text)
         onAccepted: if (text.trim() !== "")
             line.once(text)
     }
@@ -33,7 +38,7 @@ Item {
         id: acts
 
         x: line.wide ? parent.width - width : 0
-        y: line.wide ? (parent.height - height) / 2 : words.height + Theme.gap2
+        y: line.wide ? (words.height - height) / 2 : words.height + Theme.gap2
         spacing: Theme.gap2
 
         Button {
@@ -48,5 +53,16 @@ Item {
             enabled: words.text.trim() !== ""
             onClicked: line.task(words.text)
         }
+    }
+
+    Words {
+        id: heard
+
+        y: (line.wide ? words.height : acts.y + acts.height) + Theme.gap2
+        x: Theme.sized(20)
+        width: parent.width - x
+        visible: text !== "" && words.text.trim() !== ""
+        text: line.wish
+        color: Theme.soft
     }
 }

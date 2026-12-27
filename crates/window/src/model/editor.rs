@@ -1,187 +1,18 @@
 //! Writing a task, and changing one.
 
 use serde::Serialize;
-use tactotum_core::task::{Memory, Task, TaskId, WhenInUse};
-use tactotum_protocol::{AppCard, Shown, just_once};
+use tactotum_core::task::{Memory, Task, TaskId, WhenInUse, title_from};
+use tactotum_protocol::{AppCard, Reading, TaskCard, just_once};
 
 use super::day::went;
+use super::draft::{Draft, Guess};
 use super::known::Known;
 use super::schedule::{is_worth_asking, reading};
 use super::tasks::next_times;
 use super::time::lasts;
 
-/// How long a task may take, at the least and at the most, in minutes.
-pub const MINUTES: (u32, u32) = (1, 120);
 /// So many of the latest runs are listed.
 const RUNS: usize = 5;
-
-/// A task that is being written.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Draft {
-    /// As it is now.
-    pub task: Task,
-    /// As it was at the beginning.
-    before: Task,
-    /// It has never been saved.
-    pub new: bool,
-    /// What somebody who shows it should look at again.
-    pub doubts: Vec<String>,
-    /// How it was shown, if it was.
-    pub shown: Vec<String>,
-    /// What went wrong when it was last saved.
-    pub trouble: String,
-    /// It is on its way.
-    pub saving: bool,
-    /// What a model thinks that the time means.
-    pub guess: Guess,
-}
-
-/// What a model thinks that somebody means.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub enum Guess {
-    /// Nobody has asked it.
-    #[default]
-    None,
-    /// It is thinking about these words.
-    Asked(String),
-    /// In our words: `Every weekday at 07:30`.
-    Means(String),
-    /// It does not know either, or could not be asked.
-    Unknown(String),
-}
-
-impl Draft {
-    /// A new one, with what is known about it already.
-    pub fn new(instructions: &str) -> Self {
-        let mut task = just_once(instructions.trim(), None);
-        // A task that somebody takes the trouble to write has manners.
-        task.in_use = WhenInUse::Wait;
-        Self::from(task, true)
-    }
-
-    /// One that is there already.
-    pub fn of(task: Task) -> Self {
-        Self::from(task, false)
-    }
-
-    /// One that somebody has shown. Its id keeps the way with it.
-    pub fn shown(shown: Shown) -> Self {
-        let mut draft = Self::new(&shown.instructions);
-        draft.task.title = shown.title;
-        draft.task.id = shown.draft;
-        draft.doubts = shown.doubts;
-        draft.shown = shown.steps;
-        draft
-    }
-
-    fn from(task: Task, new: bool) -> Self {
-        Self {
-            before: task.clone(),
-            task,
-            new,
-            doubts: Vec::new(),
-            shown: Vec::new(),
-            trouble: String::new(),
-            saving: false,
-            guess: Guess::None,
-        }
-    }
-
-    /// Somebody would lose something if it were closed now.
-    pub fn changed(&self) -> bool {
-        self.task != self.before
-            && !(self.new && self.task.instructions.trim().is_empty() && self.task.title.is_empty())
-    }
-
-    /// Takes over what somebody has written into a field.
-    pub fn write(&mut self, field: &str, words: &str) {
-        let task = &mut self.task;
-        match field {
-            "title" => words.clone_into(&mut task.title),
-            "instructions" => words.clone_into(&mut task.instructions),
-            "when" => {
-                words.clone_into(&mut task.when);
-                self.guess = Guess::None;
-            }
-            "memory" => {
-                task.memory = match words {
-                    "own" => Memory::Own,
-                    "shared" => Memory::Shared(String::new()),
-                    _ => Memory::Off,
-                };
-            }
-            "notebook" => task.memory = Memory::Shared(words.to_owned()),
-            "in_use" => {
-                task.in_use = match words {
-                    "skip" => WhenInUse::Skip,
-                    "run" => WhenInUse::Run,
-                    _ => WhenInUse::Wait,
-                };
-            }
-            "minutes" => {
-                let minutes = words.parse().unwrap_or(task.minutes);
-                task.minutes = minutes.clamp(MINUTES.0, MINUTES.1);
-            }
-            "phone" => task.phone = named(words).map(tactotum_core::phone::PhoneId),
-            "models" => task.models = named(words),
-            _ => {}
-        }
-    }
-
-    /// Takes over a switch.
-    pub fn switch(&mut self, field: &str, on: bool) {
-        match field {
-            "send" => self.task.allowed.send = on,
-            "delete" => self.task.allowed.delete = on,
-            "film" => self.task.film = on,
-            "enabled" => self.task.enabled = on,
-            _ => {}
-        }
-    }
-
-    /// Lets the task use an app, or no longer. Without any it may use them all.
-    pub fn allow(&mut self, package: &str, allowed: bool) {
-        let apps = &mut self.task.allowed.apps;
-        apps.retain(|app| app != package);
-        if allowed {
-            apps.push(package.to_owned());
-        }
-    }
-
-    /// The task as it is saved. Without a title it gets the beginning of what there is to do.
-    pub fn finished(&self) -> Task {
-        let mut task = self.task.clone();
-        task.title = task.title.trim().to_owned();
-        task.instructions = task.instructions.trim().to_owned();
-        if task.title.is_empty() {
-            task.title = title_from(&task.instructions);
-        }
-        task
-    }
-}
-
-fn named(words: &str) -> Option<String> {
-    Some(words.to_owned()).filter(|words| !words.is_empty())
-}
-
-/// The first few words, as a title.
-fn title_from(instructions: &str) -> String {
-    const LONGEST: usize = 48;
-    let first = instructions.lines().next().unwrap_or_default();
-    let first = first.split(['.', ';', ':']).next().unwrap_or_default().trim();
-    let mut title = String::new();
-    for word in first.split_whitespace() {
-        if !title.is_empty() && title.chars().count() + word.chars().count() >= LONGEST {
-            title.push('…');
-            break;
-        }
-        if !title.is_empty() {
-            title.push(' ');
-        }
-        title.push_str(word);
-    }
-    title
-}
 
 /// What the page shows.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -206,6 +37,18 @@ pub struct View {
     pub understood: &'static str,
     pub next: String,
     pub notes: Vec<String>,
+    /// There is no time, so it never starts by itself.
+    pub timeless: bool,
+    /// The time that stands in the instructions, in our words, and what to say about it.
+    pub offer: String,
+    pub offered: String,
+    /// The next time, for whoever wants to leave it out, as in a row of the day.
+    pub at: String,
+    pub once: String,
+    pub again_today: bool,
+    pub from: String,
+    /// What will be left out.
+    pub out: String,
     /// A model could be asked what is meant.
     pub askable: bool,
     pub asking: bool,
@@ -267,8 +110,13 @@ pub struct Ran {
 /// The page. `apps` are those of the phone, as far as they are known.
 pub fn view(draft: &Draft, known: &Known, apps: &[AppCard]) -> View {
     let task = &draft.task;
-    let reading = reading(&task.when, &known.now);
     let card = known.task(&task.id.0).filter(|_| !draft.new);
+    // What the service says about a time counts from when it was written: “in 3 minutes” is over one day.
+    let reading = match card.filter(|card| card.task.when == task.when) {
+        Some(card) => card.reading.clone(),
+        None => reading(&task.when, &known.now),
+    };
+    let skips = Skips::of(&task.id, card, known);
     let usual = known.settings();
     let (memory, notebook) = match &task.memory {
         Memory::Off => ("off", ""),
@@ -299,15 +147,27 @@ pub fn view(draft: &Draft, known: &Known, apps: &[AppCard]) -> View {
             () if reading.plain.is_empty() => "none",
             () => "good",
         },
-        next: next_times(&reading, &known.now, 3),
+        next: when_next(&reading, known),
+        timeless: reading.problem.is_none() && reading.plain.is_empty(),
+        offer: draft.wish.as_ref().map(|wish| wish.reading.plain.clone()).unwrap_or_default(),
+        offered: draft
+            .wish
+            .as_ref()
+            .map(|wish| format!("Your sentence says “{}”. Is that when it should be done?", wish.when))
+            .unwrap_or_default(),
+        at: skips.at,
+        once: skips.once,
+        again_today: skips.again_today,
+        from: skips.from,
+        out: skips.out,
         reading: reading.problem.unwrap_or_else(|| {
             if reading.plain.is_empty() {
-                "Without a time it is done only when you say so.".into()
+                "No time: it never starts by itself, only when you say so.".into()
             } else {
                 reading.plain
             }
         }),
-        notes: reading.notes,
+        notes: notes(draft.taken, reading.notes),
         askable: draft.guess == Guess::None
             && !known.settings().models.is_empty()
             && !task.when.trim().is_empty()
@@ -344,6 +204,66 @@ pub fn view(draft: &Draft, known: &Known, apps: &[AppCard]) -> View {
         way_words: way_words(draft, card.is_some_and(|card| !card.route.is_empty())),
         runs: runs(known, &task.id, draft.new),
         unusual: unusual(task),
+    }
+}
+
+fn when_next(reading: &Reading, known: &Known) -> String {
+    if reading.next.is_empty() && !reading.plain.is_empty() {
+        "This time is over. Write a new one, or start it by hand.".into()
+    } else {
+        next_times(reading, &known.now, 3)
+    }
+}
+
+/// What else there is to say about the time.
+fn notes(taken: bool, notes: Vec<String>) -> Vec<String> {
+    let words = "I have taken this out of your sentence. Look whether I have understood it.";
+    taken.then(|| words.to_owned()).into_iter().chain(notes).collect()
+}
+
+/// What can be left out, for the button on the page of a task.
+#[derive(Default)]
+struct Skips {
+    at: String,
+    once: String,
+    again_today: bool,
+    from: String,
+    out: String,
+}
+
+impl Skips {
+    fn of(task: &TaskId, card: Option<&TaskCard>, known: &Known) -> Self {
+        let now = &known.now;
+        let Some(card) = card.filter(|card| card.task.enabled) else { return Self::default() };
+        let due: Vec<_> = known.upcoming.iter().flatten().filter(|due| due.task == *task).collect();
+        let out: Vec<_> = due.iter().filter(|due| due.skipped).map(|due| now.when(due.at)).collect();
+        let out =
+            if out.is_empty() { String::new() } else { format!("Will be left out {}.", out.join(" and ")) };
+        // What is further away than tomorrow is not in the list of what is due.
+        let soon = due.iter().find(|due| !due.skipped).map(|due| due.at);
+        let later = card.reading.next.iter().find(|at| due.iter().all(|due| due.at != **at)).copied();
+        let Some(at) = soon.or(later) else { return Self { out, ..Self::default() } };
+        let today = |at| now.day_of(at) == now.today();
+        Self {
+            at: at.to_string(),
+            once: format!("Only {}", now.when(at)),
+            again_today: due.iter().filter(|due| !due.skipped && today(due.at)).count() > 1,
+            from: format!("counted from {}", now.when(at)),
+            out,
+        }
+    }
+}
+
+/// What is said when a task has been saved.
+pub fn after_saving(card: &TaskCard, known: &Known) -> String {
+    let title = &card.task.title;
+    match card.reading.next.first() {
+        _ if !card.task.enabled => format!("“{title}” is saved, and switched off."),
+        Some(at) if known.is_paused_at(*at) => {
+            format!("“{title}” is saved. At the moment everything is paused.")
+        }
+        Some(at) => format!("“{title}” is saved. Next: {}.", known.now.when(*at)),
+        None => format!("“{title}” is saved. It has no time, so it runs only when you start it."),
     }
 }
 
@@ -412,7 +332,7 @@ fn phones(known: &Known) -> Vec<Choice> {
 
 fn sets(known: &Known) -> Vec<Choice> {
     let settings = known.settings();
-    let usual = if settings.usual_models.is_empty() {
+    let usual = if settings.models.len() < 2 || settings.usual_models.is_empty() {
         "The usual ones".into()
     } else {
         format!("As usual: {}", settings.usual_models)
@@ -463,6 +383,8 @@ fn runs(known: &Known, task: &TaskId, new: bool) -> Vec<Ran> {
 
 #[cfg(test)]
 mod tests {
+    use tactotum_protocol::Wish;
+
     use super::*;
     use crate::model::time::Now;
 
@@ -488,16 +410,10 @@ mod tests {
     }
 
     #[test]
-    fn a_task_without_a_title_is_called_after_what_there_is_to_do() {
-        let title = |words: &str| Draft::new(words).finished().title;
-        assert_eq!(title("Turn on the lights. Then go."), "Turn on the lights");
-        assert_eq!(
-            title("Open the weather and tell me in one sentence what it will be like until tonight"),
-            "Open the weather and tell me in one sentence…"
-        );
-        assert_eq!(title("إطفاء الأنوار"), "إطفاء الأنوار");
-        let long = "x".repeat(300);
-        assert_eq!(title(&long), long, "a single word is never cut in pieces");
+    fn a_task_without_a_title_is_called_what_the_page_has_suggested() {
+        let draft = Draft::new("Turn on the lights. Then go.");
+        assert_eq!(view(&draft, &known(), &[]).suggestion, "Turn on the lights");
+        assert_eq!(draft.finished().title, "Turn on the lights");
     }
 
     #[test]
@@ -529,5 +445,50 @@ mod tests {
             draft.write("minutes", written);
             assert_eq!(draft.task.minutes, kept, "{written}");
         }
+    }
+
+    #[test]
+    fn a_time_in_the_sentence_is_taken_over_at_the_beginning_and_offered_later() {
+        let wish = || Wish {
+            instructions: "Turn off the lamps".into(),
+            when: "every weekday at 22:30".into(),
+            reading: reading("every weekday at 22:30", &known().now),
+        };
+        let mut draft = Draft::new("Turn off the lamps every weekday at 22:30");
+        draft.heard(wish(), true);
+        let page = view(&draft, &known(), &[]);
+        assert_eq!(
+            (page.instructions.as_str(), page.when.as_str()),
+            ("Turn off the lamps", "every weekday at 22:30")
+        );
+        assert!(page.notes[0].contains("out of your sentence"));
+
+        let mut draft = Draft::new("Turn off the lamps every weekday at 22:30");
+        draft.heard(wish(), false);
+        let page = view(&draft, &known(), &[]);
+        assert_eq!((page.when.as_str(), page.offer.as_str()), ("", "Every weekday at 22:30"));
+        assert!(page.timeless);
+        draft.write("when", "daily at 8");
+        assert_eq!(view(&draft, &known(), &[]).offer, "", "somebody has said when");
+        draft.heard(wish(), true);
+        assert_eq!(draft.task.when, "daily at 8", "and nobody else says otherwise");
+    }
+
+    #[test]
+    fn saving_says_when_it_will_be_done_or_that_it_never_will() {
+        let mut task = Draft::new("Water it").finished();
+        let card = |task: &Task| TaskCard {
+            reading: reading(&task.when, &known().now),
+            task: task.clone(),
+            route: Vec::new(),
+            last: None,
+            usual_seconds: None,
+            problem: None,
+        };
+        assert!(after_saving(&card(&task), &known()).ends_with("it runs only when you start it."));
+        task.when = "every day at 21:00".into();
+        assert_eq!(after_saving(&card(&task), &known()), "“Water it” is saved. Next: today at 21:00.");
+        task.enabled = false;
+        assert!(after_saving(&card(&task), &known()).contains("switched off"));
     }
 }

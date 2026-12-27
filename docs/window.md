@@ -9,7 +9,7 @@ cargo run -p tactotum-window --example pretend_service &          # a made-up ph
 cargo run -p tactotum-window                                      # … and the window on it
 ```
 
-The scenes of the pretend service are `busy`, `quiet`, `question`, `many`, `fresh`, `trouble` and `asleep`; one of them
+The scenes of the pretend service are `busy`, `quiet`, `question`, `many`, `fresh`, `trouble`, `asleep` and `morning`; one of them
 can be named after `--`. Building needs Qt 6.8 or newer with `qmake` in the `PATH`.
 
 ## Look at it
@@ -31,16 +31,18 @@ cargo run -p tactotum-window --example photograph -- docs/pictures readme-
 
 | Page | For |
 |---|---|
-| Today | the day on one line: what was done, what is running, what comes; a question that waits; something to do right now |
+| Today | the day on one line: what was done, what is running, what comes; a question that waits; what went wrong and nobody has seen; something to do right now; the days before |
 | Tasks | all of them, to search, sort, switch on and off |
 | A task | in one's own words, with the times read back, what it may do, and what it remembers |
-| Show me | doing it once oneself; Tactotum writes down what it has seen, and asks where it is not sure |
+| Teach it | doing it once oneself; Tactotum writes down what it has seen, and asks where it is not sure |
 | Phone | the phone, to be touched and written on; connecting it; its code |
-| A run | what was done step by step, with the film |
+| A run | what was done step by step and how it ended, with the film; its question, while it waits |
 | Notebooks | what Tactotum remembers, to be read, corrected and taken back |
 | Settings | models, what is out of bounds, films, letters, starting with the computer |
 
-At the first start a page helps with the phone, the model and a first task. With the window closed there is the icon
+*Stop* stands at the foot of the rail on every page while something runs, and nowhere else.
+
+At the first start a page helps with the phone, the model, starting with the desktop and a first task. With the window closed there is the icon
 next to the clock. It speaks *StatusNotifierItem* over D-Bus; GNOME shows it with the extension AppIndicator, which
 Ubuntu brings along. Without such a place, closing makes the window small instead.
 
@@ -56,7 +58,7 @@ Some things only the command line can do: `tactotum uninstall`, `tactotum mcp`, 
 | `src/moving/` | the phone's moving picture and films: receiving, reading and decoding, on threads of their own | `client`, `film` |
 | `src/bridge/` | the objects that QML uses | `hub`, `model`, `moving` |
 | `src/remembered.rs`, `src/single.rs`, `src/autostart.rs` | `window.json`; one window for each home; starting with the desktop | |
-| `src/testing/` | the pretend service. Only with the feature `testing` | everything |
+| `src/testing/` | the pretend service, with a story and its pictures for each invented task. Only with the feature `testing` | everything |
 | `qml/controls/` | buttons, fields, the phone's glass, the sign | `Theme` |
 | `qml/pages/` | the pages and the window around them | everything below |
 | `qml/day/`, `tasks/`, `run/`, `phone/`, `notes/`, `settings/` | the parts of a page | controls, one bridge each |
@@ -131,6 +133,8 @@ Tactotum is a servant with good manners who keeps a daybook.
 - **The sign** is a finger that comes out of a cuff and touches something, which together is a T. It taps once for every
   step that is being done.
 - **Letters**: Proza Libre. Symbols are Lucide's, as a font. `scripts/build-window-assets.py` makes all of these files.
+- **Nothing opens beside the window**: what opens at a button is a `Slip`, which goes up where there is no room below. In a
+  `Dialog`, Escape and a press beside it are the answer that nobody regrets, and a `grave` one has it as its main button.
 - **Colour never says anything alone**: there is a sign and a word beside it.
 - **Words**: short, warm, exact. *Task*, *notebook*, *the phone*; never "job", "context", "device". The button says what it
   does. Errors say what happened and what to do.

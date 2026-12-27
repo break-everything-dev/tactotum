@@ -105,7 +105,7 @@ Item {
                         id: instructions
 
                         width: parent.width
-                        implicitHeight: Math.max(Theme.sized(150), contentHeight + topPadding + bottomPadding)
+                        implicitHeight: Math.max(Theme.sized(112), contentHeight + topPadding + bottomPadding)
                         font: Theme.written(18)
                         label: "What should be done?"
                         placeholderText: "Say it as you would to somebody who holds your phone for the first time. Such as: “Turn on the lights in the kitchen and the hall in Lumen.”"
@@ -196,7 +196,7 @@ Item {
                 look: "solid"
                 text: "Save"
                 enabled: editor.view.ready && (editor.view.changed || editor.view.new)
-                onClicked: editor.save(false)
+                onClicked: editor.view.offer !== "" ? timing.open() : editor.save(false)
             }
 
             Button {
@@ -242,12 +242,31 @@ Item {
 
         title: "Keep what you have written?"
         yes: "Save"
-        no: "Throw it away"
+        other: "Throw it away"
+        no: "Go on writing"
         onAccepted: editor.save(false)
-        onRejected: page.closed()
+        onOtherwise: page.closed()
 
         contentItem: Words {
             text: "This task has changed and has not been saved."
+        }
+    }
+
+    Dialog {
+        id: timing
+
+        title: "When should it be done?"
+        yes: editor.view.offer
+        other: "Only when I say so"
+        no: "Go on writing"
+        onAccepted: {
+            editor.takeOffer();
+            editor.save(false);
+        }
+        onOtherwise: editor.save(false)
+
+        contentItem: Words {
+            text: editor.view.offered + " Without a time it never starts by itself."
         }
     }
 

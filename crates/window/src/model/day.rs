@@ -3,10 +3,13 @@
 use jiff::Timestamp;
 use serde::Serialize;
 use tactotum_core::run::{Outcome, Run};
-use tactotum_protocol::Due;
+use tactotum_core::task::TaskId;
+use tactotum_protocol::{Due, Wish};
 
 use super::known::{Known, Live};
 use super::time::{Now, lasts, number};
+
+mod before;
 
 /// What has gone well and is longer ago than so many runs is folded into one row.
 const FRESH: usize = 3;
@@ -32,6 +35,14 @@ pub struct View {
     pub paused: String,
     /// What waits for an answer.
     pub questions: Vec<Asked>,
+    /// The time that stands in what somebody is writing.
+    pub wish: String,
+    /// What went wrong, today or before, until somebody has looked at it.
+    pub missed: Vec<Row>,
+    /// The same in a sentence.
+    pub missed_title: String,
+    /// How many of them are not in sight.
+    pub missed_more: String,
     /// The day, from the morning on.
     pub rows: Vec<Row>,
 }
@@ -50,7 +61,7 @@ pub struct Asked {
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 pub struct Row {
     pub key: String,
-    /// `ran`, `earlier`, `live`, `now`, `due`, `more` or `day`.
+    /// `ran`, `earlier`, `past`, `live`, `now`, `due`, `more` or `day`.
     pub kind: &'static str,
     pub time: String,
     pub title: String,
@@ -80,6 +91,27 @@ pub struct Row {
     pub undo: String,
     pub later: String,
     pub open: bool,
+    /// Exactly when it is due, for whoever wants to leave out this one.
+    pub at: String,
+    /// `Only tomorrow at 19:30`
+    pub once: String,
+    /// It is due again today.
+    pub again_today: bool,
+    /// From where several times are counted.
+    pub from: String,
+    /// So many days ago, of a day that is over.
+    pub back: u32,
+}
+
+/// What somebody has unfolded.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Unfolded {
+    /// What has gone well earlier today.
+    pub today: bool,
+    /// All that went wrong.
+    pub missed: bool,
+    /// So many of the days before.
+    pub days: u32,
 }
 
 /// One step of what is running.
@@ -94,8 +126,8 @@ pub struct StepRow {
     pub below: bool,
 }
 
-/// The page. `unfolded` is whether what has gone well earlier should be in sight.
-pub fn view(known: &Known, unfolded: bool) -> View {
+/// The page.
+pub fn view(known: &Known, unfolded: Unfolded, wish: Option<&Wish>) -> View {
     let now = &known.now;
     let today = now.today();
     let past: Vec<&Run> = {
@@ -110,26 +142,34 @@ pub fn view(known: &Known, unfolded: bool) -> View {
         upcoming.iter().filter(|due| (now.day_of(due.at) - today).get_days() == 1).collect();
     let loaded = known.tasks.is_some() && known.runs.is_some() && known.upcoming.is_some();
     let mut rows = Vec::new();
+    before::push_days(&mut rows, known, unfolded.days);
     let fresh = if known.live.is_empty() { FRESH } else { FRESH_WHILE_BUSY };
-    push_past(&mut rows, &past, now, fresh, unfolded);
+    push_past(&mut rows, &past, now, fresh, unfolded.today);
     let ran = rows.len();
     push_present(&mut rows, known);
     push_due(&mut rows, &due, known);
     push_tomorrow(&mut rows, &tomorrow, known, due.iter().all(|due| due.skipped));
     paint(&mut rows, ran);
     View {
-        date: with_next(now, upcoming),
+        date: with_next(now, upcoming, known.paused),
         headline: if loaded { headline(known, &past, upcoming) } else { "One moment…".into() },
         loaded,
         empty: loaded && known.tasks.iter().flatten().next().is_none(),
-        paused: if known.paused {
-            "Everything is paused: nothing starts by itself.".into()
-        } else {
-            String::new()
-        },
+        paused: paused(known),
+        wish: wish.map(heard).unwrap_or_default(),
+        missed: before::missed(known, unfolded.missed),
+        missed_title: before::missed_title(known),
+        missed_more: before::missed_more(known, unfolded.missed),
         questions: known.questions.iter().map(|question| asked(question, known)).collect(),
         rows,
     }
+}
+
+/// What we make of a sentence with a time in it, before anybody presses anything.
+fn heard(wish: &Wish) -> String {
+    let plain = std::iter::once(format!("{}.", wish.reading.plain)).chain(wish.reading.notes.iter().cloned());
+    let plain = plain.collect::<Vec<_>>().join(" ");
+    format!("{plain} “Make it a task” takes that as its time. “Do it once” does it right now.")
 }
 
 fn asked(question: &tactotum_protocol::Question, known: &Known) -> Asked {
@@ -150,6 +190,20 @@ fn may_i(what: &str) -> String {
     format!("May I {first}{}?", letters.as_str().trim_end_matches(['.', '?']))
 }
 
+/// Whether nothing starts by itself, and for how long.
+pub fn paused(known: &Known) -> String {
+    match (known.paused, known.paused_until) {
+        (false, _) => String::new(),
+        (true, None) => "Everything is paused. Nothing starts by itself until you say so.".into(),
+        (true, Some(until)) => {
+            format!(
+                "Everything is paused until {}. Nothing starts by itself before.",
+                known.now.moment(until)
+            )
+        }
+    }
+}
+
 fn headline(known: &Known, past: &[&Run], upcoming: &[Due]) -> String {
     if !known.questions.is_empty() {
         let count = known.questions.len();
@@ -162,11 +216,18 @@ fn headline(known: &Known, past: &[&Run], upcoming: &[Due]) -> String {
     if let Some(live) = known.live.first() {
         return format!("Working on “{}”.", live.run.title.trim_end_matches('.'));
     }
+    if known.paused {
+        return match known.paused_until {
+            Some(until) => format!("Paused until {}.", known.now.moment(until)),
+            None => "Everything is paused.".into(),
+        };
+    }
     let count = |wanted: fn(&Outcome) -> bool| {
         past.iter().filter(|run| run.outcome.as_ref().is_some_and(wanted)).count()
     };
     let done = count(|how| matches!(how, Outcome::Done(_)));
-    let failed = count(|how| matches!(how, Outcome::Failed(_) | Outcome::Money(_)));
+    // Whoever says no, or keeps away from money, has done nothing wrong.
+    let failed = count(|how| matches!(how, Outcome::Failed(_)));
     let yours = count(|how| matches!(how, Outcome::NeedsYou(_)));
     let trouble = match (failed, yours) {
         (0, 0) => String::new(),
@@ -197,9 +258,10 @@ fn headline(known: &Known, past: &[&Run], upcoming: &[Due]) -> String {
 }
 
 /// The date, and what happens next.
-fn with_next(now: &Now, upcoming: &[Due]) -> String {
+fn with_next(now: &Now, upcoming: &[Due], paused: bool) -> String {
     let next = upcoming.iter().find(|due| !due.skipped);
     match next {
+        Some(_) if paused => now.date(),
         Some(due) => format!("{}. Next, {}: {}", now.date(), now.when(due.at), due.title),
         None => now.date(),
     }
@@ -252,7 +314,7 @@ fn ran(run: &Run, now: &Now, before: Option<Timestamp>) -> Row {
 /// How a run went, as it is said everywhere in the window.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct Went {
-    /// The sign: `done`, `failed`, `you` or `out`.
+    /// The sign: `done`, `failed`, `you`, `money` or `out`.
     pub touched: &'static str,
     /// In a few words.
     pub how: String,
@@ -271,7 +333,7 @@ pub fn went(run: &Run) -> Went {
         Some(Outcome::Done(report)) if run.task.is_none() => ("done", format!("{took}, just once"), report),
         Some(Outcome::Done(report)) => ("done", took, report),
         Some(Outcome::Failed(why)) => ("failed", "Did not work".into(), why),
-        Some(Outcome::Money(why)) => ("failed", "Stopped before money".into(), why),
+        Some(Outcome::Money(why)) => ("money", "Stopped before money".into(), why),
         Some(Outcome::NeedsYou(why)) => ("you", "Needs you".into(), why),
         Some(Outcome::Declined(why)) => ("out", "You said no".into(), why),
         Some(Outcome::Stopped(why)) => ("out", "Stopped".into(), why),
@@ -319,13 +381,13 @@ fn running(live: &Live, known: &Known) -> Row {
         how,
         run: run.id.0.clone(),
         phone: known.phone_of(run),
-        steps: steps(live),
+        steps: steps(live, known.busy_with(live)),
         ..Row::default()
     }
 }
 
 /// The latest steps of what is running, and what it does at this moment.
-pub fn steps(live: &Live) -> Vec<StepRow> {
+pub fn steps(live: &Live, busy: String) -> Vec<StepRow> {
     let hidden = live.steps.len().saturating_sub(STEPS);
     let mut rows: Vec<_> = live.steps[hidden..]
         .iter()
@@ -337,10 +399,9 @@ pub fn steps(live: &Live) -> Vec<StepRow> {
             below: true,
         })
         .collect();
-    let busy = if live.busy.is_empty() { "Looking at the screen" } else { &live.busy };
     rows.push(StepRow {
         key: "busy".into(),
-        what: busy.to_owned(),
+        what: busy,
         busy: true,
         above: !live.steps.is_empty(),
         below: false,
@@ -351,8 +412,12 @@ pub fn steps(live: &Live) -> Vec<StepRow> {
 fn push_due(rows: &mut Vec<Row>, due: &[&Due], known: &Known) {
     let next = due.iter().position(|due| !due.skipped);
     let mut before = known.now.at;
+    let times = |task: &TaskId| due.iter().filter(|due| due.task == *task).count();
     for (place, one) in due.iter().enumerate() {
-        rows.push(coming(one, known, before, Some(place) == next));
+        rows.push(Row {
+            again_today: times(&one.task) > 1,
+            ..coming(one, known, before, Some(place) == next)
+        });
         before = one.at;
     }
 }
@@ -386,7 +451,11 @@ fn push_tomorrow(rows: &mut Vec<Row>, due: &[&Due], known: &Known, over_for_toda
 
 fn coming(due: &Due, known: &Known, before: Timestamp, next: bool) -> Row {
     let now = &known.now;
+    let paused = known.is_paused_at(due.at);
+    let first = known.upcoming.iter().flatten().find(|other| other.task == due.task && !other.skipped);
     let how = match (due.skipped, due.moved_from) {
+        // The service leaves everything out during a pause, and only the end of the pause can take that back.
+        _ if paused => "Paused".into(),
         (true, _) => "Will be left out".into(),
         (_, Some(from)) => {
             let from = format!("Put off from {}", now.clock(from));
@@ -401,11 +470,14 @@ fn coming(due: &Due, known: &Known, before: Timestamp, next: bool) -> Row {
         time: now.clock(due.at),
         title: due.title.clone(),
         gap: room(Some(before), due.at),
-        touched: if due.skipped { "out" } else { "ahead" },
+        touched: if due.skipped || paused { "out" } else { "ahead" },
         how,
+        at: due.at.to_string(),
+        once: format!("Only {}", now.when(due.at)),
+        from: first.map(|first| format!("counted from {}", now.when(first.at))).unwrap_or_default(),
         task: due.task.0.clone(),
-        next,
-        off: due.skipped,
+        next: next && !paused,
+        off: due.skipped && !paused,
         moved: due.moved_from.is_some(),
         undo: if due.skipped { "Do it after all" } else { "Back to its time" }.into(),
         later: format!("Puts it off by {}", lasts(u64::from(known.settings().later_minutes) * 60)),

@@ -25,6 +25,8 @@ pub struct Asked {
     pub trying: String,
     /// The set that is looked at. Empty: the usual one.
     pub set: String,
+    /// How much memory this computer has, in bytes.
+    pub memory: Option<u64>,
     /// Somebody looks whether everything is there, and what they have found.
     pub examining: bool,
     pub findings: Vec<Finding>,
@@ -111,6 +113,15 @@ fn found_out(place: usize, finding: &Finding) -> Found {
         },
         what: sentence(&finding.what),
         advice: finding.advice.as_deref().map(sentence).unwrap_or_default(),
+    }
+}
+
+/// Tasks have a time, but nobody starts Tactotum when the computer has been restarted.
+pub fn sleeps_after_a_restart() -> Finding {
+    Finding {
+        what: "After a restart of this computer nothing is done until you open Tactotum".into(),
+        health: Health::Fair,
+        advice: Some("Switch on “Start together with the desktop”, under “This window”".into()),
     }
 }
 

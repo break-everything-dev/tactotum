@@ -27,14 +27,25 @@ Page {
 
             width: page.room
             question: row
-            day: day
+            onAnswered: yes => day.answer(row.run, yes)
         }
+    }
+
+    MissedPart {
+        width: page.room
+        visible: day.view.missed.length > 0
+        view: day.view
+        onOpened: run => page.runWanted(run)
+        onSeen: run => day.seen(run)
+        onUnfolded: day.unfoldMissed()
     }
 
     DoNow {
         id: now
 
         width: page.room
+        wish: day.view.wish
+        onWritten: words => day.listen(words)
         onOnce: words => {
             day.once(words);
             clear();
@@ -65,6 +76,7 @@ Page {
                         "now": now_,
                         "due": due,
                         "earlier": earlier,
+                        "past": past,
                         "day": title,
                         "more": title
                     })[row.kind]
@@ -83,7 +95,6 @@ Page {
 
                     LiveRow {
                         row: holder.row
-                        day: day
                         onOpened: page.runWanted(row.run)
                     }
                 }
@@ -143,33 +154,19 @@ Page {
                 Component {
                     id: earlier
 
-                    DayRow {
-                        id: folded
+                    FoldRow {
+                        row: holder.row
+                        onPressed: day.unfold()
+                    }
+                }
 
-                        time: holder.row.time
-                        above: holder.row.above
-                        below: holder.row.below
-                        touched: "done"
+                Component {
+                    id: past
 
-                        Words {
-                            id: many
-
-                            y: folded.start
-                            width: Math.min(Math.ceil(implicitWidth), parent.width - unfold.width - Theme.gap2)
-                            text: holder.row.title
-                        }
-
-                        Button {
-                            id: unfold
-
-                            anchors.left: many.right
-                            anchors.leftMargin: Theme.gap2
-                            anchors.verticalCenter: many.verticalCenter
-                            implicitHeight: Theme.sized(32)
-                            look: "quiet"
-                            text: holder.row.open ? "Fold them up" : "Show them"
-                            onClicked: day.unfold()
-                        }
+                    // Folding one up folds those before it, too.
+                    FoldRow {
+                        row: holder.row
+                        onPressed: day.lookBack(row.open ? row.back : row.back + 1)
                     }
                 }
             }

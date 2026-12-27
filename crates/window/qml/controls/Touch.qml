@@ -5,7 +5,8 @@ import Tactotum
 Rectangle {
     id: touch
 
-    // `done`, `failed`, `you` (somebody has to help), `out` (left out, stopped), `now` or `ahead`
+    // `done`, `failed`, `you` (somebody has to help), `money` (kept away from it), `out` (left out, stopped), `now` or
+    // `ahead`
     required property string how
     property real size: Theme.touch
 
@@ -13,9 +14,10 @@ Rectangle {
             "done": "check",
             "failed": "x",
             "you": "hand",
+            "money": "ban",
             "out": "minus"
         })
-    readonly property bool hollow: how === "ahead" || how === "out"
+    readonly property bool hollow: how === "ahead" || how === "out" || how === "money"
     // Whatever is here and now, or waits for the owner, has the colour of a fingertip.
     readonly property bool warm: how === "now" || how === "you"
 
@@ -32,6 +34,6 @@ Rectangle {
         visible: name in places
         name: touch.signs[touch.how] ?? ""
         size: Math.round(touch.size * 0.62)
-        color: touch.how === "out" ? Theme.edge : touch.how === "you" ? Theme.tipInk : touch.how === "failed" ? Theme.sheet : Theme.traceInk
+        color: touch.hollow ? Theme.edge : touch.how === "you" ? Theme.tipInk : touch.how === "failed" ? Theme.sheet : Theme.traceInk
     }
 }

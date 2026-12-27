@@ -71,6 +71,8 @@ pub struct Row {
     /// Something is wrong with it, or went wrong the last time.
     pub trouble: bool,
     pub on: bool,
+    /// It has a time, and can be switched on and off.
+    pub timed: bool,
     /// It is being done at this moment.
     pub running: bool,
 }
@@ -88,7 +90,7 @@ pub fn view(known: &Known, search: &str, order: Order) -> View {
         Order::Title => found.sort_by_key(|card| card.task.title.to_lowercase()),
         Order::Latest => found.sort_by_key(|card| Reverse(card.last.as_ref().map(|run| run.started))),
     }
-    let off = tasks.iter().filter(|card| !card.task.enabled).count();
+    let off = tasks.iter().filter(|card| !card.task.enabled && !card.reading.plain.is_empty()).count();
     View {
         loaded: known.tasks.is_some(),
         empty: known.tasks.is_some() && tasks.is_empty(),
@@ -147,7 +149,10 @@ fn row(card: &TaskCard, known: &Known) -> Row {
         when: when(&card.reading, card.problem.as_deref()),
         next: match due(card) {
             Some(due) => sentence(&now.when(due)),
+            None if card.reading.plain.is_empty() => "Has no time".into(),
             None if !card.task.enabled => "Switched off".into(),
+            // Such as “in 3 minutes”, once they are over.
+            None if card.reading.problem.is_none() => "Its time is over".into(),
             None => String::new(),
         },
         touched: if running { "now" } else { went.as_ref().map_or("ahead", |went| went.touched) },
@@ -155,7 +160,9 @@ fn row(card: &TaskCard, known: &Known) -> Row {
         trouble: card.problem.is_some()
             || card.reading.problem.is_some()
             || went.is_some_and(|went| went.trouble),
-        on: card.task.enabled,
+        // Without a time nothing is switched off, only waiting.
+        on: card.task.enabled || card.reading.plain.is_empty(),
+        timed: !card.reading.plain.is_empty() || card.reading.problem.is_some(),
         running,
     }
 }
@@ -165,7 +172,7 @@ pub fn when(reading: &Reading, problem: Option<&str>) -> String {
     match (problem, &reading.problem) {
         (Some(problem), _) => problem.to_owned(),
         (_, Some(problem)) => problem.clone(),
-        _ if reading.plain.is_empty() => "Only when you say so".into(),
+        _ if reading.plain.is_empty() => "Never by itself, only when you start it".into(),
         _ => reading.plain.clone(),
     }
 }

@@ -10,7 +10,10 @@ Rectangle {
     required property string page
 
     signal asked(string page)
-    signal pausePressed
+    signal stopPressed(string run)
+    signal goOnPressed
+    // For so many days, or none for as long as somebody likes.
+    signal pauseWanted(int days)
 
     implicitWidth: Theme.sized(204)
     color: Theme.rail
@@ -51,7 +54,7 @@ Rectangle {
 
         anchors.top: sign.bottom
         anchors.topMargin: Theme.gap5
-        anchors.bottom: parent.bottom
+        anchors.bottom: foot.top
         width: parent.width
         contentHeight: entries.height
         interactive: contentHeight > height
@@ -165,18 +168,79 @@ Rectangle {
         }
     }
 
-    Button {
-        anchors.left: parent.left
-        anchors.leftMargin: Theme.gap3
+    // The same place on every page, and always in sight.
+    Column {
+        id: foot
+
+        x: Theme.gap3
+        width: parent.width - 2 * x
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Theme.gap4
-        width: Math.min(implicitWidth, parent.width - 2 * Theme.gap3)
-        visible: rail.view.connected && y > strip.y + entries.height
-        look: rail.view.paused ? "solid" : "quiet"
-        symbol: rail.view.paused ? "play" : "pause"
-        text: rail.view.pause
-        tip: rail.view.paused ? "Tasks start by themselves again" : "Nothing starts by itself until you say so"
-        font: Theme.smallStrong
-        onClicked: rail.pausePressed()
+        topPadding: Theme.gap2
+        spacing: Theme.gap2
+
+        Repeater {
+            model: Rows {
+                rows: rail.view.stops
+            }
+
+            Column {
+                id: stop
+
+                required property var row
+
+                width: foot.width
+                spacing: Theme.gap1
+
+                Words {
+                    x: Theme.gap3
+                    width: parent.width - x
+                    text: stop.row.title
+                    font: Theme.small
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    Accessible.ignored: true
+                }
+
+                Button {
+                    width: parent.width
+                    look: "solid"
+                    symbol: "square"
+                    text: "Stop"
+                    tip: "At once, wherever it is"
+                    Accessible.name: "Stop, " + stop.row.title
+                    onClicked: rail.stopPressed(stop.row.key)
+                }
+            }
+        }
+
+        Words {
+            x: Theme.gap3
+            width: parent.width - x
+            visible: text !== ""
+            text: rail.view.paused_until
+            font: Theme.small
+        }
+
+        Button {
+            id: pause
+
+            width: parent.width
+            leading: true
+            visible: rail.view.connected
+            look: rail.view.paused ? "outline" : "quiet"
+            symbol: rail.view.paused ? "play" : "pause"
+            text: rail.view.pause
+            tip: menu.visible ? "" : rail.view.paused ? "Tasks start by themselves again" : "Nothing starts by itself. What is running goes on"
+            font: Theme.smallStrong
+            onClicked: rail.view.paused ? rail.goOnPressed() : menu.open()
+
+            PauseMenu {
+                id: menu
+
+                ends: rail.view.pause_days
+                onChosen: days => rail.pauseWanted(days)
+            }
+        }
     }
 }

@@ -8,6 +8,16 @@ pub fn is_on() -> bool {
     file().is_some_and(|file| file.exists())
 }
 
+/// Whether tasks are done after a restart without anybody opening the window: because of us, or because systemd starts
+/// the service, which is what the installation offers.
+pub fn starts_by_itself() -> bool {
+    let wanted =
+        settings().map(|settings| settings.join("systemd/user/default.target.wants/tactotum.service"));
+    is_on()
+        || env::var_os("TACTOTUM_HOME").is_none()
+            && wanted.is_some_and(|unit| unit.symlink_metadata().is_ok())
+}
+
 /// Has it do so, or no longer.
 pub fn set(on: bool) -> io::Result<()> {
     let file = file().ok_or_else(|| io::Error::other("there is no home folder"))?;
@@ -28,9 +38,13 @@ fn file() -> Option<PathBuf> {
     if env::var_os("TACTOTUM_HOME").is_some() {
         return Some(tactotum_protocol::home().join("autostart.desktop"));
     }
+    Some(settings()?.join("autostart/tactotum.desktop"))
+}
+
+/// Where the programs of this user keep their settings.
+fn settings() -> Option<PathBuf> {
     let folder = |name| env::var_os(name).map(PathBuf::from).filter(|folder: &PathBuf| folder.is_absolute());
-    let settings = folder("XDG_CONFIG_HOME").or_else(|| folder("HOME").map(|home| home.join(".config")))?;
-    Some(settings.join("autostart/tactotum.desktop"))
+    folder("XDG_CONFIG_HOME").or_else(|| folder("HOME").map(|home| home.join(".config")))
 }
 
 fn entry(program: &Path) -> String {

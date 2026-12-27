@@ -5,12 +5,13 @@ use core::pin::Pin;
 use cxx_qt::casting::Upcast as _;
 use cxx_qt::{CxxQtType as _, Threading as _};
 use cxx_qt_lib::{QString, QVariant};
+use tactotum_core::run::RunId;
 use tactotum_protocol::Request;
 
 use super::renews;
 use crate::client::Client;
 use crate::hub::{self, Happening, hub};
-use crate::model::shell::{View, view};
+use crate::model::shell::{View, pause_end, view};
 use crate::remembered::Remembered;
 use crate::single::wait_for_others;
 use crate::start::start_service;
@@ -56,10 +57,18 @@ pub mod qobject {
         #[cxx_name = "connectAgain"]
         fn connect_again(self: &Shell);
 
-        /// Lets nothing start by itself, or things start again.
+        /// Lets things start by themselves again.
         #[qinvokable]
-        #[cxx_name = "togglePause"]
-        fn toggle_pause(self: &Shell);
+        #[cxx_name = "goOn"]
+        fn go_on(self: &Shell);
+
+        /// Lets nothing start by itself for so many days, or until somebody says so if it is none.
+        #[qinvokable]
+        fn pause(self: &Shell, days: i32);
+
+        /// Stops what is running.
+        #[qinvokable]
+        fn stop(self: &Shell, run: &QString);
 
         /// The window is gone, and for the time being there is only the icon next to the clock.
         #[qinvokable]
@@ -142,9 +151,17 @@ impl qobject::Shell {
         hub().connect_again();
     }
 
-    fn toggle_pause(&self) {
-        let paused = !hub().known().paused;
-        hub().send(Request::Pause { paused, until: None });
+    fn go_on(&self) {
+        hub().send(Request::Pause { paused: false, until: None });
+    }
+
+    fn pause(&self, days: i32) {
+        let until = (days > 0).then(|| pause_end(&hub().known().now, days.unsigned_abs()));
+        hub().send(Request::Pause { paused: true, until });
+    }
+
+    fn stop(&self, run: &QString) {
+        hub().send(Request::Stop { run: RunId(run.to_string()) });
     }
 
     fn rest(&self) {

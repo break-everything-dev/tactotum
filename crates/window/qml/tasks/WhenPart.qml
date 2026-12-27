@@ -48,7 +48,7 @@ Part {
 
                 width: parent.width
                 text: part.view.reading
-                font: part.view.understood === "good" ? Theme.strong : Theme.body
+                font: part.view.understood === "good" || part.view.timeless ? Theme.strong : Theme.body
                 color: part.view.understood === "bad" ? Theme.trouble : Theme.ink
             }
 
@@ -69,6 +69,61 @@ Part {
                     text: modelData
                 }
             }
+        }
+    }
+
+    Message {
+        width: parent.width
+        visible: part.view.offer !== ""
+        symbol: "clock"
+        words: part.view.offered
+        button: part.view.offer
+        onPressed: part.editor.takeOffer()
+    }
+
+    Row {
+        visible: part.view.at !== "" || part.view.out !== ""
+        width: parent.width
+        spacing: Theme.gap2
+
+        Button {
+            id: skip
+
+            visible: part.view.at !== ""
+            symbol: "skip-forward"
+            text: "Skip…"
+            onClicked: skipping.open()
+
+            SkipMenu {
+                id: skipping
+
+                x: 0
+                title: part.view.heading
+                onceWords: part.view.once
+                from: part.view.from
+                againToday: part.view.again_today
+                onOnce: part.editor.skipAt(part.view.at)
+                onToday: part.editor.skipToday()
+                onTimes: count => part.editor.skip(count)
+            }
+        }
+
+        Words {
+            width: parent.width - (skip.visible ? skip.width + parent.spacing : 0) - (undo.visible ? undo.width + parent.spacing : 0)
+            height: Math.max(implicitHeight, Theme.control)
+            verticalAlignment: Text.AlignVCenter
+            text: part.view.out
+            color: Theme.soft
+        }
+
+        Button {
+            id: undo
+
+            visible: part.view.out !== ""
+            look: "quiet"
+            symbol: "undo-2"
+            text: "Do it after all"
+            onClicked: part.editor.undoSkip()
         }
     }
 

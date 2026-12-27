@@ -5,11 +5,13 @@ use core::pin::Pin;
 use cxx_qt::{CxxQtType as _, Threading as _};
 use cxx_qt_lib::{QString, QVariant};
 use tactotum_core::task::TaskId;
-use tactotum_protocol::{AppCard, Reply, Request};
+use tactotum_protocol::{AppCard, Reply, Request, Skip};
 
+use super::day::{leave_out, leave_out_at};
 use super::shows_a_view;
 use crate::hub::{Answer, hub};
-use crate::model::editor::{Draft, Guess, View, view};
+use crate::model::draft::{Draft, Guess};
+use crate::model::editor::{View, after_saving, view};
 use crate::model::shell::say;
 
 #[cxx_qt::bridge]
@@ -44,6 +46,23 @@ pub mod qobject {
         /// Takes over what stands in a field: `title`, `when`, `memory` and so on.
         #[qinvokable]
         fn write(self: Pin<&mut Editor>, field: &QString, words: &QString);
+        /// Makes the time that stands in the instructions the time of the task.
+        #[qinvokable]
+        #[cxx_name = "takeOffer"]
+        fn take_offer(self: Pin<&mut Editor>);
+        /// Leaves the task out: only at this time, for today, or the next few times.
+        #[qinvokable]
+        #[cxx_name = "skipAt"]
+        fn skip_at(self: &Editor, at: &QString);
+        #[qinvokable]
+        #[cxx_name = "skipToday"]
+        fn skip_today(self: &Editor);
+        #[qinvokable]
+        fn skip(self: &Editor, times: i32);
+        /// Takes that back.
+        #[qinvokable]
+        #[cxx_name = "undoSkip"]
+        fn undo_skip(self: &Editor);
         /// Asks a model what somebody means with the time that stands there.
         #[qinvokable]
         #[cxx_name = "askWhen"]
@@ -101,10 +120,52 @@ impl qobject::Editor {
         self.renew();
     }
 
-    fn open(self: Pin<&mut Self>, task: &QString, words: &QString) {
+    fn open(mut self: Pin<&mut Self>, task: &QString, words: &QString) {
         let known = hub().known().task(&task.to_string()).map(|card| card.task.clone());
+        let new = known.is_none();
         let draft = known.map_or_else(|| Draft::new(&words.to_string()), Draft::of);
-        self.change(|old| *old = draft);
+        self.as_mut().change(|old| *old = draft);
+        if new {
+            self.listen_for_a_time(true);
+        }
+    }
+
+    /// Asks whether there is a time in what somebody has written, if nobody has said when.
+    fn listen_for_a_time(self: Pin<&mut Self>, beginning: bool) {
+        let text = self.draft.task.instructions.clone();
+        if !self.draft.task.when.trim().is_empty() || text.trim().is_empty() {
+            return;
+        }
+        let thread = self.qt_thread();
+        hub().ask(Request::ReadWish { text: text.clone() }, move |_, answer| {
+            let Ok(Reply::Wish(wish)) = answer else { return };
+            let _ = thread.queue(move |editor| {
+                // Somebody may have gone on writing meanwhile, and then the next answer is on its way.
+                if editor.draft.task.instructions == text {
+                    editor.change(|draft| draft.heard(wish, beginning));
+                }
+            });
+        });
+    }
+
+    fn take_offer(self: Pin<&mut Self>) {
+        self.change(Draft::take_wish);
+    }
+
+    fn skip_at(&self, at: &QString) {
+        leave_out_at(&self.id(), at);
+    }
+
+    fn skip_today(&self) {
+        leave_out(&self.id(), Skip::Today);
+    }
+
+    fn skip(&self, times: i32) {
+        leave_out(&self.id(), Skip::Next(times.unsigned_abs().max(1)));
+    }
+
+    fn undo_skip(&self) {
+        hub().send(Request::Unskip { task: self.id(), at: None });
     }
 
     fn open_shown(self: Pin<&mut Self>) {
@@ -113,8 +174,12 @@ impl qobject::Editor {
         }
     }
 
-    fn write(self: Pin<&mut Self>, field: &QString, words: &QString) {
-        self.change(|draft| draft.write(&field.to_string(), &words.to_string()));
+    fn write(mut self: Pin<&mut Self>, field: &QString, words: &QString) {
+        let field = field.to_string();
+        self.as_mut().change(|draft| draft.write(&field, &words.to_string()));
+        if field == "instructions" {
+            self.listen_for_a_time(false);
+        }
     }
 
     fn ask_when(self: Pin<&mut Self>) {
@@ -174,8 +239,13 @@ impl qobject::Editor {
             if let Ok(reply @ Reply::Task(_)) = &answer {
                 hub.learn(reply.clone());
             }
-            if let (Ok(Reply::Task(card)), true) = (&answer, start) {
-                hub.send(Request::RunNow { task: card.task.id.clone() });
+            match &answer {
+                Ok(Reply::Task(card)) if start => hub.send(Request::RunNow { task: card.task.id.clone() }),
+                Ok(Reply::Task(card)) => {
+                    let words = after_saving(card, &hub.known());
+                    hub.say(&words);
+                }
+                _ => {}
             }
             let _ = thread.queue(move |mut editor| match answer {
                 Ok(Reply::Task(card)) => {

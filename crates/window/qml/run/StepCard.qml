@@ -11,7 +11,7 @@ Pressable {
     implicitHeight: words.height + 2 * Theme.gap2
     hoverEnabled: true
     Accessible.role: Accessible.ListItem
-    Accessible.name: row.number + ". " + row.what
+    Accessible.name: (row.number > 0 ? row.number + ". " : "") + row.what
     Accessible.description: [row.why, row.source, row.took].filter(words => words !== "").join(". ")
     Accessible.selected: chosen
 
@@ -98,6 +98,7 @@ Pressable {
 
             Words {
                 width: parent.width
+                visible: card.row.source !== ""
                 text: card.row.source + ", " + card.row.took
                 font: Theme.small
                 color: Theme.soft

@@ -11,6 +11,8 @@ T.Button {
     property string symbol: ""
     // Said by screen readers and shown under the mouse, where the words alone are not enough.
     property string tip: ""
+    // What stands on it begins at the left, where it is wider than that needs.
+    property bool leading: false
     // It lies on a question, in the colour of a fingertip.
     property bool asking: false
 
@@ -43,7 +45,8 @@ T.Button {
         implicitHeight: Math.max(sign.height, label.implicitHeight)
 
         Row {
-            anchors.centerIn: parent
+            x: control.leading ? 0 : (parent.width - width) / 2
+            anchors.verticalCenter: parent.verticalCenter
             spacing: control.spacing
 
             Icon {

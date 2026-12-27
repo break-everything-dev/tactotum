@@ -5,7 +5,7 @@ use core::pin::Pin;
 use cxx_qt::{CxxQtType as _, Threading as _};
 use cxx_qt_lib::{QString, QVariant};
 use tactotum_core::run::RunId;
-use tactotum_protocol::{News, Request};
+use tactotum_protocol::{News, Request, just_once};
 
 use super::renews;
 use crate::hub::{Happening, hub};
@@ -40,9 +40,6 @@ pub mod qobject {
         /// Throws it away now. `deleted` follows.
         #[qinvokable]
         fn remove(self: Pin<&mut RunLog>);
-        /// Stops it, if it still goes on.
-        #[qinvokable]
-        fn stop(self: &RunLog);
         /// Does the same task once more.
         #[qinvokable]
         fn again(self: &RunLog);
@@ -106,6 +103,7 @@ impl qobject::RunLog {
                 if log.id == id {
                     log.as_mut().rust_mut().asked = asked(answer);
                     log.renew();
+                    acknowledge(&id);
                 }
             });
         });
@@ -130,15 +128,18 @@ impl qobject::RunLog {
         });
     }
 
-    fn stop(&self) {
-        hub().send(Request::Stop { run: self.id.clone() });
-    }
-
     fn again(&self) {
-        let task =
-            self.asked.as_ref().and_then(|asked| asked.as_ref().ok()).and_then(|card| card.run.task.clone());
-        if let Some(task) = task {
-            hub().send(Request::RunNow { task });
-        }
+        let Some(Ok(card)) = &self.asked else { return };
+        hub().send(match &card.run.task {
+            Some(task) => Request::RunNow { task: task.clone() },
+            None => Request::Do { task: just_once(&card.run.instructions, None) },
+        });
+    }
+}
+
+/// Whoever looks at a run that went wrong has seen it.
+fn acknowledge(run: &RunId) {
+    if hub().known().attention.iter().any(|missed| missed.id == *run) {
+        hub().send(Request::Seen { run: Some(run.clone()) });
     }
 }

@@ -2,6 +2,7 @@
 
 use serde::Serialize;
 use tactotum_core::settings::{ModelChoice, ModelService, ModelSet, Provider, Settings};
+use tactotum_core::tried::{BEST, SMALL, Tried};
 use tactotum_protocol::ModelCard;
 
 use super::settings::{Asked, Choice, size};
@@ -30,6 +31,43 @@ pub struct Models {
     pub only_here: bool,
     /// There is none, and what to do.
     pub advice: String,
+    /// Those that we would take, the best first.
+    pub picks: Vec<Pick>,
+    /// Which of them fits this computer.
+    pub fits: String,
+    /// What kinds of services there are.
+    pub kinds: Vec<Kind>,
+}
+
+/// A model that we have tried and would take.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Pick {
+    pub key: &'static str,
+    pub model: &'static str,
+    /// What it needs, and how well it did.
+    pub words: String,
+    /// It is the one for this computer.
+    pub fits: bool,
+    /// How it is known here, if it is here already.
+    pub here: String,
+    /// It has been chosen.
+    pub chosen: bool,
+    /// What fetches it.
+    pub command: String,
+}
+
+/// A kind of service that can be asked.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Kind {
+    pub key: &'static str,
+    pub words: &'static str,
+    /// What it is, and what it gets to know.
+    pub note: &'static str,
+    /// What it will be called, if nobody says otherwise.
+    pub name: &'static str,
+    /// It needs an address, such as this one.
+    pub address: &'static str,
+    pub locked: bool,
 }
 
 /// What a model can be used for.
@@ -80,6 +118,85 @@ fn set_of<'a>(settings: &'a Settings, asked: &'a str) -> &'a str {
     }
 }
 
+/// From so many gigabytes of memory on, the best one fits without a graphics card.
+const ROOMY: u64 = 15;
+
+/// Which model to take. `memory` is how much this computer has, in bytes, if anybody knows.
+fn picks(options: &[Choice], decide: &str, memory: Option<u64>) -> (Vec<Pick>, String) {
+    let gigabytes = memory.map(|bytes| bytes >> 30);
+    let roomy = gigabytes.is_some_and(|gigabytes| gigabytes >= ROOMY);
+    let pick = |Tried { model, size, right, of }: Tried, needs: &str, fits: bool| {
+        let key = options.iter().find(|one| choice_of(&one.key).is_some_and(|choice| choice.model == model));
+        let key = key.map(|one| one.key.clone()).unwrap_or_default();
+        Pick {
+            key: model,
+            model,
+            words: format!(
+                "{needs} It did {right} of {of} small tasks right when we tried it. {}.{} GB to fetch.",
+                size / 10,
+                size % 10
+            ),
+            fits,
+            chosen: !key.is_empty() && key == decide,
+            here: key,
+            command: format!("ollama pull {model}"),
+        }
+    };
+    let picks = vec![
+        pick(BEST, "For a graphics card with 8 GB or more, or a computer with 16 GB of memory.", roomy),
+        pick(SMALL, "For everything smaller. It makes more mistakes.", gigabytes.is_some() && !roomy),
+    ];
+    let fits = gigabytes.map(|gigabytes| {
+        let model = if roomy { BEST.model } else { SMALL.model };
+        let card = if roomy { "" } else { " If its graphics card has 8 GB of its own, take the first one." };
+        format!("This computer has {} GB of memory: {model} fits.{card}", gigabytes + 1)
+    });
+    (picks, fits.unwrap_or_default())
+}
+
+/// What kinds of services there are.
+fn kinds() -> Vec<Kind> {
+    let cloud = |key, words, name, note| Kind { key, words, name, note, address: "", locked: true };
+    vec![
+        cloud(
+            "anthropic",
+            "Claude, by Anthropic",
+            "Claude",
+            "Whenever it is asked, Anthropic gets to see what is on the phone's screen, and the words of your task.",
+        ),
+        cloud(
+            "openai",
+            "GPT, by OpenAI",
+            "OpenAI",
+            "Whenever it is asked, OpenAI gets to see what is on the phone's screen, and the words of your task.",
+        ),
+        cloud(
+            "gemini",
+            "Gemini, by Google",
+            "Gemini",
+            "Whenever it is asked, Google gets to see what is on the phone's screen, and the words of your task.",
+        ),
+        Kind {
+            key: "ollama",
+            words: "Ollama on another computer of yours",
+            name: "Ollama over there",
+            note: "Ollama is a free program that runs models. That computer gets to see what is on the phone's screen, and \
+                   nobody else.",
+            address: "http://attic:11434",
+            locked: false,
+        },
+        Kind {
+            key: "other",
+            words: "Something else, by its address",
+            name: "",
+            note: "For programs such as LM Studio, llama.cpp or vLLM, and for services such as OpenRouter. Whoever is \
+                   behind the address gets to see what is on the phone's screen, and the words of your task.",
+            address: "http://localhost:1234/v1",
+            locked: true,
+        },
+    ]
+}
+
 /// Everything about models. `keys` are the services that have one.
 pub fn models(settings: &Settings, keys: &[String], asked: &Asked) -> Models {
     let name = set_of(settings, &asked.set).to_owned();
@@ -87,6 +204,7 @@ pub fn models(settings: &Settings, keys: &[String], asked: &Asked) -> Models {
     let options = options(settings, asked, &set);
     let decide = key_of(&set.decide);
     let found = asked.models.values().flatten().flatten().count();
+    let (picks, fits) = picks(&options, &decide, asked.memory);
     let (words, state) = match asked.tried.get(&decide) {
         _ if decide.is_empty() => (String::new(), "none"),
         _ if asked.trying == decide => ("Asking it something small…".into(), "none"),
@@ -103,6 +221,9 @@ pub fn models(settings: &Settings, keys: &[String], asked: &Asked) -> Models {
         usual: settings.usual_models.clone(),
         services: settings.services.iter().map(|(name, service)| place(name, service, keys, asked)).collect(),
         only_here: settings.only_this_computer,
+        picks,
+        fits,
+        kinds: kinds(),
         advice: if found == 0 && !asked.models.is_empty() { advice(settings) } else { String::new() },
         options,
         set: name,
@@ -111,8 +232,8 @@ pub fn models(settings: &Settings, keys: &[String], asked: &Asked) -> Models {
 
 fn advice(settings: &Settings) -> String {
     if settings.services.values().all(|service| service.provider == Provider::Ollama) {
-        "No model has been found. Install Ollama from ollama.com and fetch a model with it, best one that can see. Or \
-         add a service below."
+        "There is no model yet. Ollama, from ollama.com, is a free program that runs models on this computer. Install \
+         it, and fetch one of the two below. Or use a service on the internet."
             .into()
     } else {
         "None of the services below has told us about a model.".into()
@@ -189,8 +310,8 @@ fn jobs(set: &ModelSet, options: &[Choice]) -> Vec<Job> {
         ),
         job(
             "search",
-            "Finds things in the journals by their meaning",
-            "A small model for embeddings. Without one the journals are searched by words.",
+            "Finds things in the notebooks by their meaning",
+            "Needs a small model of a special kind, such as nomic-embed-text. Without one, the words themselves are searched for.",
             set.search.as_ref(),
             "Search by words",
         ),
@@ -229,7 +350,7 @@ fn label(service: &str) -> &str {
 fn provider(provider: Provider) -> &'static str {
     match provider {
         Provider::Ollama => "Ollama",
-        Provider::OpenAi => "Speaks like OpenAI",
+        Provider::OpenAi => "OpenAI, or something that speaks its language",
         Provider::Anthropic => "Anthropic",
         Provider::Gemini => "Google Gemini",
     }
@@ -292,6 +413,9 @@ pub fn add_service(
     }
     if name.contains('/') {
         return Err("The name must not contain a stroke.");
+    }
+    if kind == "other" && address.is_empty() {
+        return Err("It needs the address of the service.");
     }
     if settings.services.contains_key(name) {
         return Err("There is a service with this name already.");
@@ -375,5 +499,30 @@ mod tests {
         remove_set(&mut settings, FIRST_SET);
         remove_set(&mut settings, "Clever");
         assert_eq!(settings.models.len(), 1);
+    }
+
+    #[test]
+    fn the_advice_goes_by_the_memory_of_this_computer() {
+        let pick = |gigabytes: Option<u64>| {
+            let asked = Asked { memory: gigabytes.map(|count| count << 30), ..asked() };
+            models(&Settings::default(), &[], &asked)
+        };
+        let small = pick(Some(7));
+        assert_eq!(small.picks.iter().map(|pick| pick.fits).collect::<Vec<_>>(), [false, true]);
+        assert!(small.fits.starts_with("This computer has 8 GB of memory: qwen3-vl:4b-instruct fits."));
+        assert!(pick(Some(31)).picks[0].fits);
+        assert!(pick(None).picks.iter().all(|pick| !pick.fits), "nobody knows");
+        assert_eq!(small.picks[0].command, "ollama pull gemma4:e4b");
+    }
+
+    #[test]
+    fn every_kind_of_service_says_who_gets_to_see_the_screen() {
+        for kind in kinds() {
+            assert!(kind.note.contains("what is on the phone's screen"), "{}", kind.words);
+            let mut settings = Settings { services: BTreeMap::new(), ..Settings::default() };
+            let name = if kind.name.is_empty() { "Mine" } else { kind.name };
+            assert_eq!(add_service(&mut settings, name, kind.key, kind.address), Ok(()), "{}", kind.words);
+        }
+        assert!(add_service(&mut Settings::default(), "Mine", "other", "").is_err());
     }
 }

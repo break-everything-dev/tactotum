@@ -80,7 +80,7 @@ Column {
                         id: keep
 
                         visible: service.keying
-                        text: "Put it into the keyring"
+                        text: "Keep it"
                         enabled: key.text.trim() !== "" && part.preferences.view.keyring
                         onClicked: {
                             part.preferences.setKey(service.row.key, key.text);
@@ -111,17 +111,25 @@ Column {
     Button {
         visible: !form.visible
         symbol: "plus"
-        text: "Add a service"
+        text: "Add one"
+        Accessible.name: "Add a service"
         onClicked: {
+            form.begin("anthropic");
             form.visible = true;
-            name.forceActiveFocus();
         }
     }
 
     Column {
         id: form
 
-        property string kind: "openai"
+        property string key: ""
+        readonly property var kind: part.models.kinds.find(kind => kind.key === key) ?? part.models.kinds[0]
+
+        function begin(key: string) {
+            form.key = key;
+            name.text = form.kind.name;
+            address.text = "";
+        }
 
         width: parent.width
         visible: false
@@ -130,32 +138,16 @@ Column {
         Choice {
             width: Math.min(parent.width, Theme.sized(420))
             label: "Kind of service"
-            chosen: form.kind
-            options: [
-                {
-                    key: "openai",
-                    words: "OpenAI, or whatever speaks like it"
-                },
-                {
-                    key: "anthropic",
-                    words: "Anthropic"
-                },
-                {
-                    key: "gemini",
-                    words: "Google Gemini"
-                },
-                {
-                    key: "ollama",
-                    words: "Ollama on another computer"
-                }
-            ]
-            onAsked: key => form.kind = key
+            chosen: form.key
+            options: part.models.kinds
+            onAsked: key => form.begin(key)
         }
 
-        Words {
+        // What leaves the computer has to be known before, and not afterwards.
+        Message {
             width: parent.width
-            text: form.kind === "openai" ? "LM Studio, llama.cpp, vLLM and OpenRouter speak like OpenAI too. Then an address is needed; without one it is OpenAI itself." : form.kind === "ollama" ? "Its address, such as http://attic:11434." : "The address can stay empty."
-            color: Theme.soft
+            symbol: "eye"
+            words: form.kind.note
         }
 
         Flow {
@@ -167,15 +159,16 @@ Column {
 
                 width: Theme.sized(200)
                 label: "Name of the service"
-                placeholderText: "Name"
+                placeholderText: "What to call it"
             }
 
             Field {
                 id: address
 
+                visible: form.kind.address !== ""
                 width: Theme.sized(320)
                 label: "Address"
-                placeholderText: form.kind === "ollama" ? "http://attic:11434" : "Address, if it is not the usual one"
+                placeholderText: "Such as " + form.kind.address
                 inputMethodHints: Qt.ImhUrlCharactersOnly
             }
 
@@ -183,9 +176,9 @@ Column {
                 id: secret
 
                 width: Theme.sized(280)
-                visible: form.kind !== "ollama"
+                visible: form.kind.locked
                 label: "Key"
-                placeholderText: "Key"
+                placeholderText: form.kind.address !== "" ? "Key, if it wants one" : "Key"
                 echoMode: TextInput.Password
                 inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText
             }
@@ -193,8 +186,8 @@ Column {
 
         Words {
             width: parent.width
-            visible: form.kind !== "ollama"
-            text: part.preferences.view.keyring ? "The key goes into the keyring of this desktop and to this service, and nowhere else." : "This desktop has no keyring, so no key can be kept."
+            visible: form.kind.locked
+            text: part.preferences.view.keyring ? "A key is like a password: it tells the service who is asking, and who pays. You make one on its website, under “API keys”. It is kept where this desktop keeps passwords, and goes to this service and nowhere else." : "A key is like a password for the service. This desktop has no keyring to keep one in."
             color: Theme.soft
         }
 
@@ -214,7 +207,7 @@ Column {
             Button {
                 text: "Add it"
                 enabled: name.text.trim() !== ""
-                onClicked: if (part.preferences.addService(name.text, form.kind, address.text, secret.text)) {
+                onClicked: if (part.preferences.addService(name.text, form.key, address.text, secret.text)) {
                     name.text = "";
                     address.text = "";
                     secret.text = "";

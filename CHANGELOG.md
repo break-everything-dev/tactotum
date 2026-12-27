@@ -6,8 +6,13 @@ What users notice. The format follows [Keep a Changelog](https://keepachangelog.
 ## Unreleased
 
 ### Added
-- A window with the day on one line: what was done, what is running, what comes. Tasks can be started, put off, left
-  out and stopped there, and questions answered.
+- A window with the day on one line: what was done, what is running, what comes. Tasks can be started, put off and left
+  out there, and questions answered. *Stop* is in the same place on every page. What went wrong stays on top until
+  somebody has seen it, and the days before can be looked at.
+- In the window: a time in the sentence, such as "turn off the lamps every weekday at 22:30", becomes the time of the task,
+  and a task without a time says that it never starts by itself. A pause can have an end.
+- Advice which model to take, from the memory of the computer and what came of trying them, and for every service on the
+  internet who gets to see the phone's screen.
 - In the window: a directory of tasks to search and sort; writing a task in one's own words, with the schedule read back
   at every letter; and every run step by step, with the picture, the reason and the time of each.
 - In the window: the phone itself, to be touched and written on; connecting it step by step; showing how something is

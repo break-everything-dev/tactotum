@@ -19,7 +19,7 @@ mod world;
 pub use apps::chatter::HOSTILE;
 pub use dress::{Dress, Language};
 pub use model::ScriptedModel;
-pub use page::{Drawn, SCREEN};
+pub use page::{Drawn, Page, SCREEN, photograph};
 pub use paint::Stroke;
 pub use phone::{Counts, FakePhone, Pace};
 pub use trouble::Trouble;

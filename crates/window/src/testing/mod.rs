@@ -10,6 +10,7 @@ mod made_up;
 mod service;
 mod state;
 mod steps;
+mod stories;
 
 pub use crate::bridge::testing::run_qml_tests;
 pub use made_up::Scene;

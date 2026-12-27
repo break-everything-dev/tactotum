@@ -76,8 +76,53 @@ Item {
             write("Title", "Lights");
             press("Today");
             see("Keep what you have written?");
+            // Neither Escape nor a press beside it costs anything.
+            keyClick(Qt.Key_Escape);
+            compare(find("Title").text, "Lights");
+            press("Today");
+            mouseClick(main.window.contentItem, 5, 5);
+            settle();
+            compare(find("Title").text, "Lights");
+            press("Today");
+            press("Go on writing");
+            compare(find("Title").text, "Lights");
+            press("Today");
             press("Throw it away");
             see("Two things done today");
+        }
+
+        function test_a_task_without_a_time_says_so() {
+            begin("quiet");
+            main.window.go("task", "", "Air the cellar");
+            see("No time: it never starts by itself, only when you say so.");
+            press("Save");
+            see("“Air the cellar” is saved. It has no time, so it runs only when you start it.");
+            see("Never by itself, only when you start it");
+            compare(named("Air the cellar: on its own time"), null, "There is nothing to switch on.");
+        }
+
+        function test_a_time_among_the_instructions_is_asked_about_before_saving() {
+            begin("quiet");
+            main.window.go("task", "", "");
+            write("What should be done?", "Air the cellar on fridays at 17:00");
+            see("Your sentence says “on fridays at 17:00”. Is that when it should be done?");
+            press("Save");
+            see("When should it be done?");
+            const answers = all(main.window.contentItem).filter(item => item.Accessible.name === "Every Friday at 17:00");
+            click(answers[answers.length - 1]);
+            compare(lastAsked("save_task").when, "on fridays at 17:00");
+            compare(lastAsked("save_task").instructions, "Air the cellar");
+        }
+
+        function test_a_task_can_be_left_out_on_its_own_page() {
+            begin("quiet");
+            main.window.go("task", "evening-lights", "");
+            press("Skip…");
+            press("Only today at 19:00");
+            compare(lastAsked("skip").how.at, "2026-12-27T19:00:00Z");
+            see("Will be left out today at 19:00.");
+            press("Do it after all");
+            compare(lastAsked("unskip").task, "evening-lights");
         }
 
         function test_the_way_can_be_forgotten() {

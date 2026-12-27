@@ -142,6 +142,8 @@ pub struct View {
     sizes: Vec<u32>,
     less_motion: bool,
     autostart: bool,
+    /// Tasks are done after a restart as well, because of that or because systemd sees to it.
+    starts: bool,
     /// How to see films, if this computer cannot show them yet.
     decoder: String,
     version: &'static str,
@@ -159,6 +161,7 @@ impl cxx_qt::Initialize for qobject::Preferences {
             Happening::News(News::Phones(_)) => thread.queue(Self::find_apps).is_ok(),
             _ => !thread.is_destroyed(),
         });
+        self.as_mut().rust_mut().asked.memory = memory();
         if !moving::available() {
             let release = std::fs::read_to_string("/etc/os-release").unwrap_or_default();
             self.as_mut().rust_mut().decoder = decoder::how_to_get(&release);
@@ -179,6 +182,7 @@ impl qobject::Preferences {
             sizes: LETTERS.to_vec(),
             less_motion: window.less_motion,
             autostart: autostart::is_on(),
+            starts: autostart::starts_by_itself(),
             decoder: self.decoder.clone(),
             version: env!("CARGO_PKG_VERSION"),
             service: known.program.clone(),
@@ -332,7 +336,13 @@ impl qobject::Preferences {
         self.look(|asked| (asked.examining, asked.findings) = (true, Vec::new()));
         hub().ask(Request::Examine, move |_, answer| {
             let findings = match answer {
-                Ok(Reply::Findings(findings)) => findings,
+                Ok(Reply::Findings(mut findings)) => {
+                    // The service cannot know, since it is running.
+                    if !autostart::starts_by_itself() {
+                        findings.push(settings::sleeps_after_a_restart());
+                    }
+                    findings
+                }
                 Ok(_) => Vec::new(),
                 Err(why) => vec![Finding { what: why.what, health: Health::Bad, advice: why.hint }],
             };
@@ -372,4 +382,12 @@ impl qobject::Preferences {
         }
         self.renew();
     }
+}
+
+/// How much memory this computer has, in bytes.
+fn memory() -> Option<u64> {
+    let all = std::fs::read_to_string("/proc/meminfo").ok()?;
+    let line = all.lines().find_map(|line| line.strip_prefix("MemTotal:"))?;
+    let kilobytes: u64 = line.trim().strip_suffix("kB")?.trim().parse().ok()?;
+    Some(kilobytes * 1024)
 }

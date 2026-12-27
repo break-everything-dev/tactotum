@@ -30,9 +30,14 @@ Desktop.SystemTrayIcon {
             onTriggered: tray.windowWanted()
         }
         Desktop.MenuItem {
+            text: tray.shell.view.running ? "Stop “" + tray.shell.view.stops[0].title + "”" : "Stop"
+            visible: tray.shell.view.running
+            onTriggered: tray.shell.stop(tray.shell.view.stops[0].key)
+        }
+        Desktop.MenuItem {
             text: tray.shell.view.pause
             enabled: tray.shell.view.connected
-            onTriggered: tray.shell.togglePause()
+            onTriggered: tray.shell.view.paused ? tray.shell.goOn() : tray.shell.pause(0)
         }
         Desktop.MenuSeparator {}
         Desktop.MenuItem {

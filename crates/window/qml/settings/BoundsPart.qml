@@ -71,12 +71,17 @@ Part {
                     x: app.narrow ? 0 : parent.width - width
                     y: app.narrow ? words.height + Theme.gap1 : Math.max(0, (words.height - height) / 2)
                     text: ({
-                            "harmless": "It has nothing to do with money",
+                            "harmless": "It has nothing to do with money…",
                             "suspect": "Out of bounds after all",
                             "remove": "May be used again"
                         })[app.row.act] ?? ""
-                    Accessible.name: text + ", " + app.row.label
-                    onClicked: part.preferences.bound(app.row.key, app.row.act)
+                    Accessible.name: text.replace("…", "") + ", " + app.row.label
+                    onClicked: {
+                        if (app.row.act !== "harmless")
+                            return part.preferences.bound(app.row.key, app.row.act);
+                        opening.app = app.row;
+                        opening.open();
+                    }
                 }
             }
         }
@@ -102,6 +107,23 @@ Part {
             options: part.bounds.others
             chosen: ""
             onAsked: key => part.preferences.bound(key, "add")
+        }
+    }
+
+    Dialog {
+        id: opening
+
+        property var app: null
+
+        widest: 560
+        title: "Let tasks use " + (app?.label ?? "") + "?"
+        yes: "Let tasks open " + (app?.label ?? "")
+        no: "No, keep away from it"
+        grave: true
+        onAccepted: part.preferences.bound(app.key, "harmless")
+
+        contentItem: Words {
+            text: opening.app?.asks ?? ""
         }
     }
 }

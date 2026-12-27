@@ -18,7 +18,7 @@ T.ToolTip {
     leftPadding: Theme.gap3
     rightPadding: Theme.gap3
     implicitWidth: Math.min(label.implicitWidth, Theme.sized(300)) + leftPadding + rightPadding
-    implicitHeight: label.height + topPadding + bottomPadding
+    implicitHeight: implicitContentHeight + topPadding + bottomPadding
     closePolicy: T.Popup.NoAutoClose
 
     contentItem: Words {

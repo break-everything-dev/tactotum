@@ -88,7 +88,7 @@ DayRow {
             symbol: "undo-2"
             text: due.row.undo
             Accessible.name: text + ", " + due.row.title
-            onClicked: due.day.undo(due.row.task)
+            onClicked: due.day.undo(due.row.task, due.row.at)
         }
 
         Button {
@@ -120,7 +120,7 @@ DayRow {
             look: due.row.next ? "outline" : "quiet"
             symbol: "skip-forward"
             text: due.row.next ? "Skip" : ""
-            tip: "Leaves it out, once or more often"
+            tip: skipping.visible ? "" : "Leaves it out, once or more often"
             horizontalPadding: due.row.next ? Theme.sized(16) : 0
             Accessible.name: "Skip, " + due.row.title
             Accessible.description: tip
@@ -130,7 +130,10 @@ DayRow {
                 id: skipping
 
                 title: due.row.title
-                onOnce: due.day.skip(due.row.task, 1)
+                onceWords: due.row.once
+                from: due.row.from
+                againToday: due.row.again_today
+                onOnce: due.day.skipAt(due.row.task, due.row.at)
                 onToday: due.day.skipToday(due.row.task)
                 onTimes: count => due.day.skip(due.row.task, count)
             }

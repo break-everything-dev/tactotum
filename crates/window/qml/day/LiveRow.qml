@@ -3,12 +3,12 @@ import QtQuick
 import QtQuick.Window
 import Tactotum
 
-// What is being done at this moment: every step as it comes, the phone, and a way to stop.
+// What is being done at this moment: every step as it comes, and the phone. The way to stop it is where it always is, at
+// the foot of the rail.
 DayRow {
     id: live
 
     required property var row
-    required property var day
 
     signal opened
 
@@ -75,24 +75,11 @@ DayRow {
                 }
             }
 
-            Flow {
-                width: parent.width
-                topPadding: Theme.gap2
-                spacing: Theme.gap2
-
-                Button {
-                    look: "solid"
-                    symbol: "square"
-                    text: "Stop"
-                    Accessible.description: live.row.title
-                    onClicked: live.day.stop(live.row.run)
-                }
-
-                Button {
-                    look: "quiet"
-                    text: "Look at it closely"
-                    onClicked: live.opened()
-                }
+            Button {
+                x: -Theme.gap3
+                look: "quiet"
+                text: "Look at it closely"
+                onClicked: live.opened()
             }
         }
 

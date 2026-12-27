@@ -6,7 +6,7 @@
 //! cargo run -p tactotum-window
 //! ```
 //!
-//! The scenes are `busy`, `quiet`, `question`, `many`, `fresh`, `trouble` and `asleep`.
+//! The scenes are `busy`, `quiet`, `question`, `many`, `fresh`, `trouble`, `asleep` and `morning`.
 #![allow(clippy::print_stdout, clippy::print_stderr)]
 
 use std::process::ExitCode;

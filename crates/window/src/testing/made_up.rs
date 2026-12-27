@@ -31,6 +31,8 @@ pub enum Scene {
     Trouble,
     /// The phone sleeps and is locked.
     Asleep,
+    /// A night in which nearly nothing worked, and nobody has looked yet.
+    Morning,
 }
 
 impl Scene {
@@ -43,6 +45,7 @@ impl Scene {
             "fresh" => Self::Fresh,
             "trouble" => Self::Trouble,
             "asleep" => Self::Asleep,
+            "morning" => Self::Morning,
             _ => Self::Busy,
         }
     }
@@ -75,12 +78,14 @@ pub fn state(scene: Scene, now: &Now) -> State {
             state.runs.push(night);
         }
         Scene::Many => crowd::add(&made, &mut state),
+        Scene::Morning => made.add_a_bad_night(&mut state),
         Scene::Trouble => state.problems.push(Failure {
             what: "The phone does not answer.".into(),
             hint: Some("Unplug the cable and plug it in again, or restart the phone.".into()),
         }),
         Scene::Asleep => state.asleep = true,
-        Scene::Quiet | Scene::Fresh => {}
+        Scene::Quiet => state.attention.push(RunId("0820".into())),
+        Scene::Fresh => {}
     }
     state
 }
@@ -256,7 +261,7 @@ impl Maker {
                 models: vec!["example-vl:8b on Ollama".into()],
             },
             steps: Vec::new(),
-            end_picture: false,
+            end_picture: true,
             film: None,
             kept: false,
             until: Some(at + 72.hours()),
@@ -324,6 +329,27 @@ impl Maker {
         kitchen.steps = steps::lights().into_iter().take(3).collect();
         runs.extend([weather, garden, kitchen]);
         runs
+    }
+
+    fn add_a_bad_night(&self, state: &mut State) {
+        let away = "The phone is not connected. Plug it in, or connect it by Wi-Fi.";
+        let price = "There was a price on the button, so I stopped before it.";
+        let night = [
+            ("0791", None, "Order cat food", "20:10", Outcome::Money(price.into())),
+            ("0792", Some("photos"), "Save this week's photos", "21:05", Outcome::Failed(away.into())),
+            ("0793", Some("good-night"), "Good-night message", "22:15", Outcome::Failed(away.into())),
+            (
+                "0794",
+                None,
+                "Lamps off",
+                "22:30",
+                Outcome::NeedsYou("Lumen wants you to sign in again.".into()),
+            ),
+        ];
+        for (id, task, title, clock, outcome) in night {
+            state.runs.push(Self::run(id, task, title, self.ago(1, clock), 4, outcome));
+            state.attention.push(RunId(id.into()));
+        }
     }
 
     fn notebooks(&self) -> Vec<Book> {

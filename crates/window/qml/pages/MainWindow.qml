@@ -104,7 +104,9 @@ Window {
                 "shown": "tasks"
             })[window.page] ?? window.page
         onAsked: page => window.go(page, "", "")
-        onPausePressed: window.shell.togglePause()
+        onStopPressed: run => window.shell.stop(run)
+        onGoOnPressed: window.shell.goOn()
+        onPauseWanted: days => window.shell.pause(days)
     }
 
     Column {
@@ -171,6 +173,8 @@ Window {
             run: window.about
             onClosed: window.go("today", "", "")
             onTaskWanted: task => window.go("task", task, "")
+            onNewTaskWanted: words => window.go("task", "", words)
+            onShowingWanted: window.go("show", "", "")
         }
     }
 
@@ -188,6 +192,7 @@ Window {
         id: welcome
 
         WelcomePage {
+            onStopWanted: run => window.shell.stop(run)
             onFinished: {
                 window.page = "today";
                 window.shell.settleIn(true);

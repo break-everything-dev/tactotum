@@ -33,6 +33,8 @@ pub struct View {
     pub live: bool,
     pub busy: String,
     pub instructions: String,
+    /// The same without leaving anything out, for doing it again or making a task of it.
+    pub words: String,
     pub steps: Vec<StepRow>,
     /// How the steps were found, and what it took.
     pub effort: String,
@@ -100,6 +102,7 @@ pub fn view(asked: &Asked, known: &Known) -> View {
     let went = went(run);
     let length = length(run, steps, known);
     let last = steps.len().saturating_sub(1);
+    let ends = live.is_none() && (card.end_picture || card.film.is_some());
     View {
         loaded: true,
         trouble: String::new(),
@@ -118,18 +121,18 @@ pub fn view(asked: &Asked, known: &Known) -> View {
         report: went.report,
         bad: went.trouble,
         live: live.is_some(),
-        busy: live
-            .map(|live| if live.busy.is_empty() { "Looking at the screen".into() } else { live.busy.clone() })
-            .unwrap_or_default(),
+        busy: live.map(|live| known.busy_with(live)).unwrap_or_default(),
         instructions: if run.instructions.trim() == run.title.trim() {
             String::new()
         } else {
             run.instructions.clone()
         },
+        words: run.instructions.clone(),
         steps: steps
             .iter()
             .enumerate()
-            .map(|(place, step)| row(step, length, place > 0, place < last))
+            .map(|(place, step)| row(step, length, place > 0, ends || place < last))
+            .chain(ends.then(|| end(card, length, !steps.is_empty())))
             .collect(),
         effort: effort(&run.effort, &run.models),
         length,
@@ -198,6 +201,26 @@ fn row(step: &Step, length: f64, above: bool, below: bool) -> StepRow {
         spot: spot(step),
         above,
         below,
+    }
+}
+
+/// What was on the screen when it was over, as if it were a step.
+fn end(card: &RunCard, length: f64, above: bool) -> StepRow {
+    StepRow {
+        key: "end".into(),
+        number: 0,
+        what: "How it ended".into(),
+        why: String::new(),
+        source: "",
+        known: true,
+        took: String::new(),
+        at: length,
+        clock: clock(length as u64),
+        share: 1.0,
+        picture: card.end_picture,
+        spot: None,
+        above,
+        below: false,
     }
 }
 
