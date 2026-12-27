@@ -112,6 +112,7 @@ impl Doing<'_> {
             package: screen.package.clone(),
             place: touched.map(tactotum_core::screen::Rect::centre),
             touched,
+            screen: screen.size,
             decided_millis: decided.as_millis() as u64,
             acted_millis: begun.elapsed().saturating_sub(decided).as_millis() as u64,
             picture,

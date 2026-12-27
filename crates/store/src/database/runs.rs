@@ -273,6 +273,7 @@ mod tests {
             package: "com.example".into(),
             place: None,
             touched: None,
+            screen: tactotum_core::screen::Size::default(),
             decided_millis: 0,
             acted_millis: 0,
             picture: false,

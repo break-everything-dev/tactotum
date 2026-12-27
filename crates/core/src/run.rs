@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     phone::PhoneId,
-    screen::{Point, Rect},
+    screen::{Point, Rect, Size},
     task::TaskId,
 };
 
@@ -45,6 +45,9 @@ pub struct Step {
     pub place: Option<Point>,
     /// What it touched.
     pub touched: Option<Rect>,
+    /// How large the screen was, to find both in a picture of any size.
+    #[serde(default)]
+    pub screen: Size,
     /// How long it took to decide, in milliseconds.
     pub decided_millis: u64,
     /// How long it took until the screen had settled, in milliseconds.

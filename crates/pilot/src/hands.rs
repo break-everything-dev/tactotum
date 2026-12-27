@@ -110,6 +110,7 @@ impl Flight<'_> {
             package: screen.package.clone(),
             place: touched.map(|(place, _)| place),
             touched: touched.and_then(|(_, area)| area),
+            screen: screen.size,
             decided_millis: act.decided.as_millis() as u64,
             acted_millis: 0,
             picture,
