@@ -84,6 +84,15 @@ def contacts() -> list[str]:
     return [f"{name} {re.sub(r'[^0-9+]', '', number)}" for name, number in re.findall(r"display_name=(.*?), data1=(.*)", rows)]
 
 
+def messages() -> dict[int, str]:
+    """Numbers and words of all messages that were sent or are on their way, as Android itself has stored them."""
+    rows = shell("content query --uri content://sms --projection _id:address:type:body")
+    found = re.findall(r"_id=(\d+), address=(.*?), type=(\d+), body=(.*)", rows)
+    # Type 1 is what has come in, and 3 is a draft.
+    sent = [(int(one), re.sub(r"[^0-9+]", "", number), words) for one, number, kind, words in found if kind not in ("1", "3")]
+    return {one: f"{number} {words}" for one, number, words in sent}
+
+
 def next_alarm() -> str:
     """When the clock rings next, such as 06:47."""
     about = shell("dumpsys alarm | grep -A 3 'Next alarm clock information'")

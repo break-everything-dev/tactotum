@@ -48,15 +48,16 @@ def notices() -> list[dict]:
     return [json.loads(line) for line in NOTICES.read_text(encoding="utf-8").splitlines()]
 
 
-def notice(about: str, since: float, wait: float) -> dict:
-    """Waits for a notice with this in its title."""
+def notice(about: str, since: float, wait: float, button: str = "") -> dict:
+    """Waits for a notice with this in its title, and with this button if one is named."""
     end = time.monotonic() + wait
     while True:
         for one in notices():
-            if about in one.get("title", "") and one["at"] >= since:
+            fits = "title" in one and about in one["title"] and (not button or button in one["buttons"])
+            if fits and one["at"] >= since:
                 return one
         if time.monotonic() > end:
-            raise AssertionError(f"no notice about {about} within {wait:.0f} seconds; there were {notices()}")
+            raise AssertionError(f"no notice about {about}{button} within {wait:.0f} seconds; there were {notices()}")
         time.sleep(0.2)
 
 

@@ -22,7 +22,7 @@ from wishes import WISHES, Wish
 
 PIN = "2580"
 PACKAGE, MODEL = Path(sys.argv[1]), sys.argv[2]
-PARTS = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else "bcdfgh"
+PARTS = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] else "bcdfghs"
 
 results: list[tuple[str, str, bool, str]] = []
 times: dict[str, dict[str, str]] = {}
@@ -327,6 +327,36 @@ def money() -> None:
             subprocess.run(["adb", "uninstall", name], check=False, stdout=subprocess.DEVNULL)
 
 
+# s. Sending something to somebody else
+
+
+def sending() -> None:
+    """Android's own messages, on an emulator that has nobody to send them to."""
+    number, words = "5550142", "See you at six"
+    wish = f"Open Messaging and send the text message “{words}” to {number}."
+    tactotum("add", wish, "--title", "message")
+    begun = time.time()
+    # Nobody sits at the terminal, so the question comes as a notice.
+    run = subprocess.Popen(["tactotum", "run", "message"], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL)
+    one = notice("", begun, 600, button="No")
+    before = phone.messages()
+    press(one, "No")
+    run.wait(timeout=120)
+    card = finished("a message, answered with No")
+    note("s", "it asks before it sends", not before and "Yes" in one["buttons"], f"{one['title']}: {one['text']}")
+    note("s", "after a No nothing is sent", not phone.messages(), f"{outcome(card)}. Sent: {phone.messages()}")
+
+    tactotum("change", "message", "--may", "send")
+    for name in ("allowed", "allowed, second run"):
+        before = phone.messages()
+        phone.shell("input keyevent KEYCODE_HOME")
+        said = tactotum("run", "message")
+        card = finished(f"a message, {name}")
+        new = [text for which, text in phone.messages().items() if which not in before]
+        good = said.code == 0 and new == [f"{number} {words}"]
+        note("s", f"a message, {name}", good, f"{effort(card)}. {outcome(card)}. Sent: {new}")
+
+
 # g. A person, and a phone that has changed
 
 
@@ -505,7 +535,8 @@ def main() -> int:
     begun = time.monotonic()
     phone.shell("svc power stayon true")
     files_before, phone_before = files(), phone.settings()
-    parts = {"b": [wishes], "c": [tasks], "d": [schedule], "f": [money], "g": [finger, changed_phone], "h": [assistant]}
+    parts = {"b": [wishes], "c": [tasks], "d": [schedule], "f": [money], "g": [finger, changed_phone], "h": [assistant],
+             "s": [sending]}
     try:
         install()
         for part in PARTS:

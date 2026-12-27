@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        parts: ${{ fromJSON(inputs.parts && format('["{0}"]', inputs.parts) || '["b", "c", "d", "f", "g", "h"]') }}
+        parts: ${{ fromJSON(inputs.parts && format('["{0}"]', inputs.parts) || '["b", "c", "d", "f", "g", "h", "s"]') }}
     env:
       API: ${{ inputs.api || '34' }}
       MODEL: ${{ inputs.model || 'gemma4:e4b' }}
