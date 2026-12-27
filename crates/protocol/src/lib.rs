@@ -256,6 +256,9 @@ pub enum Request {
         phone: PhoneId,
         /// The longer side of the picture, at most.
         longest: u32,
+        /// The client can decode H.264. Otherwise it wants whole pictures, a few each second.
+        #[serde(default)]
+        h264: bool,
     },
     /// Do something by hand. Goes past the guard like everything else.
     Touch {

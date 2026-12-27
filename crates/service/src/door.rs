@@ -159,7 +159,7 @@ async fn listen(
                 // First listen, then look: so nothing is missed in between.
                 tokio::spawn(pass_on(desk.listen(), out.clone()));
             }
-            Request::Mirror { phone, longest } => match desk.handset(&phone).await {
+            Request::Mirror { phone, longest, .. } => match desk.handset(&phone).await {
                 Ok(_) => {
                     let _ = out.send(answer(Ok(Reply::Done))).await;
                     return Some(Mirror { phone, longest });
