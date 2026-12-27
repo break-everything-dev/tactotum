@@ -1,0 +1,180 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import QtQuick.Window
+import QtQuick.Templates as T
+import Tactotum
+
+// The window with the pages.
+Window {
+    id: window
+
+    required property Shell shell
+    property string page: "today"
+    // Whether the whole program ends. Qt closes every window for that, and stays if one of them objects.
+    property bool leaving: false
+
+    // Closed, while the service goes on.
+    signal hidden
+    signal quitWanted
+
+    function say(words: string, trouble: bool) {
+        notice.trouble = trouble;
+        notice.words = words;
+        notice.visible = true;
+        fades.restart();
+    }
+
+    title: "Tactotum"
+    width: Math.min(1160, Screen.width * 0.9)
+    height: Math.min(800, Screen.height * 0.9)
+    minimumWidth: 760
+    minimumHeight: 540
+    color: Theme.ground
+    visible: true
+
+    onClosing: close => {
+        if (leaving)
+            return;
+        if (shell.knowsAboutClosing())
+            return hidden();
+        close.accepted = false;
+        farewell.open();
+    }
+
+    // Time only passes where somebody can see it.
+    Timer {
+        id: clock
+
+        running: window.visible
+        triggeredOnStart: true
+        interval: 1000
+        onTriggered: {
+            interval = window.shell.tick();
+            restart();
+        }
+    }
+
+    Connections {
+        target: window.shell
+
+        // What begins now is counted in seconds.
+        function onViewChanged() {
+            if (window.shell.view.running && clock.interval > 1000)
+                clock.interval = 1000;
+        }
+    }
+
+    Rail {
+        id: rail
+
+        width: Math.min(implicitWidth, window.width * 0.3)
+        height: parent.height
+        view: window.shell.view
+        page: window.page
+        onAsked: page => window.page = page
+        onPausePressed: window.shell.togglePause()
+    }
+
+    Column {
+        id: troubles
+
+        anchors.left: rail.right
+        anchors.right: parent.right
+
+        Repeater {
+            model: Rows {
+                rows: window.shell.view.troubles
+            }
+
+            Message {
+                required property var row
+
+                width: troubles.width
+                radius: 0
+                words: row.words
+                button: row.button
+                trouble: true
+                onPressed: window.shell.connectAgain()
+            }
+        }
+    }
+
+    Loader {
+        id: content
+
+        readonly property var pages: ({
+                "today": today
+            })
+
+        anchors.left: rail.right
+        anchors.right: parent.right
+        anchors.top: troubles.bottom
+        anchors.bottom: parent.bottom
+        focus: true
+        sourceComponent: pages[window.page]
+    }
+
+    Component {
+        id: today
+
+        TodayPage {}
+    }
+
+    // A slip of paper at the lower edge. What went well goes away by itself.
+    Message {
+        id: notice
+
+        anchors.horizontalCenter: content.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Theme.gap5
+        width: Math.min(content.width - 2 * Theme.gap5, Theme.sized(560))
+        visible: false
+        words: ""
+        closes: true
+        border.width: Theme.line
+        border.color: trouble ? Theme.trouble : Theme.edge
+        onClosed: visible = false
+
+        Timer {
+            id: fades
+
+            interval: 6000
+            onTriggered: if (!notice.trouble)
+                notice.visible = false
+        }
+    }
+
+    Repeater {
+        model: window.shell.view.pages
+
+        Item {
+            id: way
+
+            required property int index
+            required property var modelData
+
+            Shortcut {
+                sequence: "Ctrl+" + (way.index + 1)
+                onActivated: window.page = way.modelData.key
+            }
+        }
+    }
+
+    Dialog {
+        id: farewell
+
+        title: "Tactotum goes on working"
+        yes: "Close the window"
+        no: "Quit Tactotum"
+        closePolicy: T.Popup.NoAutoClose
+        onAccepted: {
+            window.shell.toldAboutClosing();
+            window.hidden();
+        }
+        onRejected: window.quitWanted()
+
+        contentItem: Words {
+            text: "Your tasks are done on time even without this window. The icon next to the clock brings it back, and can also pause or quit Tactotum. You will not be asked again."
+        }
+    }
+}

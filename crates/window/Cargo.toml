@@ -1,0 +1,47 @@
+[package]
+name = "tactotum-window"
+description = "The window: the day, the tasks, the phone, and what was done."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[features]
+# A pretend service and Qt's own test programme, for the tests and for looking at the window without a phone.
+testing = ["dep:tactotum-testkit", "dep:tokio"]
+
+[dependencies]
+tactotum-core.workspace = true
+tactotum-protocol.workspace = true
+base64 = "0.22"
+cxx = "1"
+cxx-qt = "0.10"
+cxx-qt-lib = { version = "0.10", features = ["qt_gui", "qt_qml"] }
+jiff.workspace = true
+# Bindings only. The decoder itself is the system's, if it has one; see docs/window.md.
+openh264 = { version = "0.9", default-features = false, features = ["libloading"] }
+serde.workspace = true
+serde_json.workspace = true
+# Only for the pretend service, which shows the made-up phone.
+tactotum-testkit = { workspace = true, optional = true }
+tokio = { workspace = true, features = ["rt", "time"], optional = true }
+
+[dev-dependencies]
+# Itself, with what the tests and the examples need.
+tactotum-window = { path = ".", features = ["testing"] }
+
+[build-dependencies]
+cxx-qt-build = { version = "0.10", features = ["link_qt_object_files"] }
+
+[[test]]
+name = "window"
+harness = false
+
+[[test]]
+name = "program"
+harness = false
+
+[lints]
+workspace = true

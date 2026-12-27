@@ -1,0 +1,77 @@
+pragma ComponentBehavior: Bound
+import QtQuick
+import Tactotum
+import "../qml"
+
+// Not a test: takes the pictures for `examples/photograph.rs`.
+Item {
+    width: 100
+    height: 100
+
+    Stage {
+        id: photographer
+
+        name: "Photos"
+
+        function take(name: string, item: Item) {
+            wait(300);
+            waitForRendering(item, 100);
+            const file = service.pictures() + "/" + name + ".png";
+            grabImage(item).save(file);
+        }
+
+        function wanted(name: string): bool {
+            return name.includes(service.picturesOf());
+        }
+
+        // Every scene in every light, size and letter that is worth a look.
+        function looks(scenes: var): var {
+            const rows = [];
+            for (const scene of scenes) {
+                for (const dark of [false, true]) {
+                    for (const size of [[960, 640, 100], [960, 640, 150], [1440, 900, 100], [1440, 900, 150]]) {
+                        const tag = scene + "-" + size[0] + (size[2] === 100 ? "" : "-large") + (dark ? "-dark" : "-light");
+                        rows.push({
+                            tag: tag,
+                            scene: scene,
+                            dark: dark,
+                            width: size[0],
+                            height: size[1],
+                            letters: size[2]
+                        });
+                    }
+                }
+            }
+            return rows;
+        }
+
+        function dress(look: var) {
+            service.dress(look.dark, look.letters);
+            tryVerify(() => Theme.dark === look.dark && Math.abs(Theme.letters - look.letters / 100) < 0.01);
+            main.window.width = look.width;
+            main.window.height = look.height;
+            settle();
+        }
+
+        // Takes a page from the top, and what lies below.
+        function takeAll(name: string) {
+            take(name, main.window.contentItem);
+            const page = all(main.window.contentItem).find(item => item instanceof Scroll && item.contentHeight > item.height + 10);
+            if (!page)
+                return;
+            page.contentY = Math.min(page.height * 0.85, page.contentHeight - page.height);
+            take(name + "-further", main.window.contentItem);
+            page.contentY = 0;
+        }
+
+        function test_today_data() {
+            return looks(["busy", "quiet", "question", "many", "fresh", "trouble"]).filter(look => wanted("today-" + look.tag));
+        }
+
+        function test_today(look) {
+            begin(look.scene);
+            dress(look);
+            takeAll("today-" + look.tag);
+        }
+    }
+}
