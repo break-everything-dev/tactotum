@@ -6,7 +6,6 @@
 mod mind;
 mod ollama;
 mod phone;
-mod pilot;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -20,12 +19,11 @@ use tactotum_protocol::{Failure, ModelCard, Secret};
 use tactotum_store::TaskFolder;
 
 use crate::clock::SystemClock;
-use crate::real::NoDesktop;
+use crate::real::{NoDesktop, RealPilot};
 use crate::store::told;
 use crate::world::{Keyring, Minds, World};
 
 use mind::PretendModel;
-use pilot::PretendPilot;
 
 pub use ollama::serve_model;
 pub use phone::PretendPhones;
@@ -43,7 +41,7 @@ pub fn world_with(phones: Arc<PretendPhones>) -> World {
     World {
         phones,
         minds: Arc::new(PretendMinds),
-        pilot: Arc::new(PretendPilot),
+        pilot: Arc::new(RealPilot),
         desktop: Arc::new(NoDesktop),
         keyring: Arc::new(PretendKeyring::default()),
         clock: Arc::new(SystemClock),

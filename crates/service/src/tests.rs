@@ -406,5 +406,8 @@ async fn what_was_shown_becomes_a_task_with_its_route() {
     };
     let draft = Task { id: shown.draft, ..task(&shown.title, "", &shown.instructions) };
     let id = house.save(draft).await;
-    assert_eq!(id.0, "what-you-have-shown");
+    assert_eq!(id.0, "lumen");
+    house.run_now(&id).await;
+    let run = house.ended().await;
+    assert!(done(&run) && run.effort.questions == 0, "it was shown the way: {run:?}");
 }
