@@ -47,8 +47,8 @@ const SKILLS: &[Skill] = &[
         word: "lumen",
         app: "Lumen",
         rules: &[
-            (Sees("switch \"Ceiling lamp\" = on"), Done("The ceiling lamp in the living room is on.")),
-            (Sees("switch \"Ceiling lamp\" = off"), Tap),
+            (Sees("switch \"Ceiling lamp\" is ON"), Done("The ceiling lamp in the living room is on.")),
+            (Sees("switch \"Ceiling lamp\" is OFF"), Tap),
             (Sees("\"Living room\""), Tap),
         ],
     },
