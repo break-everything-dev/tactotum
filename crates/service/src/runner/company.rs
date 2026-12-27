@@ -131,6 +131,8 @@ impl Companion {
 #[async_trait]
 impl Company for Companion {
     fn busy(&self, what: &str) {
+        // While a model thinks, the page may go on to be drawn. The picture is to show what was decided about.
+        self.look_ahead();
         self.desk.tell(News::Busy { run: self.run.clone(), what: what.to_owned() });
     }
 
