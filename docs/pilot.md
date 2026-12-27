@@ -151,15 +151,17 @@ were written afterwards, and nothing had been improved for them when this was me
 | `gemma4:e4b` | 6.6 GB | 33 of 33 | 24 of 24 | 8 |
 | `qwen3-vl:8b-instruct` | 6.2 GB | 33 of 33 | 20 of 24 | 14 |
 | `qwen3-vl:4b-instruct` | 3.3 GB | 31 of 33 | 19 of 24 | 8 |
-| `qwen3:4b` | 2.5 GB | 32 of 33 | not measured | 14 |
+| `qwen3.5:4b` | 3.3 GB | 25 of 33 | 20 of 24 | 16 |
+| `qwen3:4b` | 2.5 GB | 30 of 33 | 13 of 24 | 10 |
 | `qwen3.5:9b` | 6.6 GB | 28 of 33 | not measured | 33 |
-| `qwen3.5:4b` | 3.3 GB | 25 of 33 | not measured | 32 |
 | `qwen3:1.7b`, `qwen3.5:0.8b` | 1.4 GB | 3 and 4 of 33 | not measured | 4 and 6 |
 
 How to read this:
 
-- The lines of the other Qwen models are from a slightly older version of the pilot. The last line is from the first one,
-  before anything had been done for small models, with the same words three times.
+- **The right-hand column is the one to go by.** `qwen3:4b` shows why: it is good at the tasks that the pilot was improved
+  for, and right only half of the time at others.
+- The line of `qwen3.5:9b` is from a slightly older version of the pilot. The last line is from the first one, before
+  anything had been done for small models, with the same words three times.
 - All of it was measured before the guard became stricter where there are prices, and before two mistakes were mended that
   the new tasks had brought up: messages to two people, and things that go into a basket without a word. It has not been
   measured again since.
@@ -168,6 +170,6 @@ How to read this:
 - **What went right once is repeated without the model.** With `gemma4:e4b`, 45 of 57 second runs needed no decision at all.
   Tasks that ask for paying are never learned.
 - Made-up apps are tidier than real ones. On a real phone, expect less.
-- `qwen3:4b` went from 12 to 32 of 33 by what the pilot tells and doubts. The model did not change.
+- What the pilot tells and doubts matters as much as the model: `qwen3:4b` had 12 of 33 at first.
 
 What still goes wrong with small models: they touch a button twice that works without a word, and a room for the whole house.
