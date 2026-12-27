@@ -133,6 +133,25 @@ pub struct Abilities {
     pub sees: bool,
     /// How it says where something is in a picture.
     pub places: Places,
+    /// How long the longer side of a picture may be. More is not looked at, or takes long. Zero: nobody knows.
+    pub longest: u32,
+    /// How many pixels a picture may have altogether. More makes the service shrink it, and places no longer
+    /// fit. Zero: nobody knows.
+    pub pixels: u32,
+}
+
+impl Abilities {
+    /// How long the longer side of a picture of this screen should be.
+    pub fn longest_side(&self, screen: Size) -> u32 {
+        const USUAL: u32 = 1024;
+        let longest = if self.longest == 0 { USUAL } else { self.longest };
+        let (long, short) = (screen.width.max(screen.height).max(1), screen.width.min(screen.height).max(1));
+        if self.pixels == 0 {
+            return longest;
+        }
+        let fits = (f64::from(self.pixels) * f64::from(long) / f64::from(short)).sqrt();
+        longest.min(fits as u32)
+    }
 }
 
 /// How a model says where something is in a picture.
