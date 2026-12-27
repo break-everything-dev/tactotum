@@ -38,6 +38,11 @@ impl Deed {
         (looks.checked == Some(!now)).then_some(now)
     }
 
+    /// Nobody has seen yet what comes of it, and now the screen still looks as it did.
+    pub fn is_pending(&self, now: &Screen) -> bool {
+        self.after.is_none() && landmarks::fingerprint(now) == landmarks::fingerprint(&self.before)
+    }
+
     /// Nothing on the screen has changed.
     pub fn was_in_vain(&self) -> bool {
         if self.was_painted() {

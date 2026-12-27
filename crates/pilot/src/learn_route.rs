@@ -7,10 +7,13 @@ use tactotum_core::{
     route::{Route, RouteDeed, RouteStep, VERSION, landmarks},
     run::Outcome,
     screen::{Screen, tree::Tree},
-    words::{changes_daily, comparable},
+    words::comparable,
 };
 
-use crate::{doubts::words, flight::Flight, job::RouteNews, obstacles::way_past, trace::Deed, walk::target};
+use crate::{
+    asking::lasting, doubts::words, flight::Flight, job::RouteNews, obstacles::way_past, trace::Deed,
+    walk::target,
+};
 
 /// After so many failures in a row a route is forgotten.
 const PATIENCE: u32 = 3;
@@ -207,41 +210,6 @@ fn opened(step: &RouteStep) -> Option<&str> {
         RouteDeed::Open { package, .. } => Some(package),
         _ => None,
     }
-}
-
-/// What was said at the end, if it will be true tomorrow as well. Not if somebody wanted to know something, and not if
-/// there is a number in it.
-fn lasting(say: &str, instructions: &str) -> Option<String> {
-    (!asks_something(instructions) && !changes_daily(say)).then(|| say.to_owned())
-}
-
-/// The owner wants to know something, rather than only have something done.
-pub fn asks_something(instructions: &str) -> bool {
-    const WANTS_TO_KNOW: [&str; 21] = [
-        "tell me",
-        "let me know",
-        "what",
-        "how many",
-        "how much",
-        "which",
-        "who",
-        "when",
-        "whether",
-        "check",
-        "find out",
-        "look up",
-        "report",
-        "summar",
-        "read",
-        "list",
-        "note",
-        "remember",
-        "write down",
-        "?",
-        "say ",
-    ];
-    let wanted = comparable(instructions);
-    WANTS_TO_KNOW.iter().any(|words| wanted.contains(words)) || instructions.contains('?')
 }
 
 /// The steps of the model that might have to be decided anew another day, in words. Those that the instructions name,

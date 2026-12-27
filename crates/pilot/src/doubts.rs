@@ -15,10 +15,10 @@ use tactotum_core::{
 };
 
 use crate::{
+    asking::asks_something,
     effect::became,
     flight::{Flight, Going},
     hands::{Act, Did},
-    learn_route::asks_something,
     obstacles::is_locked,
     trace::Deed,
     view::data,

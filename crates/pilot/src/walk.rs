@@ -19,7 +19,7 @@ use crate::{
     flight::{Flight, Going, lost},
     hands::{Act, Did, STARTING},
     obstacles::is_loading,
-    reach::{MOST_ASIDE, PATIENCE_WITH_STRANGERS, Reached, STILL, in_the_way},
+    reach::{MOST_ASIDE, PATIENCE, PATIENCE_WITH_STRANGERS, Reached, STILL, in_the_way},
     trace::told,
     work::Asked,
 };
@@ -249,6 +249,8 @@ impl Flight<'_> {
                 STARTING
             } else if is_loading(&screen) || self.is_strange(route, &tree) {
                 PATIENCE_WITH_STRANGERS
+            } else if self.trace.last().is_some_and(|deed| deed.is_pending(&screen)) {
+                PATIENCE
             } else {
                 STILL * 2
             };

@@ -4,6 +4,7 @@
 //! what is going on. A known [`Route`](tactotum_core::route::Route) is walked without asking a model; where it
 //! does not fit any more, the model takes over and the route is mended. See `docs/pilot.md`.
 
+mod asking;
 mod carry;
 mod circles;
 mod company;
