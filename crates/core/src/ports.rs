@@ -61,7 +61,8 @@ pub trait Phone: Send + Sync {
     /// Do it, if the screen is still the one that it was meant for.
     async fn act(&self, intent: &Cleared) -> Result<(), PhoneError>;
 
-    /// Wait until nothing has changed for `quiet`, but no longer than `limit`.
+    /// Wait until nothing has changed for `quiet`, but no longer than `limit`. A gesture counts as a change, since
+    /// the screen follows it a moment later.
     async fn settle(&self, quiet: Duration, limit: Duration) -> Result<Settled, PhoneError>;
 
     /// The apps that can be opened.
