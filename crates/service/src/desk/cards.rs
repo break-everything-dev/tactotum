@@ -1,0 +1,66 @@
+//! How things stand, for clients.
+
+use tactotum_core::run::RunId;
+use tactotum_protocol::{Failure, RunCard, Status};
+use tactotum_store::Kept;
+
+use super::{Desk, Running};
+use crate::store::{failure, told};
+
+impl Desk {
+    /// What is going on.
+    pub async fn status(&self) -> Status {
+        let phones = self.phone_cards().await;
+        let next = self.next();
+        let problems = self.problems();
+        let state = self.state();
+        let mut questions = Vec::new();
+        let mut running = Vec::new();
+        for one in state.running.values() {
+            questions.extend(one.question.as_ref().map(|(question, _)| question.clone()));
+            running.push(card_of(one));
+        }
+        Status { phones, running, next, questions, paused: state.agenda.is_paused(), problems }
+    }
+
+    /// What keeps things from working.
+    fn problems(&self) -> Vec<Failure> {
+        let mut problems = Vec::new();
+        problems.extend(self.world.phones.trouble().map(crate::store::phone_trouble));
+        let state = self.state();
+        problems.extend(state.settings_problem.clone());
+        if state.settings_problem.is_none()
+            && state.settings.models.is_empty()
+            && self.world.minds.are_needed()
+        {
+            problems.push(failure(
+                "no model has been chosen yet, so nothing new can be worked out",
+                "Choose one in the settings. A small one in Ollama is enough for a start.",
+            ));
+        }
+        problems
+    }
+
+    /// Everything about a run, whether it is going on or over.
+    pub fn run_card(&self, id: &RunId) -> Result<RunCard, Failure> {
+        if let Some(running) = self.state().running.get(id) {
+            return Ok(card_of(running));
+        }
+        let Kept { run, kept } = self.store.database.run(id).map_err(told)?.ok_or_else(|| no_such_run(id))?;
+        let film = self.store.films.of(id).map_err(told)?.film();
+        let film = (run.film && film.exists()).then(|| film.to_string_lossy().into_owned());
+        let days = self.state().settings.keep_days;
+        let until = run.ended.and_then(|ended| super::tidy::thrown_away_at(ended, days));
+        let steps = self.store.database.steps(id).map_err(told)?;
+        Ok(RunCard { run, steps, film, kept, until: until.filter(|_| !kept) })
+    }
+}
+
+fn card_of(running: &Running) -> RunCard {
+    RunCard { run: running.run.clone(), steps: running.steps.clone(), film: None, kept: false, until: None }
+}
+
+pub fn no_such_run(id: &RunId) -> Failure {
+    let name = tactotum_core::text::plain(&id.0, 60);
+    failure(format!("there is no run called “{name}”"), "It may have been thrown away already.")
+}

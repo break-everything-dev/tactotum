@@ -1,2 +1,29 @@
-//! The clock, notices, the queue of each phone and the socket.
+//! The service: keeps the time, runs tasks on phones, and answers the window and the command line.
+//!
+//! There is one for each user. [`run`] starts it and comes back when it is asked to end. Inside, the
+//! `desk` knows how everything stands and answers requests; the `clockwork` sleeps until something is due; a
+//! `runner` does one run from waking the phone to locking it again. Everything outside is behind the traits in
+//! `world`, so that all of it runs against a made-up phone too.
+
 mod agenda;
+mod clock;
+mod clockwork;
+mod desk;
+mod door;
+mod kernel;
+mod log;
+mod notices;
+#[cfg(any(test, feature = "pretend"))]
+mod pretend;
+mod real;
+mod runner;
+mod start;
+mod store;
+#[cfg(test)]
+mod tests;
+mod watch;
+mod words;
+mod world;
+
+pub use log::VARIABLE as LOG_VARIABLE;
+pub use start::{Options, StartError, run};

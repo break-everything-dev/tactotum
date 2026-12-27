@@ -8,6 +8,10 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 
+[features]
+# A made-up phone and a made-up model, to develop and to show things without a phone.
+pretend = ["dep:tactotum-testkit"]
+
 [dependencies]
 tactotum-core.workspace = true
 tactotum-device.workspace = true
@@ -15,12 +19,23 @@ tactotum-models.workspace = true
 tactotum-pilot.workspace = true
 tactotum-protocol.workspace = true
 tactotum-store.workspace = true
+tactotum-testkit = { workspace = true, optional = true }
+async-trait.workspace = true
+base64 = "0.23"
 jiff.workspace = true
+rustix = { workspace = true, features = ["fs", "process", "time"] }
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
 tracing.workspace = true
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "std"] }
+zeroize.workspace = true
+
+[dev-dependencies]
+tactotum-testkit.workspace = true
+tempfile.workspace = true
+tokio = { workspace = true, features = ["test-util"] }
 
 [lints]
 workspace = true

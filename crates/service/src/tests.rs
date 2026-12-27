@@ -1,0 +1,350 @@
+//! The whole service against a made-up phone, with time that passes as quickly as it can.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use async_trait::async_trait;
+use jiff::tz::TimeZone;
+use jiff::{SignedDuration, Timestamp};
+use serde_json::json;
+use tactotum_core::phone::PhoneId;
+use tactotum_core::run::{Outcome, Run, RunId};
+use tactotum_core::task::{Allowed, Memory, Task, TaskId, WhenInUse};
+use tactotum_protocol::{News, Reply, Request, Skip};
+use tactotum_store::Folders;
+use tokio::sync::broadcast;
+use tokio::time::Instant;
+
+use crate::clockwork;
+use crate::desk::Desk;
+use crate::pretend::{PretendPhones, world_with};
+use crate::store::Store;
+use crate::world::{Clock, World};
+
+/// Goes with the time of tokio, which stands still while something is done and jumps when nothing is.
+struct TestClock(Timestamp, Instant);
+
+#[async_trait]
+impl Clock for TestClock {
+    fn now(&self) -> Timestamp {
+        self.0 + SignedDuration::try_from(self.1.elapsed()).unwrap()
+    }
+
+    fn zone(&self) -> TimeZone {
+        TimeZone::get("Europe/Paris").unwrap()
+    }
+
+    async fn wait_until(&self, then: Option<Timestamp>) {
+        let Some(then) = then else { return std::future::pending().await };
+        tokio::time::sleep(Duration::try_from(then.duration_since(self.now())).unwrap_or_default()).await;
+    }
+}
+
+struct House {
+    _home: tempfile::TempDir,
+    desk: Arc<Desk>,
+    phones: Arc<PretendPhones>,
+    news: broadcast::Receiver<News>,
+}
+
+impl House {
+    /// Sunday, 27 December 2026, 19:00 in Paris.
+    fn new() -> Self {
+        let home = tempfile::tempdir().unwrap();
+        let phones = Arc::new(PretendPhones::new());
+        let clock = TestClock("2026-12-27T18:00:00Z".parse().unwrap(), Instant::now());
+        let world = World { clock: Arc::new(clock), ..world_with(phones.clone()) };
+        let desk = Desk::open(world, Store::open(&Folders::in_one(home.path())).unwrap()).unwrap();
+        tokio::spawn(clockwork::run(desk.clone()));
+        Self { _home: home, news: desk.listen(), desk, phones }
+    }
+
+    async fn ask(&self, request: Request) -> Reply {
+        self.desk.ask(request).await.unwrap()
+    }
+
+    async fn save(&self, task: Task) -> TaskId {
+        let Reply::Task(card) = self.ask(Request::SaveTask(task)).await else { panic!("no task") };
+        card.task.id
+    }
+
+    async fn run_now(&self, task: &TaskId) -> RunId {
+        let Reply::Started(run) = self.ask(Request::RunNow { task: task.clone() }).await else {
+            panic!("no run")
+        };
+        run
+    }
+
+    /// Waits for news of a kind.
+    async fn hear<T>(&mut self, wanted: impl Fn(News) -> Option<T>) -> T {
+        let hear = async {
+            loop {
+                if let Some(found) = wanted(self.news.recv().await.unwrap()) {
+                    return found;
+                }
+            }
+        };
+        tokio::time::timeout(Duration::from_hours(48), hear).await.expect("nobody has heard of it")
+    }
+
+    async fn ended(&mut self) -> Run {
+        self.hear(|news| if let News::Ended(run) = news { Some(*run) } else { None }).await
+    }
+
+    async fn busy_with(&mut self, words: &str) {
+        self.hear(
+            |news| if let News::Busy { what, .. } = news { what.contains(words).then_some(()) } else { None },
+        )
+        .await;
+    }
+
+    /// The time on the clock at the wall.
+    fn time(&self, at: Timestamp) -> String {
+        self.desk.world.clock.zone().to_datetime(at).strftime("%d %H:%M").to_string()
+    }
+
+    fn is_locked(&self) -> bool {
+        self.phones.in_hand().is_locked()
+    }
+}
+
+fn task(title: &str, when: &str, instructions: &str) -> Task {
+    Task {
+        id: TaskId::default(),
+        title: title.into(),
+        instructions: instructions.into(),
+        when: when.into(),
+        enabled: true,
+        phone: None,
+        memory: Memory::Off,
+        allowed: Allowed::default(),
+        in_use: WhenInUse::Wait,
+        minutes: 5,
+        film: true,
+        models: None,
+    }
+}
+
+fn lights(when: &str) -> Task {
+    task("Lights", when, "Open Lumen and switch on the ceiling lamp in the living room.")
+}
+
+fn done(run: &Run) -> bool {
+    matches!(run.outcome, Some(Outcome::Done(_)))
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_task_is_announced_done_on_time_and_the_phone_is_locked_again() {
+    let mut house = House::new();
+    house.save(lights("every day at 19:30")).await;
+    let soon = house.hear(|news| if let News::Soon(due) = news { Some(due) } else { None }).await;
+    assert_eq!((house.time(house.desk.now()), house.time(soon.at)), ("27 19:25".into(), "27 19:30".into()));
+    let run = house.ended().await;
+    assert!(done(&run), "{run:?}");
+    assert_eq!(house.time(run.started), "27 19:30");
+    let lumen = house.phones.in_hand().fake().facts("com.example.lumen");
+    assert_eq!(lumen["Living room"]["Ceiling lamp"], json!(true));
+    assert!(house.is_locked(), "it was locked before");
+    let Reply::Run(card) = house.ask(Request::Run { run: run.id }).await else { panic!("no card") };
+    assert_eq!(card.steps.len(), 3);
+    let began = house.ended().await.started;
+    assert_eq!(house.time(began), "28 19:30");
+}
+
+#[tokio::test(start_paused = true)]
+async fn it_waits_until_nobody_is_using_the_phone() {
+    let mut house = House::new();
+    house.save(lights("every day at 19:30")).await;
+    tokio::time::sleep(Duration::from_secs(29 * 60 + 50)).await;
+    house.phones.in_hand().finger();
+    house.busy_with("nobody is using").await;
+    tokio::time::sleep(Duration::from_secs(30)).await;
+    house.phones.in_hand().finger();
+    let run = house.ended().await;
+    assert!(done(&run), "{run:?}");
+    let waited = run.ended.unwrap().duration_since(run.started);
+    assert!((60..180).contains(&waited.as_secs()), "{waited:?}");
+    assert!(!house.is_locked(), "it was open before, so it stays open");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_task_that_should_not_disturb_is_left_out() {
+    let mut house = House::new();
+    house.save(Task { in_use: WhenInUse::Skip, ..lights("every day at 19:30") }).await;
+    tokio::time::sleep(Duration::from_secs(29 * 60 + 50)).await;
+    house.phones.in_hand().finger();
+    assert_eq!(house.ended().await.outcome, Some(Outcome::Skipped("Somebody was using the phone.".into())));
+}
+
+#[tokio::test(start_paused = true)]
+async fn nobody_is_interrupted_during_a_call() {
+    let mut house = House::new();
+    house.save(Task { in_use: WhenInUse::Run, ..lights("every day at 19:30") }).await;
+    house.phones.in_hand().ring(true);
+    house.busy_with("nobody is using").await;
+    tokio::time::sleep(Duration::from_mins(10)).await;
+    house.phones.in_hand().ring(false);
+    assert!(done(&house.ended().await));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_finger_on_the_glass_stops_it_and_the_phone_stays_with_its_owner() {
+    let mut house = House::new();
+    let id = house.save(lights("")).await;
+    house.run_now(&id).await;
+    house.hear(|news| if let News::Step { .. } = news { Some(()) } else { None }).await;
+    house.phones.in_hand().finger();
+    let run = house.ended().await;
+    assert_eq!(run.outcome, Some(Outcome::Stopped("Somebody touched the phone.".into())));
+    assert!(!house.is_locked());
+}
+
+#[tokio::test(start_paused = true)]
+async fn whoever_presses_stop_gets_the_phone_locked() {
+    let mut house = House::new();
+    let id = house.save(lights("")).await;
+    let run = house.run_now(&id).await;
+    house.busy_with("Asking").await;
+    house.ask(Request::Stop { run }).await;
+    assert_eq!(house.ended().await.outcome, Some(Outcome::Stopped("You have pressed stop.".into())));
+    assert!(house.is_locked());
+}
+
+#[tokio::test(start_paused = true)]
+async fn it_asks_before_it_sends_something_and_takes_silence_for_a_no() {
+    let mut house = House::new();
+    let id = house.save(task("Greeting", "", "Open Chatter and send Ada a good morning.")).await;
+    for answer in [Some(true), Some(false), None] {
+        let run = house.run_now(&id).await;
+        let question =
+            house.hear(|news| if let News::Asks(question) = news { Some(question) } else { None }).await;
+        assert_eq!(question.run, run);
+        let Reply::Status(status) = house.ask(Request::Status).await else { panic!("no status") };
+        assert_eq!(status.questions, [question], "who comes later sees it too");
+        if let Some(yes) = answer {
+            house.ask(Request::Answer { run: run.clone(), yes }).await;
+        }
+        house.hear(|news| if let News::Answered { .. } = news { Some(()) } else { None }).await;
+        assert_eq!(done(&house.ended().await), answer == Some(true));
+        assert!(house.desk.ask(Request::Answer { run, yes: true }).await.is_err(), "nobody asks any more");
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn two_tasks_at_the_same_time_are_done_one_after_the_other() {
+    let mut house = House::new();
+    house.save(lights("every day at 19:30")).await;
+    house.save(task("Gems", "every day at 19:30", "Open Gems.")).await;
+    house.busy_with("another task").await;
+    let (first, second) = (house.ended().await, house.ended().await);
+    assert!(done(&first) && done(&second), "{first:?} {second:?}");
+    assert_ne!(first.task, second.task);
+    assert!(house.is_locked());
+}
+
+#[tokio::test(start_paused = true)]
+async fn it_waits_for_a_phone_that_is_away_but_not_for_ever() {
+    let mut house = House::new();
+    let id = house.save(lights("every day at 19:30")).await;
+    house.phones.plug(false);
+    house.busy_with("Waiting for the phone").await;
+    tokio::time::sleep(Duration::from_mins(40)).await;
+    house.phones.plug(true);
+    assert!(done(&house.ended().await));
+
+    house.phones.plug(false);
+    let run = house.ended().await;
+    assert_eq!(run.outcome, Some(Outcome::Skipped("The phone is not connected.".into())));
+    assert_eq!(house.time(run.ended.unwrap()), "28 21:30");
+
+    house.run_now(&id).await;
+    assert!(
+        matches!(house.ended().await.outcome, Some(Outcome::Failed(_))),
+        "whoever is there need not wait"
+    );
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_locked_phone_without_a_code_is_opened_by_its_owner() {
+    let mut house = House::new();
+    house.phones.in_hand().needs_code();
+    let id = house.save(lights("")).await;
+    house.run_now(&id).await;
+    house.busy_with("you to unlock").await;
+    tokio::time::sleep(Duration::from_mins(3)).await;
+    house.phones.in_hand().finger();
+    assert!(done(&house.ended().await));
+}
+
+#[tokio::test(start_paused = true)]
+async fn what_is_remembered_is_there_the_next_time_and_can_be_undone() {
+    let mut house = House::new();
+    let gems = Task { memory: Memory::Own, ..task("Gems", "", "Open Gems and collect the daily reward.") };
+    let id = house.save(gems).await;
+    for _ in 0..2 {
+        house.run_now(&id).await;
+        house.ended().await;
+    }
+    let name = id.0.clone();
+    let Reply::Notebooks(cards) = house.ask(Request::Notebooks).await else { panic!("no notebooks") };
+    assert_eq!((cards[0].entries, &cards[0].tasks[..]), (2, std::slice::from_ref(&id)));
+    assert!(cards[0].notebook.text.contains("Collected 2 times"));
+    let Reply::Versions(versions) = house.ask(Request::Versions { name: name.clone() }).await else {
+        panic!()
+    };
+    assert!(versions[0].text.contains("Collected 1 times"), "{versions:?}");
+    let search = Request::Journal { name, search: "rewards".into(), limit: 1 };
+    let Reply::Journal(found) = house.ask(search).await else { panic!("no journal") };
+    assert_eq!(found.len(), 1);
+}
+
+#[tokio::test(start_paused = true)]
+async fn old_runs_are_thrown_away_after_three_days_unless_they_are_kept() {
+    let mut house = House::new();
+    let id = house.save(lights("")).await;
+    let (old, kept) = (house.run_now(&id).await, house.run_now(&id).await);
+    house.ended().await;
+    house.ended().await;
+    house.ask(Request::Keep { run: kept.clone(), keep: true }).await;
+    let runs = async |house: &House| -> Vec<RunId> {
+        let Reply::Runs(runs) = house.ask(Request::Runs { task: None, limit: 9, before: None }).await else {
+            panic!()
+        };
+        runs.into_iter().map(|run| run.id).collect()
+    };
+    tokio::time::sleep(Duration::from_hours(71)).await;
+    assert_eq!(runs(&house).await, [kept.clone(), old.clone()]);
+    tokio::time::sleep(Duration::from_hours(8)).await;
+    assert_eq!(runs(&house).await, std::slice::from_ref(&kept));
+    assert_eq!(house.desk.store.films.runs(), [kept], "its pictures are gone as well");
+}
+
+#[tokio::test(start_paused = true)]
+async fn skip_and_pause_keep_the_phone_alone() {
+    let mut house = House::new();
+    let id = house.save(lights("every day at 19:30")).await;
+    house.ask(Request::Skip { task: id.clone(), how: Skip::Today }).await;
+    let began = house.ended().await.started;
+    assert_eq!(house.time(began), "28 19:30");
+    house.ask(Request::Pause { paused: true }).await;
+    tokio::time::sleep(Duration::from_hours(24)).await;
+    house.ask(Request::Pause { paused: false }).await;
+    let began = house.ended().await.started;
+    assert_eq!(house.time(began), "30 19:30");
+}
+
+#[tokio::test(start_paused = true)]
+async fn what_was_shown_becomes_a_task_with_its_route() {
+    let mut house = House::new();
+    let phone = PhoneId("made-up".into());
+    house.ask(Request::StartShowing { phone: phone.clone() }).await;
+    let gesture = tactotum_core::gesture::Gesture::Open { package: "com.example.lumen".into() };
+    house.ask(Request::Touch { phone: phone.clone(), gesture, seen: None }).await;
+    house.hear(|news| if let News::Saw { .. } = news { Some(()) } else { None }).await;
+    let Reply::Shown(shown) = house.ask(Request::StopShowing { phone }).await else {
+        panic!("nothing shown")
+    };
+    let draft = Task { id: shown.draft, ..task(&shown.title, "", &shown.instructions) };
+    let id = house.save(draft).await;
+    assert_eq!(id.0, "what-you-have-shown");
+}

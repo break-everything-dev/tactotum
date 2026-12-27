@@ -8,13 +8,13 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 
+[features]
+# `tactotum service --pretend`: a made-up phone, to develop and to show things without one.
+pretend = ["tactotum-service/pretend"]
+
 [dependencies]
-tactotum-core.workspace = true
-tactotum-protocol.workspace = true
 tactotum-service.workspace = true
-jiff.workspace = true
-serde_json.workspace = true
-tokio.workspace = true
+clap = { version = "4.6", features = ["derive", "wrap_help"] }
 
 [lints]
 workspace = true
