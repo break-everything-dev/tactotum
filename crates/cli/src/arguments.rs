@@ -306,7 +306,7 @@ pub struct How {
     /// Give up after so many minutes.
     #[arg(long, value_parser = clap::value_parser!(u32).range(1..=600))]
     pub minutes: Option<u32>,
-    /// Whether to film it.
+    /// Whether to film it, and to keep pictures of its steps.
     #[arg(long, value_name = "YES/NO")]
     pub film: Option<YesNo>,
     /// Which set of models from the settings to use.

@@ -11,12 +11,13 @@ use tactotum_core::run::Outcome;
 use tactotum_core::task::{Allowed, WhenInUse};
 use tactotum_device::{Locked, Work};
 use tactotum_protocol::{Failure, News};
+use tokio::time::Instant;
 
 use super::{Result, Runner, Wish, failed};
 use crate::desk::still_locked;
 use crate::notices;
 use crate::store::{failure, phone_trouble};
-use crate::world::{Film, Handset, Hold};
+use crate::world::{Camera, Film, Handset, Hold};
 
 /// How long to give a phone that does not say when it was touched last before asking it again.
 const ASK_AGAIN: Duration = Duration::from_secs(15);
@@ -133,7 +134,10 @@ impl Runner {
     }
 
     /// Wakes the phone and gets past the lock screen.
-    pub async fn open(&self, phone: &PhoneId, handset: &dyn Handset) -> Checked<()> {
+    ///
+    /// Meanwhile a camera gets ready, so that nobody has to wait for it. What is to be seen here is not filmed.
+    pub async fn open(&self, phone: &PhoneId, handset: &dyn Handset) -> Checked<Option<Box<dyn Camera>>> {
+        let camera = self.camera(handset);
         self.busy("Unlocking the phone");
         // A locked keyring is no reason to give up yet: the phone may be open.
         let (code, keyring) = match self.desk.code(phone).await {
@@ -141,7 +145,7 @@ impl Runner {
             Err(failure) => (None, Some(failure)),
         };
         let locked = match self.unless_stopped(handset.unlock(code.as_ref())).await? {
-            Ok(()) => return Ok(()),
+            Ok(()) => return Ok(camera),
             Err(locked) => locked,
         };
         drop(code);
@@ -155,6 +159,8 @@ impl Runner {
         if !matches!(locked, Locked::NoCode { .. }) {
             return Err(needs_you());
         }
+        // That may take hours.
+        drop(camera);
         // The third way of decision 6: its owner unlocks it, and the task waits.
         self.busy("Waiting for you to unlock the phone");
         let _notice = notices::please_unlock(&self.desk, &self.wish.task().title).await;
@@ -167,7 +173,8 @@ impl Runner {
                 let _ = tokio::time::timeout(ASK_AGAIN, news.recv()).await;
             }
         };
-        self.in_time(unlocked, needs_you).await
+        self.in_time(unlocked, needs_you).await?;
+        Ok(self.camera(handset))
     }
 
     /// Goes to the home screen if the owner has left something open that is out of bounds. It has nothing to do with
@@ -199,8 +206,8 @@ impl Runner {
         hold.map_err(|trouble| failed(&phone_trouble(trouble)))
     }
 
-    /// Begins to film, if the task wants it. A run without a film is better than none.
-    pub async fn film(&self, handset: &dyn Handset) -> Option<Box<dyn Film>> {
+    /// A camera, if the task wants a film and there is room for it.
+    fn camera(&self, handset: &dyn Handset) -> Option<Box<dyn Camera>> {
         if !self.wish.task().film {
             return None;
         }
@@ -209,14 +216,37 @@ impl Runner {
             self.desk.tell(News::Problem(Failure { what, hint: Some("Make some room.".to_owned()) }));
             return None;
         }
+        handset.camera()
+    }
+
+    /// Begins to film. Nobody waits for the first picture.
+    pub fn film(&self, camera: Box<dyn Camera>) -> Option<Box<dyn Film>> {
         let folder = self.desk.store.films.of(&self.id).ok()?;
         folder.prepare().ok()?;
         let sound = self.desk.state().settings.film_sound;
-        match handset.film(&folder.film(), sound).await {
-            Ok(film) => Some(film),
-            Err(trouble) => {
-                tracing::warn!(%trouble, "this run is not filmed");
-                None
+        Some(camera.film(&folder.film(), sound))
+    }
+
+    /// Ends the film. Steps are found in it by the time since its first picture, which came some time after the run
+    /// had begun, or before.
+    pub async fn end_film(&self, film: Box<dyn Film>, pilot_began: Instant) {
+        let (film_at, run_at) = (film.position(), pilot_began.elapsed());
+        if let Err(trouble) = film.finish().await {
+            tracing::warn!(%trouble, "there is no film of this run");
+            return;
+        }
+        let in_film =
+            |millis: u64| (millis + film_at.as_millis() as u64).saturating_sub(run_at.as_millis() as u64);
+        self.note(|running| {
+            running.run.film = true;
+            for step in &mut running.steps {
+                step.at_millis = in_film(step.at_millis);
+            }
+        });
+        let steps = self.desk.state().running.get(&self.id).map(|running| running.steps.clone());
+        for step in steps.unwrap_or_default() {
+            if let Err(error) = self.desk.store.database.put_step(&self.id, &step) {
+                tracing::warn!(%error, "a step is not where it should be in the film");
             }
         }
     }

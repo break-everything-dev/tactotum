@@ -1,6 +1,6 @@
 //! The made-up phone, with everything around it that a real one has: a lock, a moving image, fingers.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
@@ -11,12 +11,12 @@ use tactotum_core::guard::Cleared;
 use tactotum_core::phone::{App, Link, Phone, PhoneId, Presence, Reach};
 use tactotum_core::ports::{self, PhoneError, Settled};
 use tactotum_core::screen::{NodeId, Picture, Point, Screen};
-use tactotum_device::{Answer, Code, Frame, FrameKind, Locked, Nearby, News, Notice, Trouble, Work};
+use tactotum_device::{Answer, Code, Filmed, Frame, FrameKind, Locked, Nearby, News, Notice, Trouble, Work};
 use tactotum_testkit::FakePhone;
 use tokio::sync::{broadcast, mpsc, watch};
 use tokio::time::Instant;
 
-use crate::world::{Film, Handset, Hold, OnPhone, Phones, Show, View};
+use crate::world::{Camera, Film, Handset, Hold, OnPhone, Phones, Show, View};
 
 /// How often the moving image looks whether something has moved.
 const LOOK: Duration = Duration::from_millis(150);
@@ -111,6 +111,8 @@ pub struct PretendHandset {
     phone: FakePhone,
     around: Mutex<Around>,
     news: broadcast::Sender<News>,
+    /// How long its camera takes. Without it, there is none.
+    films_after: Mutex<Option<Duration>>,
     /// Who watches what is done on it.
     pupil: Mutex<Option<mpsc::UnboundedSender<Moment>>>,
 }
@@ -122,6 +124,7 @@ impl PretendHandset {
             phone: FakePhone::default(),
             around: Mutex::new(around),
             news: broadcast::Sender::new(16),
+            films_after: Mutex::default(),
             pupil: Mutex::default(),
         }
     }
@@ -166,6 +169,11 @@ impl PretendHandset {
 
     pub fn needs_code(&self) {
         self.change(|around| around.needs_code = true);
+    }
+
+    /// It can be filmed, and the first picture comes after this time.
+    pub fn films_after(&self, time: Duration) {
+        *self.films_after.lock().unwrap_or_else(PoisonError::into_inner) = Some(time);
     }
 
     pub fn is_locked(&self) -> bool {
@@ -286,8 +294,9 @@ impl Handset for PretendHandset {
         Ok(Box::new(PretendView { phone: self.phone.clone(), longest, last: None, began: Instant::now() }))
     }
 
-    async fn film(&self, _to: &Path, _sound: bool) -> Result<Box<dyn Film>, Trouble> {
-        Err(Trouble::Other("this phone is only made up and cannot be filmed".to_owned()))
+    fn camera(&self) -> Option<Box<dyn Camera>> {
+        let films_after = *self.films_after.lock().unwrap_or_else(PoisonError::into_inner);
+        films_after.map(|after| Box::new(PretendCamera(after)) as Box<dyn Camera>)
     }
 
     async fn notice(&self, _notice: &Notice) -> Result<Box<dyn OnPhone>, Trouble> {
@@ -373,5 +382,31 @@ impl Show for PretendShow {
             self.seen.push(moment);
         }
         Ok(Demonstration { moments: self.seen, last: Some(self.phone.peek().screen) })
+    }
+}
+
+/// Films nothing, but begins and ends like a real one.
+struct PretendCamera(Duration);
+
+impl Camera for PretendCamera {
+    fn film(self: Box<Self>, _to: &Path, _sound: bool) -> Box<dyn Film> {
+        Box::new(PretendFilm(Instant::now() + self.0))
+    }
+}
+
+/// Has its first picture at this time.
+struct PretendFilm(Instant);
+
+#[async_trait]
+impl Film for PretendFilm {
+    fn position(&self) -> Duration {
+        self.0.elapsed()
+    }
+
+    async fn finish(self: Box<Self>) -> Result<Filmed, Trouble> {
+        if self.0 > Instant::now() {
+            return Err(Trouble::Other("it was over before the phone showed its screen".to_owned()));
+        }
+        Ok(Filmed { path: PathBuf::new(), length: self.position(), bytes: 0 })
     }
 }

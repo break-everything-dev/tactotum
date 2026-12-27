@@ -291,6 +291,46 @@ async fn a_bank_that_was_left_open_does_not_stop_a_task_that_has_nothing_to_do_w
 }
 
 #[tokio::test(start_paused = true)]
+async fn nobody_waits_for_the_film_and_the_steps_are_found_in_it_all_the_same() {
+    let steps = async |films_after: Option<Duration>| {
+        let mut house = House::new();
+        if let Some(time) = films_after {
+            house.phones.in_hand().films_after(time);
+        }
+        let id = house.save(lights("")).await;
+        let run = house.run_now(&id).await;
+        assert!(done(&house.ended().await));
+        let Reply::Run(card) = house.ask(Request::Run { run }).await else { panic!("no card") };
+        let took = card.run.ended.unwrap().duration_since(card.run.started);
+        let film = card.run.film;
+        (card.steps.iter().map(|step| step.at_millis).collect::<Vec<_>>(), took, film)
+    };
+    let (without, quickly, film) = steps(None).await;
+    assert!(without[0] < without[1] && without[1] < without[2] && !film, "{without:?}");
+    // The first picture comes when the first step is over and before the second begins.
+    let begins = without[0] + 200;
+    let (with, took, film) = steps(Some(Duration::from_millis(begins))).await;
+    assert_eq!(with, [0, without[1] - begins, without[2] - begins]);
+    assert!(film && took == quickly, "{took:?} {quickly:?}");
+    // A phone that is too slow for a film still gets its lamp switched on. The pictures of the steps are there.
+    let (all, _, film) = steps(Some(Duration::from_secs(60))).await;
+    assert_eq!((all, film), (without, false));
+}
+
+#[tokio::test(start_paused = true)]
+async fn whoever_wants_no_film_gets_no_pictures_either() {
+    let mut house = House::new();
+    house.phones.in_hand().films_after(Duration::ZERO);
+    for film in [true, false] {
+        let id = house.save(Task { film, ..lights("") }).await;
+        let run = house.run_now(&id).await;
+        assert_eq!(house.ended().await.film, film);
+        let picture = house.desk.ask(Request::StepPicture { run: run.clone(), step: 1 }).await;
+        assert_eq!((picture.is_ok(), house.desk.store.films.runs().contains(&run)), (film, film));
+    }
+}
+
+#[tokio::test(start_paused = true)]
 async fn two_tasks_at_the_same_time_are_done_one_after_the_other() {
     let mut house = House::new();
     house.save(lights("every day at 19:30")).await;

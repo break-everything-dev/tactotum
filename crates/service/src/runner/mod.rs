@@ -178,15 +178,16 @@ impl Runner {
         if opened.is_err() {
             warming.abort();
         }
-        opened?;
+        let camera = opened?;
         took("the phone is open");
         let guard = self.desk.guard(&**handset).await.map_err(|failure| failed(&failure))?;
         self.leave_what_is_out_of_bounds(&**handset, &guard).await?;
         let hold = self.hold(&**handset, &guard).await?;
         took("the phone is ours");
-        let film = self.film(&**handset).await;
+        let film = camera.and_then(|camera| self.film(camera));
         took("the pilot begins");
-        let companion = Companion::new(self, handset.clone(), film.as_ref().map(|film| film.position()));
+        let pilot_began = Instant::now();
+        let companion = Companion::new(self, handset.clone(), pilot_began);
         companion.look_ahead();
 
         let limit = job.limits.time + GRACE;
@@ -210,10 +211,7 @@ impl Runner {
         abort.abort();
         took("the pilot has ended");
         if let Some(film) = film {
-            match film.finish().await {
-                Ok(_) => self.note(|running| running.run.film = true),
-                Err(trouble) => tracing::warn!(%trouble, "there is no film of this run"),
-            }
+            self.end_film(film, pilot_began).await;
         }
         hold.end().await;
         took("the phone is let go");

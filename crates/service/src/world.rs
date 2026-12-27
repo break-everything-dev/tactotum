@@ -79,8 +79,8 @@ pub trait Handset: ports::Phone {
     async fn lock(&self) -> Result<(), Trouble>;
     /// Watches its screen.
     async fn view(&self, longest: u32) -> Result<Box<dyn View>, Trouble>;
-    /// Films its screen.
-    async fn film(&self, to: &Path, sound: bool) -> Result<Box<dyn Film>, Trouble>;
+    /// Gets a camera ready, if its screen can be filmed. Nothing is kept before it is told to film.
+    fn camera(&self) -> Option<Box<dyn Camera>>;
     /// Shows a notice on it.
     async fn notice(&self, notice: &Notice) -> Result<Box<dyn OnPhone>, Trouble>;
     /// Watches what somebody does on it.
@@ -103,10 +103,16 @@ pub trait View: Send {
     async fn next(&mut self) -> Option<Frame>;
 }
 
+/// See [`tactotum_device::Camera`].
+pub trait Camera: Send {
+    /// Films from now on.
+    fn film(self: Box<Self>, to: &Path, sound: bool) -> Box<dyn Film>;
+}
+
 /// See [`tactotum_device::Filming`].
 #[async_trait]
 pub trait Film: Send + Sync {
-    /// How far it is.
+    /// How far it is. Zero until the phone has shown its screen.
     fn position(&self) -> Duration;
     /// Ends it.
     async fn finish(self: Box<Self>) -> Result<Filmed, Trouble>;

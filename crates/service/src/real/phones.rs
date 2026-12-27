@@ -16,7 +16,7 @@ use tactotum_device::{
 };
 use tokio::sync::{broadcast, watch};
 
-use crate::world::{Film, Handset, Hold, OnPhone, Phones, Show, View};
+use crate::world::{Camera, Film, Handset, Hold, OnPhone, Phones, Show, View};
 
 /// If there is no `adb`, whoever asks for phones has us look again, but not more often than this.
 const LOOK_AGAIN: Duration = Duration::from_secs(5);
@@ -165,8 +165,8 @@ impl Handset for RealHandset {
         Ok(Box::new(self.0.view(longest).await?))
     }
 
-    async fn film(&self, to: &Path, sound: bool) -> Result<Box<dyn Film>, Trouble> {
-        Ok(Box::new(self.0.film(to, sound)))
+    fn camera(&self) -> Option<Box<dyn Camera>> {
+        Some(Box::new(self.0.camera()))
     }
 
     async fn notice(&self, notice: &Notice) -> Result<Box<dyn OnPhone>, Trouble> {
@@ -193,6 +193,12 @@ impl Hold for Working {
 impl View for Viewer {
     async fn next(&mut self) -> Option<Frame> {
         Self::next(self).await
+    }
+}
+
+impl Camera for tactotum_device::Camera {
+    fn film(self: Box<Self>, to: &Path, sound: bool) -> Box<dyn Film> {
+        Box::new(Self::film(*self, to, sound))
     }
 }
 

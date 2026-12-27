@@ -41,7 +41,7 @@ All of them may be missing.
 | `apps: com.example.lumen` | it may use only these apps | all that are not out of bounds |
 | `in use: skip` | if somebody is using the phone: `wait`, `skip` or `run` | `wait` |
 | `minutes: 5` | it gives up after this time, 1 to 600 | `10` |
-| `film: no` | no film is made | `yes` |
+| `film: no` | neither a film nor pictures of the steps are kept | `yes` |
 | `models: careful` | another set of models from the settings | the usual set |
 
 If a line makes no sense, the task does not run, and `tactotum list` says which line it is.

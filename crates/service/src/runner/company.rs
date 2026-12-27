@@ -10,6 +10,7 @@ use tactotum_core::memory::JournalEntry;
 use tactotum_core::run::{Effort, RunId, Step};
 use tactotum_pilot::Company;
 use tactotum_protocol::{News, Question};
+use tactotum_store::RunFolder;
 use tokio::sync::oneshot;
 use tokio::time::Instant;
 
@@ -32,24 +33,30 @@ pub struct Companion {
     title: String,
     notebook: Option<String>,
     handset: Arc<dyn Handset>,
-    /// When the film began, to find each step in it. Without a film, when the pilot took over.
+    /// When the pilot took over.
     began: Instant,
     step_began: Mutex<Option<Instant>>,
+    /// Where pictures go. `None` if the task wants no film: then there are no pictures either.
+    folder: Option<RunFolder>,
     /// The latest picture, taken while nobody waited for it.
     picture: Arc<Mutex<Option<Vec<u8>>>>,
 }
 
 impl Companion {
-    pub fn new(runner: &Runner, handset: Arc<dyn Handset>, film: Option<Duration>) -> Self {
+    pub fn new(runner: &Runner, handset: Arc<dyn Handset>, began: Instant) -> Self {
         let task = runner.wish.task();
+        // The pictures of the steps are there even if the film begins late or not at all.
+        let folder = task.film.then(|| runner.desk.store.films.of(&runner.id).ok()).flatten();
+        let folder = folder.filter(|folder| folder.prepare().is_ok());
         Self {
             desk: runner.desk.clone(),
             run: runner.id.clone(),
             title: if task.title.is_empty() { "What you wanted".to_owned() } else { task.title.clone() },
             notebook: notebook_of(task),
             handset,
-            began: Instant::now().checked_sub(film.unwrap_or_default()).unwrap_or_else(Instant::now),
+            began,
             step_began: Mutex::default(),
+            folder,
             picture: Arc::default(),
         }
     }
@@ -57,6 +64,9 @@ impl Companion {
     /// Takes a picture on the side, for the step that comes next. If it is not ready by then, there is none: nobody
     /// waits for it.
     pub fn look_ahead(&self) {
+        if self.folder.is_none() {
+            return;
+        }
         let (handset, place) = (self.handset.clone(), self.picture.clone());
         *place.lock().unwrap_or_else(PoisonError::into_inner) = None;
         tokio::spawn(async move {
@@ -78,7 +88,7 @@ impl Company for Companion {
         let Some(picture) = self.picture.lock().unwrap_or_else(PoisonError::into_inner).take() else {
             return false;
         };
-        let Ok(folder) = self.desk.store.films.of(&self.run) else { return false };
+        let Some(folder) = self.folder.clone() else { return false };
         // The disk may be slow, and nobody should wait for it.
         tokio::task::spawn_blocking(move || {
             if let Err(error) = folder.put_picture(number, &picture) {
