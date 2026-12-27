@@ -10,6 +10,7 @@ import android.os.SystemClock;
 import android.service.notification.StatusBarNotification;
 import android.view.accessibility.AccessibilityEvent;
 import java.security.SecureRandom;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -25,8 +26,11 @@ final class Notices {
     private static final int ID = 1;
     private static final long PATIENCE_MILLIS = 3000;
 
-    /** Who shows notices. Android vouches for the name of the package in an event. */
-    private static final String SHADE = "com.android.systemui";
+    /**
+     * Whose clicks may be ours. The shade draws a notice in the name of the package that has posted it. Android checks
+     * the name in an event, so that no app can use one of these.
+     */
+    private static final Set<String> OWNERS = Set.of(Shell.PACKAGE, "com.android.systemui");
 
     /** Nobody can see these, and no program has a reason to put a row of them behind a word. */
     private static final char[] INVISIBLE = {'\u2060', '\u2061', '\u2062', '\u2063'};
@@ -95,7 +99,7 @@ final class Notices {
     /** Android says that something has happened. */
     void hear(AccessibilityEvent event) {
         if (event.getEventType() != AccessibilityEvent.TYPE_VIEW_CLICKED
-                || !SHADE.contentEquals(String.valueOf(event.getPackageName()))) {
+                || !OWNERS.contains(String.valueOf(event.getPackageName()))) {
             return;
         }
         String answer = null;

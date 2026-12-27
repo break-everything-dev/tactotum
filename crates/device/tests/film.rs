@@ -12,20 +12,29 @@ use std::{
 use playground::Playground;
 use tactotum_core::{
     gesture::{Gesture, Target},
-    ports::Phone as _,
     screen::{Point, Size},
 };
-use tactotum_device::{FrameKind, Work};
+use tactotum_device::{Filming, FrameKind, Work};
 use tactotum_film::{Film, Packing};
 use tokio::time::timeout;
 
 const LONG: Duration = Duration::from_secs(60);
 
-/// What somebody else's player finds wrong with a film. Nothing, if there is no such player here.
+async fn begins(film: &Filming) {
+    let end = Instant::now() + LONG;
+    while film.position().is_zero() {
+        assert!(Instant::now() < end, "the film does not begin");
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+}
+
+/// What somebody else's player finds wrong with a film when it decodes all of it. Nothing, if there is no such player.
 fn complaints(film: &Path) -> String {
-    let play =
-        Command::new("ffmpeg").args(["-v", "warning", "-i"]).arg(film).args(["-f", "null", "-"]).output();
-    play.map_or_else(|_| String::new(), |output| String::from_utf8_lossy(&output.stderr).into_owned())
+    Command::new("ffprobe")
+        .args(["-v", "warning", "-count_frames", "-show_entries", "stream=index"])
+        .arg(film)
+        .output()
+        .map_or_else(|_| String::new(), |output| String::from_utf8_lossy(&output.stderr).into_owned())
 }
 
 #[tokio::test]
@@ -34,7 +43,8 @@ async fn a_film_shows_what_happened_even_if_the_phone_is_turned() {
     let phone = Playground::at("moving").await;
     let path = std::env::temp_dir().join("tactotum-film-of-a-phone.mp4");
     let begun = Instant::now();
-    let film = phone.session.film(&path, true).await.unwrap();
+    let film = phone.session.film(&path, true);
+    begins(&film).await;
     println!("the first frame came after {:?}", begun.elapsed());
     tokio::time::sleep(Duration::from_secs(2)).await;
     phone.shell("settings put system accelerometer_rotation 0; settings put system user_rotation 1").await;
@@ -92,7 +102,8 @@ fn last_colour(film: &Path, at: Point, screen: Size) -> Option<[u8; 3]> {
 async fn the_last_picture_shows_what_was_done_last() {
     let phone = Playground::at("canvas").await;
     let path = std::env::temp_dir().join("tactotum-film-with-an-end.mp4");
-    let film = phone.session.film(&path, false).await.unwrap();
+    let film = phone.session.film(&path, false);
+    begins(&film).await;
     let screen = phone.look().await;
     let place = Point { x: screen.size.width / 2, y: screen.size.height / 3 };
     phone.act(&screen, Gesture::Tap(Target::Point(place))).await.unwrap();

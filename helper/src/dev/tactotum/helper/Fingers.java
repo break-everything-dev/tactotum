@@ -23,8 +23,8 @@ final class Fingers {
     /** Android takes two taps for one if they come quicker than this. */
     private static final long BETWEEN_TAPS_MILLIS = 60;
 
-    /** A finger that tells nothing for 40 milliseconds counts as standing still. */
-    private static final long STILL_MILLIS = 50;
+    /** Apps judge how quick a finger is by the last 100 milliseconds. A finger that has rested for longer stands still. */
+    private static final long STILL_MILLIS = 110;
 
     private final InputManager manager;
     private final Method inject = Hidden.method(InputManager.class, "injectInputEvent", InputEvent.class, int.class);
@@ -143,7 +143,6 @@ final class Fingers {
         touch(MotionEvent.ACTION_MOVE, down, SystemClock.uptimeMillis(), last.x, last.y, WAIT_FOR_RESULT);
         if (rests) {
             SystemClock.sleep(STILL_MILLIS);
-            // Older versions only notice the pause when the finger tells of itself once more.
             touch(MotionEvent.ACTION_MOVE, down, SystemClock.uptimeMillis(), last.x, last.y, WAIT_FOR_RESULT);
         }
         touch(MotionEvent.ACTION_UP, down, SystemClock.uptimeMillis(), last.x, last.y, WAIT_FOR_FINISH);

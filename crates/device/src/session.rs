@@ -173,9 +173,14 @@ impl Session {
         self.studio.view(self, longest).await
     }
 
-    /// Films the screen, with the phone's sound if wanted and possible.
-    pub async fn film(self: &Arc<Self>, to: &Path, sound: bool) -> Result<Filming, Trouble> {
-        Filming::begin(self, &self.studio, to, sound).await
+    /// Films the screen, with the phone's sound if wanted and possible. Comes back at once: the film begins with the
+    /// first picture, a moment later.
+    pub fn film(self: &Arc<Self>, to: &Path, sound: bool) -> Filming {
+        Filming::begin(self, to, sound)
+    }
+
+    pub(crate) fn studio(&self) -> &Studio {
+        &self.studio
     }
 
     /// Shows a notice on the phone, in place of the one before.

@@ -17,7 +17,12 @@ struct Cleared {
 
 impl Drop for Cleared {
     fn drop(&mut self) {
-        let clear = format!("locksettings clear --old {}", self.code);
+        // The place where the code is entered stays open on some versions, until the screen has been off.
+        let clear = format!(
+            "locksettings clear --old {}; input keyevent KEYCODE_SLEEP; sleep 1; input keyevent KEYCODE_WAKEUP; \
+             sleep 1; wm dismiss-keyguard",
+            self.code
+        );
         let _ = Command::new("adb").args(["-s", &self.serial, "shell", &clear]).status();
     }
 }

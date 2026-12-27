@@ -166,7 +166,7 @@ impl Handset for RealHandset {
     }
 
     async fn film(&self, to: &Path, sound: bool) -> Result<Box<dyn Film>, Trouble> {
-        Ok(Box::new(self.0.film(to, sound).await?))
+        Ok(Box::new(self.0.film(to, sound)))
     }
 
     async fn notice(&self, notice: &Notice) -> Result<Box<dyn OnPhone>, Trouble> {

@@ -1,6 +1,10 @@
 //! Keeping the moving image as a film.
 
-use std::{path::Path, path::PathBuf, sync::Arc, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    sync::{Arc, OnceLock},
+    time::Duration,
+};
 
 use tactotum_adb::Device;
 use tactotum_film::{Packing, Writer};
@@ -12,7 +16,6 @@ use tokio::{
 
 use crate::{
     Frame, FrameKind, Session, Trouble, Viewer,
-    image::Studio,
     scrcpy::{Packet, Scrcpy, Want},
 };
 
@@ -28,6 +31,9 @@ const FIRST_FRAME: Duration = Duration::from_secs(30);
 /// The end of a film may wait for so long until the phone shows how it looks now.
 const LAST_PICTURE: Duration = Duration::from_secs(3);
 
+/// The time from a tap to the picture that shows it.
+const MOMENT: Duration = Duration::from_millis(150);
+
 /// The writer looks at the clock when nothing has come for so long.
 const TICK: Duration = Duration::from_millis(500);
 
@@ -36,9 +42,10 @@ const TICK: Duration = Duration::from_millis(500);
 #[derive(Debug)]
 pub struct Filming {
     path: PathBuf,
-    begun: Instant,
+    /// When the first picture came. Nobody has to wait for it.
+    begun: Arc<OnceLock<Instant>>,
     stop: oneshot::Sender<()>,
-    writer: JoinHandle<Result<Filmed, Trouble>>,
+    work: JoinHandle<Result<Filmed, Trouble>>,
 }
 
 /// A finished film.
@@ -64,58 +71,71 @@ enum Piece {
 }
 
 impl Filming {
-    /// Begins to film. Returns when the first frame is there.
-    pub(crate) async fn begin(
-        session: &Arc<Session>,
-        studio: &Studio,
-        to: &Path,
-        sound: bool,
-    ) -> Result<Self, Trouble> {
-        let mut viewer = studio.view_from_now(session, LONGEST).await?;
-        let first = timeout(FIRST_FRAME, viewer.next())
-            .await
-            .map_err(|_| Trouble::Other("the phone does not show its screen".into()))?
-            .ok_or(Trouble::NotConnected)?;
-        let begun = Instant::now();
-        let zero = first.micros;
-        let (pieces, received) = mpsc::channel(256);
-        let _ = pieces.send(Piece::Frame(first)).await; // The channel is empty and open.
-        if sound && session.phone().api >= SOUND_SINCE {
-            tokio::spawn(hear(session.device().clone(), pieces.clone()));
-        }
-        let (stop, stopped) = oneshot::channel();
-        tokio::spawn(collect(viewer, pieces, stopped));
-        let path = to.to_owned();
-        let place = path.clone();
-        let writer = tokio::task::spawn_blocking(move || write(&place, zero, begun, received));
-        Ok(Self { path, begun, stop, writer })
+    /// Begins to film, in the background.
+    pub(crate) fn begin(session: &Arc<Session>, to: &Path, sound: bool) -> Self {
+        let (begun, (stop, stopped)) = (Arc::default(), oneshot::channel());
+        let work = film(Arc::clone(session), to.to_owned(), sound, Arc::clone(&begun), stopped);
+        Self { path: to.to_owned(), begun, stop, work: tokio::spawn(work) }
     }
 
-    /// Where it is.
+    /// Where it is, as soon as the first picture has come.
     pub fn path(&self) -> &Path {
         &self.path
     }
 
-    /// How far the film is now, for [`Step::at_millis`](tactotum_core::run::Step).
+    /// How far the film is now, for [`Step::at_millis`](tactotum_core::run::Step). Zero until the first picture has
+    /// come.
     pub fn position(&self) -> Duration {
-        self.begun.elapsed()
+        self.begun.get().map_or(Duration::ZERO, Instant::elapsed)
     }
 
     /// Ends the film with a picture of how the phone looks now. So this comes before the phone is locked. Takes a moment,
-    /// and at most a few seconds.
+    /// and at most a few seconds. Whatever went wrong on the way is told here.
     pub async fn finish(self) -> Result<Filmed, Trouble> {
         let _ = self.stop.send(()); // It may have ended already, because the phone is gone.
-        self.writer.await.map_err(|error| Trouble::Other(format!("the film was lost: {error}")))?
+        self.work.await.map_err(|error| Trouble::Other(format!("the film was lost: {error}")))?
     }
 }
 
-/// Hands frames to the writer until somebody says stop.
-async fn collect(mut viewer: Viewer, pieces: mpsc::Sender<Piece>, mut stop: oneshot::Receiver<()>) {
+/// Films until somebody says stop.
+async fn film(
+    session: Arc<Session>,
+    path: PathBuf,
+    sound: bool,
+    begun: Arc<OnceLock<Instant>>,
+    mut stop: oneshot::Receiver<()>,
+) -> Result<Filmed, Trouble> {
+    let first = async {
+        let mut viewer = session.studio().view_from_now(&session, LONGEST).await?;
+        let first = timeout(FIRST_FRAME, viewer.next())
+            .await
+            .map_err(|_| Trouble::Other("the phone does not show its screen".into()))?
+            .ok_or(Trouble::NotConnected)?;
+        Ok::<_, Trouble>((viewer, first))
+    };
+    let (mut viewer, first) = tokio::select! {
+        first = first => first?,
+        _ = &mut stop => return Err(Trouble::Other("it was over before the phone showed its screen".into())),
+    };
+    let (begun, zero) = (*begun.get_or_init(Instant::now), first.micros);
+    let (pieces, received) = mpsc::channel(256);
+    let _ = pieces.send(Piece::Frame(first)).await; // The channel is empty and open.
+    if sound && session.phone().api >= SOUND_SINCE {
+        tokio::spawn(hear(session.device().clone(), pieces.clone()));
+    }
+    let writer = tokio::task::spawn_blocking(move || write(&path, zero, begun, received));
+    collect(&mut viewer, &pieces, stop).await;
+    let _ = pieces.send(Piece::End).await; // Otherwise the writer has given up already, and says why.
+    writer.await.map_err(|error| Trouble::Other(format!("the film was lost: {error}")))?
+}
+
+/// Hands frames to the writer until somebody says stop, and then the last ones.
+async fn collect(viewer: &mut Viewer, pieces: &mpsc::Sender<Piece>, mut stop: oneshot::Receiver<()>) {
     loop {
         tokio::select! {
             _ = &mut stop => break,
             frame = viewer.next() => {
-                let Some(frame) = frame else { break };
+                let Some(frame) = frame else { return };
                 if pieces.send(Piece::Frame(frame)).await.is_err() {
                     return;
                 }
@@ -133,7 +153,13 @@ async fn collect(mut viewer: Viewer, pieces: mpsc::Sender<Piece>, mut stop: ones
     if timeout(LAST_PICTURE, last).await.is_err() {
         tracing::warn!("the phone is too slow, so the film may lack its end");
     }
-    let _ = pieces.send(Piece::End).await; // Otherwise the writer has given up already.
+    // What was done a moment ago may still be on its way to the screen.
+    let rest = async {
+        while let Some(frame) = viewer.next().await
+            && pieces.send(Piece::Frame(frame)).await.is_ok()
+        {}
+    };
+    let _ = timeout(MOMENT, rest).await;
 }
 
 /// Hands sound to the writer until there is no writer any more. A film without sound is better than none.

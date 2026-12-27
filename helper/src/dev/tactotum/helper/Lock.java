@@ -33,6 +33,8 @@ final class Lock {
     /** If the field is empty again and the phone has stayed locked for so long, the code was wrong. */
     private static final long VERDICT_MILLIS = 2000;
 
+    private static final long ASK_AGAIN_MILLIS = 700;
+
     private final State state;
     private final Eyes eyes;
     private final Fingers fingers;
@@ -70,13 +72,6 @@ final class Lock {
             if (!state.isCovered()) {
                 return OPEN;
             }
-            Method dismiss =
-                    Hidden.method(
-                            manager.getClass(),
-                            "dismissKeyguard",
-                            Hidden.type("com.android.internal.policy.IKeyguardDismissCallback"),
-                            CharSequence.class);
-            Hidden.call(dismiss, manager, null, null);
             Entry entry = awaitEntry();
             if (entry == null) {
                 return state.isCovered() ? NOT_REACHED : OPEN;
@@ -107,16 +102,37 @@ final class Lock {
         return until(PATIENCE_MILLIS, state::isAwake);
     }
 
-    /** Waits until the lock screen has gone by itself or shows where the code is entered. */
+    /** Asks the lock screen to go, and waits until it has gone or shows where the code is entered. */
     private Entry awaitEntry() {
         Entry[] found = new Entry[1];
+        long[] asked = {0};
         until(PATIENCE_MILLIS, () -> {
-            if (state.isCovered()) {
-                found[0] = look();
+            if (!state.isCovered()) {
+                return true;
             }
-            return found[0] != null || !state.isCovered();
+            found[0] = look();
+            if (found[0] != null) {
+                return true;
+            }
+            // While the phone is still waking up, it forgets what it was asked.
+            long now = SystemClock.uptimeMillis();
+            if (now - asked[0] > ASK_AGAIN_MILLIS) {
+                asked[0] = now;
+                dismiss();
+            }
+            return false;
         });
         return found[0];
+    }
+
+    private void dismiss() {
+        Method dismiss =
+                Hidden.method(
+                        manager.getClass(),
+                        "dismissKeyguard",
+                        Hidden.type("com.android.internal.policy.IKeyguardDismissCallback"),
+                        CharSequence.class);
+        Hidden.call(dismiss, manager, null, null);
     }
 
     /** Looks for the place where the code is entered. Makers change the looks of it, but hardly the names. */

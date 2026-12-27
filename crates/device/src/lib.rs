@@ -12,7 +12,7 @@
 //! let session = phones.session(&id).await?;
 //! session.unlock(Some(&Code::pin("1234")?)).await?;
 //! let work = session.begin(Work::default()).await?; // From here on, a finger on the glass stops it.
-//! let film = session.film("evening-lights.mp4".as_ref(), false).await?;
+//! let film = session.film("evening-lights.mp4".as_ref(), false);
 //! // … the pilot does its work …
 //! film.finish().await?;
 //! work.end().await;
