@@ -172,6 +172,7 @@ async fn a_task_is_announced_done_on_time_and_the_phone_is_locked_again() {
     assert_eq!(lumen["Living room"]["Ceiling lamp"], json!(true));
     assert!(house.is_locked(), "it was locked before");
     assert!(house.opened_afresh(), "nobody was in the middle of something");
+    assert!(house.desk.store.films.of(&run.id).unwrap().picture(0).exists(), "how it has ended can be seen");
     let Reply::Run(card) = house.ask(Request::Run { run: run.id }).await else { panic!("no card") };
     assert_eq!(card.steps.len(), 3);
     let began = house.ended().await.started;

@@ -4,17 +4,18 @@ use std::{borrow::Cow, time::Duration};
 
 use tactotum_core::{
     gesture::{Gesture, Key, Target},
-    guard::Refusal,
+    guard::{Cleared, Refusal},
     ports::{PhoneError, Settled},
     route::{Looks, RouteDeed, find, landmarks},
     run::{Outcome, Source, Step},
     screen::{Node, Screen, tree::Tree},
-    task::Allowed,
     text::plain,
+    words::quoted,
 };
 use tokio::time::Instant;
 
 use crate::{
+    company::Answer,
     doubts::NO_ANSWER,
     flight::{Flight, Going, capital, lost},
     obstacles::{is_loading, is_locked, needs_a_person, way_past},
@@ -69,7 +70,7 @@ impl Act {
     }
 
     /// It has been done. What comes of it nobody knows yet.
-    fn into_deed(self, before: &Screen) -> Deed {
+    pub fn into_deed(self, before: &Screen, sends: bool) -> Deed {
         Deed {
             what: self.deed,
             before: before.clone(),
@@ -78,6 +79,7 @@ impl Act {
             instead_of: self.instead_of,
             aside: self.aside,
             afresh: matches!(self.gesture, Gesture::Open { afresh: true, .. }),
+            sends,
         }
     }
 }
@@ -102,27 +104,29 @@ impl Flight<'_> {
         let mut allowed = self.job.allowed.clone();
         let (mut screen, mut act) = (Cow::Borrowed(screen), act);
         if act.source == Source::Model {
+            if self.forgets_a_message(&screen, &act.gesture) {
+                self.empty_our_fields().await?;
+            }
             let Some((now, gesture)) = self.look_again(&screen, &act.gesture).await? else {
                 return Ok(Did::TooLate);
             };
             (screen, act.gesture) = (Cow::Owned(now), gesture);
         }
-        let sending = self.sending(&screen, &act.gesture, &words).await?;
-        if let Some(&at) = sending.as_ref().and_then(|what| self.sent.get(what))
-            // In many apps the enter key does not send. If nothing at all has come of it, the "yes" for it still counts.
-            && self.trace.get(at).is_some_and(Deed::was_in_vain)
-        {
-            self.granted = sending.as_ref().and_then(|what| self.sent.remove(what).map(|_| what.clone()));
-        }
-        if let Some(what) = sending.as_ref().filter(|what| self.sent.contains_key(*what)) {
-            // One "yes" and one task are good for one message, however sure the model is that it needs another.
-            return Ok(Did::MustNot(format!(
-                "{what}: this has been done already in this run, and is not done twice"
-            )));
-        }
-        let cleared = loop {
+        // What its owner has said yes to.
+        let mut agreed = None;
+        let (cleared, sending) = loop {
+            self.spare_their_draft(&screen, &act.gesture).await?;
+            let sending = self.sending(&screen, &act.gesture, &words).await?;
+            if let Some(what) = &sending
+                && let Some(why) = self.why_not_send(&screen, what).await?
+            {
+                return Ok(Did::MustNot(why));
+            }
+            // Whoever has said yes to one text has not said yes to another that has come into the field meanwhile.
+            allowed.send =
+                self.job.allowed.send || agreed.is_some() && (sending.is_none() || sending == agreed);
             let refusal = match self.guard.clear(&screen, act.gesture.clone(), &allowed) {
-                Ok(cleared) => break cleared,
+                Ok(cleared) => break (cleared, sending),
                 Err(refusal) => refusal,
             };
             // What is on the screen belongs into the log only if somebody asks for all of it.
@@ -132,9 +136,9 @@ impl Flight<'_> {
                     return Ok(Did::MustNot(NO_ANSWER.to_owned()));
                 }
                 Refusal::Send(_) if !allowed.send => {
-                    let what = sending.clone().unwrap_or_else(|| words.clone());
-                    self.ask_owner(what).await?;
-                    allowed.send = true;
+                    let what = sending.unwrap_or_else(|| words.clone());
+                    self.ask_owner(what.clone()).await?;
+                    agreed = Some(what);
                 }
                 Refusal::Delete(_) if !allowed.delete => {
                     let what = self.in_context(&screen, &words).await?;
@@ -145,6 +149,9 @@ impl Flight<'_> {
                     if act.source == Source::Model && self.refused < MOST_REFUSED =>
                 {
                     self.refused += 1;
+                    if matches!(refusal, Refusal::Pay(_)) {
+                        self.wanted_to_pay = Some((self.trace.len(), refusal.to_string()));
+                    }
                     return Ok(Did::MustNot(format!("{words} was not done: {refusal}. Never try it again")));
                 }
                 _ => return Err(refused(&refusal)),
@@ -154,27 +161,52 @@ impl Flight<'_> {
             };
             (screen, act.gesture) = (Cow::Owned(now), gesture);
         };
-        let screen = screen.as_ref();
+        let did = self.perform(&cleared, &screen, act, sending.is_some()).await?;
+        if did != Did::Yes {
+            return Ok(did);
+        }
+        // Now it is done, so nothing that was permitted for it is left.
+        self.granted = None;
+        let at = self.trace.len() - 1;
+        self.sent.extend(sending.filter(|what| what.starts_with("Send ")).map(|what| (what, at)));
+        Ok(Did::Yes)
+    }
+
+    /// What to tell a model that wants to send this and must not. Ends the run if it is not ours.
+    async fn why_not_send(&mut self, screen: &Screen, what: &str) -> Going<Option<String>> {
+        // In many apps the enter key does not send. If nothing at all has come of it, the "yes" for it still counts.
+        let in_vain = |at: &usize| self.trace.get(*at).is_some_and(Deed::was_in_vain);
+        if self.sent.get(what).is_some_and(in_vain) {
+            self.sent.remove(what);
+            self.granted = Some(what.to_owned());
+        }
+        if self.sent.contains_key(what) {
+            // One "yes" and one task are good for one message, however sure the model is that it needs another.
+            return Ok(Some(format!(
+                "{what}: this has been done already in this run, and is not done twice"
+            )));
+        }
+        self.is_ours_to_send(screen).await
+    }
+
+    /// Does what the guard has cleared, and writes it down.
+    pub async fn perform(&mut self, cleared: &Cleared, screen: &Screen, act: Act, sends: bool) -> Going<Did> {
         self.close_step();
         let number = self.steps.len() as u32 + 1;
         let picture = self.company.before(number);
         let at = self.began.elapsed();
-        match self.phone.act(&cleared).await {
+        match self.phone.act(cleared).await {
             Ok(()) => {}
             Err(PhoneError::ScreenChanged | PhoneError::Gone) => return Ok(Did::TooLate),
             Err(PhoneError::NoSuchApp(app)) => return Ok(Did::MustNot(format!("{app} cannot be opened"))),
             Err(error) => return Err(lost(&error)),
         }
-        // Now it is done, so nothing that was permitted for it is left.
-        self.granted = None;
-        let at_the_end = self.trace.len();
-        self.sent.extend(sending.filter(|what| what.starts_with("Send ")).map(|what| (what, at_the_end)));
         let touched = touched(screen, &act.gesture);
         let step = Step {
             number,
             at_millis: at.as_millis() as u64,
             what: done(&act.deed),
-            why: act.why.take().filter(|why| !why.is_empty()),
+            why: act.why.clone().filter(|why| !why.is_empty()),
             source: act.source,
             package: screen.package.clone(),
             place: touched.map(|(place, _)| place),
@@ -190,7 +222,7 @@ impl Flight<'_> {
         }
         self.steps.push(step.clone());
         self.open_step = Some((step, Instant::now()));
-        self.trace.push(act.into_deed(screen));
+        self.trace.push(act.into_deed(screen, sends));
         Ok(Did::Yes)
     }
 
@@ -234,8 +266,7 @@ impl Flight<'_> {
 
     /// If this sends something: what, and to whom, in words on which its owner can decide.
     async fn sending(&mut self, screen: &Screen, gesture: &Gesture, words: &str) -> Going<Option<String>> {
-        let everything_else = Allowed { send: false, delete: true, apps: Vec::new() };
-        if !matches!(self.guard.clear(screen, gesture.clone(), &everything_else), Err(Refusal::Send(_))) {
+        if !self.is_sending(screen, gesture) {
             return Ok(None);
         }
         let fields = screen
@@ -250,7 +281,7 @@ impl Flight<'_> {
     }
 
     /// The same with the app and the title of its page: `Send “Hello” in Chatter (Robin)`.
-    async fn in_context(&mut self, screen: &Screen, what: &str) -> Going<String> {
+    pub async fn in_context(&mut self, screen: &Screen, what: &str) -> Going<String> {
         let app = plain(&self.in_front(screen).await?, 40);
         let tree = Tree::new(screen);
         // The first thing that can be read and not touched is the title of a page, or the question of a dialogue.
@@ -268,13 +299,18 @@ impl Flight<'_> {
         }
         self.company.busy("Waiting for you");
         let since = Instant::now();
-        let yes = self.company.may(&what).await;
+        let answer = self.company.may(&what).await;
         self.waited_for_owner += since.elapsed();
-        if yes {
-            self.granted = Some(what);
-            return Ok(());
+        match answer {
+            Answer::Yes => {
+                self.granted = Some(what);
+                Ok(())
+            }
+            Answer::No => Err(Outcome::NeedsYou(format!("You have said no to this: {what}."))),
+            Answer::Nobody => Err(Outcome::NeedsYou(format!(
+                "I wanted to do this, which the task may not do alone: {what}."
+            ))),
         }
-        Err(Outcome::NeedsYou(format!("I wanted to do this, which the task may not do alone: {what}.")))
     }
 
     /// The last step is over. Tells everybody how long it took.
@@ -374,6 +410,11 @@ fn touched(
 
 /// `Tap “Play”` becomes `Tapped “Play”`.
 fn done(deed: &RouteDeed) -> String {
+    if let RouteDeed::Write { field, text, .. } = deed
+        && text.is_empty()
+    {
+        return format!("Emptied {}", quoted(field.called()));
+    }
     let words = deed.in_words();
     let past = [
         ("Tap twice", "Tapped twice"),

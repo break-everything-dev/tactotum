@@ -23,7 +23,7 @@ use tactotum_core::{
     run::{Outcome, Step},
     screen::{Node, NodeId, Picture, Rect, Screen},
 };
-use tactotum_pilot::{Company, Models, Report, Stop, run};
+use tactotum_pilot::{Answer, Company, Models, Report, Stop, run};
 use tactotum_testkit::{FakePhone, ScriptedModel};
 
 /// A phone on which a price comes up in the same window, as on a page that loads bit by bit.
@@ -78,9 +78,9 @@ impl Company for SlowOwner {
 
     fn step(&self, _step: &Step) {}
 
-    async fn may(&self, _what: &str) -> bool {
+    async fn may(&self, _what: &str) -> Answer {
         self.0.store(true, Ordering::Relaxed);
-        true
+        Answer::Yes
     }
 
     async fn search(&self, _words: &str) -> Vec<JournalEntry> {
@@ -114,7 +114,7 @@ async fn a_price_that_came_up_while_the_model_was_thinking_counts() {
     let late = Late { phone: FakePhone::default(), price };
     let report = fly_late(&late, REWARD, &model, &Listener::default()).await;
     assert!(
-        matches!(&report.outcome, Outcome::Failed(why) if why == "It costs money."),
+        matches!(&report.outcome, Outcome::Money(why) if why.contains("“Daily reward”")),
         "{:?}",
         report.outcome
     );
@@ -135,6 +135,6 @@ async fn a_yes_is_no_yes_to_what_came_up_meanwhile() {
         json!([{ "act": "give_up", "say": "Something wants money." }]),
     ]);
     let report = fly_late(&late, "Say hello to Robin in Chatter.", &model, &SlowOwner(price)).await;
-    assert!(matches!(report.outcome, Outcome::Failed(_)), "{:?}", report.outcome);
+    assert!(matches!(report.outcome, Outcome::Money(_)), "{:?}", report.outcome);
     assert_eq!(late.phone.facts("com.example.chatter")["Robin"], json!([]));
 }

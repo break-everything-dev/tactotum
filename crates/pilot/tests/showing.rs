@@ -207,7 +207,7 @@ async fn what_is_only_painted_has_to_be_described() {
     let at = Point { x: 540, y: 1700 };
     person.does(screen, Deed::Tapped { at, node: Some(NodeId(0)) }, Gesture::Tap(Target::Point(at))).await;
     let lesson = person.lesson(&Models::default()).await;
-    assert_eq!(lesson.steps, ["Open Mosaic"]);
+    assert_eq!(lesson.steps, ["Open Mosaic", "Tap (say here what to touch)"]);
     assert!(lesson.doubts.iter().any(|doubt| doubt.contains("only painted")), "{:#?}", lesson.doubts);
 }
 
@@ -245,4 +245,87 @@ async fn a_model_that_forgets_what_matters_is_not_listened_to() {
 async fn nothing_shown_is_nothing_learned() {
     let lesson = learn(&Demonstration::default(), &[], &models(&script([]))).await;
     assert_eq!((lesson.steps.len(), lesson.route.steps.len()), (0, 0));
+}
+
+/// A finger at the place of a text, and what the device says about it: the innermost thing there.
+async fn touches(person: &mut Person, text: &str, beside: i32) {
+    let screen = person.screen().await;
+    let (_, node) = screen.iter().find(|(_, node)| node.says() == text).unwrap();
+    let at = Point { x: node.bounds.centre().x + beside, y: node.bounds.centre().y };
+    let node = screen.iter().filter(|(_, node)| node.bounds.contains(at)).last().map(|(id, _)| id);
+    person.does(screen, Deed::Tapped { at, node }, Gesture::Tap(Target::Point(at))).await;
+}
+
+/// The room was left open, as apps are, and the home screen is touched like any other.
+async fn away_and_back(person: &mut Person) {
+    person.taps("Lumen").await.taps("Living room").await;
+    let before = person.screen().await;
+    person.does(before, Deed::Pressed(Key::Home), Gesture::Press(Key::Home)).await;
+    person.shown.moments.clear();
+}
+
+#[tokio::test(start_paused = true)]
+async fn nothing_is_forgotten_because_of_a_touch_that_did_nothing() {
+    let mut person = Person::new();
+    away_and_back(&mut person).await;
+    touches(&mut person, "Lumen", 0).await;
+    // Only the switch at the end of the line reacts, and not its text.
+    touches(&mut person, "Ceiling lamp", 0).await;
+    touches(&mut person, "All lights off", 0).await;
+    let lesson = person.lesson(&Models::default()).await;
+    assert_eq!(lesson.steps, ["Open Lumen", "Tap “All lights off”"]);
+    assert_eq!(lesson.doubts.len(), 1, "{:#?}", lesson.doubts);
+    assert!(lesson.doubts[0].starts_with("You have touched “Ceiling lamp”, and nothing has happened"));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_switch_is_understood_wherever_it_is_touched() {
+    let mut person = Person::new();
+    away_and_back(&mut person).await;
+    touches(&mut person, "Lumen", 0).await;
+    touches(&mut person, "Ceiling lamp", 480).await;
+    touches(&mut person, "All lights off", 0).await;
+    let lesson = person.lesson(&Models::default()).await;
+    assert_eq!(lesson.instructions, "Open Lumen. Switch on “Ceiling lamp”. Tap “All lights off”.");
+    assert_eq!(lesson.doubts, [""; 0], "an app that is opened was not chosen from a list");
+}
+
+#[tokio::test(start_paused = true)]
+async fn what_comes_after_something_painted_is_not_lost() {
+    let mut person = Person::new();
+    person.taps("Mosaic").await;
+    let screen = person.screen().await;
+    let at = Point { x: 540, y: 1700 };
+    person.does(screen, Deed::Tapped { at, node: Some(NodeId(0)) }, Gesture::Tap(Target::Point(at))).await;
+    let screen = person.screen().await;
+    person.does(screen, Deed::Pressed(Key::Home), Gesture::Press(Key::Home)).await;
+    touches(&mut person, "Tonic", 0).await;
+    let lesson = person.lesson(&Models::default()).await;
+    assert_eq!(lesson.steps, ["Open Mosaic", "Tap (say here what to touch)", "Open Tonic"]);
+    assert!(lesson.route.steps.is_empty(), "nobody can walk a way with a gap in it");
+}
+
+#[tokio::test(start_paused = true)]
+async fn sending_what_was_there_already_is_no_way_to_be_learned() {
+    let mut person = Person::new();
+    person.taps("Chatter").await.taps("Robin").await.taps("Write a message").await;
+    person.writes("I am still angry").await;
+    let chat = person.shown.moments.len() - 1;
+    person.taps("Send").await;
+    // It had been written before anybody was watching.
+    person.shown.moments.remove(chat);
+    let lesson = person.lesson(&Models::default()).await;
+    assert!(lesson.route.steps.is_empty(), "{:?}", lesson.route.in_words());
+    assert!(lesson.doubts.iter().any(|doubt| doubt.contains("I only send what I have written myself")));
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_long_text_is_in_the_instructions_to_the_last_letter() {
+    const LONG: &str =
+        "Happy birthday to you, dear Robin, and many happy returns of the day, from all of us at home!";
+    let mut person = Person::new();
+    person.taps("Chatter").await.taps("Robin").await.taps("Write a message").await;
+    person.writes(LONG).await.taps("Send").await;
+    let lesson = person.lesson(&Models::default()).await;
+    assert!(lesson.instructions.contains(&format!("Write “{LONG}” into")), "{}", lesson.instructions);
 }

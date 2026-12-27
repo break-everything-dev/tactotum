@@ -113,6 +113,26 @@ The task says whether it may send or delete. If not, its owner is asked, with wh
 *Send “Good morning!” in Chatter (Robin)*. **A yes counts for one gesture.** The same words never go to the same place
 twice in one run, even if the task may send without asking. Without an answer, the run ends and says what it wanted.
 
+## Whose words they are
+
+A draft of the owner was once sent, because a route had learnt "open the chat, tap *Send*" on a day when the right words
+were in the field already. So there are rules, in code (`drafts.rs`), for whatever the guard calls sending: messages,
+posts, comments, mails and forms.
+
+- **Only what this run has written goes out**, and only if all of it is there: every word, while an app may add a blank or
+  turn a smiley into a picture. That goes for every field on the page except those for searching, and for the page before
+  if the last one has no field.
+- **What somebody else has written is not touched**, neither sent nor replaced. The run ends and says where the draft is.
+  Only if the very words of the task are there, left over from a run that was cut off, they are written once more.
+- **What was written and not sent is taken out again**: after a *no*, when a run fails, and when a model leaves a chat
+  that was the wrong one. A task that only wants a draft keeps it. After *stop*, or when somebody touches the phone,
+  nothing is touched any more; then the run says what is left, and where.
+- **A route that sends without writing is not learnt**, and one from another day is refused.
+
+What it cannot see: a photo that somebody has put into a draft, and texts in apps that do not tell what is in their
+fields. Fields that an app has filled in by itself, such as a signature or a name in a form, count as somebody else's, so
+a task may stop there without need.
+
 ## Memory
 
 After a run that went well, the model writes a few sentences for the journal and a new page for the notebook. A page that
@@ -123,7 +143,9 @@ has suddenly lost most of the old one is not taken. A task without memory asks a
 
 `learn` turns a demonstration into a `Lesson`: a title, instructions in plain English, the single steps, the doubts and a
 route, so that already the first run is quick. It works without a model. With one the wording is better, and it is only
-taken if it still names the app and the thing, and has every text that is to be written to the letter. **Doubts** are what
+taken if it still names the app and the thing, and has every text that is to be written to the letter. A touch that did
+nothing is left out and mentioned. Where only a picture shows what was touched, the instructions have a gap to be filled
+in, and there is no route. **Doubts** are what
 can be understood in more than one way: whether the same playlist is meant every day, or always the first one.
 
 ## When it gives up

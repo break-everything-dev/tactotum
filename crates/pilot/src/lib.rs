@@ -9,6 +9,7 @@ mod carry;
 mod circles;
 mod company;
 mod doubts;
+mod drafts;
 mod effect;
 mod flight;
 mod hands;
@@ -27,14 +28,17 @@ mod walk;
 mod wishes;
 mod work;
 
-use std::pin::pin;
+use std::{pin::pin, time::Duration};
 
 use tactotum_core::{guard::Guard, ports::Phone, run::Outcome};
 
-pub use company::{Alone, Company};
+pub use company::{Alone, Answer, Company};
 pub use job::{Job, Limits, Models, Remembered, Report, RouteNews};
 pub use lesson::{Lesson, learn};
 pub use stop::Stop;
+
+/// After somebody has said stop, the longest that is spent on finding words for what is left on the phone.
+const SAYING: Duration = Duration::from_millis(500);
 
 /// Gets a job done, or finds out why it cannot be done.
 ///
@@ -57,6 +61,14 @@ pub async fn run(
             why = stop.wanted() => Outcome::Stopped(why),
             outcome = flying => outcome,
         }
+    };
+    let outcome = match outcome {
+        // Nobody touches the phone any more, not even to tidy up.
+        Outcome::Stopped(_) => {
+            let left = tokio::time::timeout(SAYING, flight.where_ours_is_left()).await;
+            left.ok().flatten().map_or(outcome.clone(), |left| drafts::with(outcome, &left))
+        }
+        outcome => outcome,
     };
     flight.report(outcome)
 }

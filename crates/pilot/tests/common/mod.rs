@@ -20,7 +20,7 @@ use tactotum_core::{
     settings::Settings,
     task::Allowed,
 };
-use tactotum_pilot::{Company, Job, Limits, Models, Report, RouteNews, Stop, run};
+use tactotum_pilot::{Answer, Company, Job, Limits, Models, Report, RouteNews, Stop, run};
 use tactotum_testkit::{FakePhone, ScriptedModel};
 
 /// What to do, with everything else as usual.
@@ -43,6 +43,8 @@ pub struct Listener {
     pub busy: Mutex<Vec<String>>,
     pub questions: Mutex<Vec<String>>,
     pub says_yes: bool,
+    /// How often a picture of the end was asked for.
+    pub ends: Mutex<u32>,
     pub journal: Vec<JournalEntry>,
 }
 
@@ -56,9 +58,13 @@ impl Company for Listener {
         self.steps.lock().unwrap().push(step.clone());
     }
 
-    async fn may(&self, what: &str) -> bool {
+    async fn may(&self, what: &str) -> Answer {
         self.questions.lock().unwrap().push(what.into());
-        self.says_yes
+        if self.says_yes { Answer::Yes } else { Answer::No }
+    }
+
+    async fn ended(&self) {
+        *self.ends.lock().unwrap() += 1;
     }
 
     async fn search(&self, _words: &str) -> Vec<JournalEntry> {

@@ -8,7 +8,7 @@ use tactotum_core::{
     guard::{Guard, Refusal},
     phone::App,
     ports::{Message, Model, Part, Question, Speaker},
-    route::{Looks, Place, Route, RouteDeed},
+    route::{Looks, Place, Route, RouteDeed, landmarks},
     screen::{NodeId, Point, Screen, tree::Tree},
     settings::Settings,
     task::Allowed,
@@ -18,7 +18,9 @@ use tactotum_core::{
 
 use crate::{
     Models,
-    learn_route::{Walked, has_alternatives, learn as learn_route, without_detours},
+    learn_route::{
+        Walked, has_alternatives, is_home, learn as learn_route, sends_unwritten, without_detours,
+    },
     trace::Deed,
     view::{View, data},
 };
@@ -27,6 +29,11 @@ use crate::{
 const PATIENCE: Duration = Duration::from_secs(45);
 /// What to tell the owner after each run, unless somebody finds better words.
 const SAYS: &str = "Done, as you have shown it.";
+
+/// Stands in the instructions for something that nobody but the person can name.
+const SAY_WHAT: &str = "(say here what to touch)";
+/// More of what was written is not taken into the instructions.
+const LONGEST_TEXT: usize = 1_000;
 
 /// What was understood of a demonstration, for the person to look over.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -75,7 +82,16 @@ pub async fn learn(shown: &Demonstration, apps: &[App], models: &Models) -> Less
         anew: &nothing.1,
         alone: false,
     };
-    lesson.route = learn_route(&walked, &says).unwrap_or_default();
+    // A way with a gap in it, or one that sends what stands there by chance, is none.
+    let has_gap = kept.iter().any(|deed| deed.was_painted());
+    lesson.route = learn_route(&walked, &says).filter(|_| !has_gap).unwrap_or_default();
+    if sends_unwritten(&trace) {
+        lesson.doubts.push(
+            "You have sent something that you had not written while I was watching. Say in the instructions what to write: \
+             I only send what I have written myself."
+                .into(),
+        );
+    }
     lesson
 }
 
@@ -98,13 +114,24 @@ fn trace(shown: &Demonstration, apps: &[App], doubts: &mut Vec<String>) -> Vec<D
             );
             break;
         }
-        let Some((what, gesture)) = translate(moment, apps) else {
-            doubts.push(
-                "You have touched something that is only painted, so I could not see what it was. Say in the \
-                 instructions what to touch there."
-                    .into(),
-            );
-            break;
+        let (what, gesture) = match translate(moment, after.as_ref(), apps) {
+            Understood::As(what, gesture) => (what, gesture),
+            Understood::Painted(looks, gesture) => {
+                doubts.push(
+                    "You have touched something that is only painted, so I could not see what it was. Say in the \
+                     instructions what to touch there."
+                        .into(),
+                );
+                (RouteDeed::Tap(looks), gesture)
+            }
+            Understood::InVain(what) => {
+                let what = if what.is_empty() { "an empty place".to_owned() } else { quoted(&what) };
+                doubts.push(format!(
+                    "You have touched {what}, and nothing has happened, so I have left that out. If it matters, show it \
+                     once more, or write it into the instructions."
+                ));
+                continue;
+            }
         };
         match guard.clear(&moment.before, gesture.clone(), &everything) {
             Err(refusal @ (Refusal::App { .. } | Refusal::Money(_) | Refusal::Pay(_))) => {
@@ -119,8 +146,10 @@ fn trace(shown: &Demonstration, apps: &[App], doubts: &mut Vec<String>) -> Vec<D
             }
             Ok(_) => {}
         }
+        let mut sends = false;
         match guard.clear(&moment.before, gesture, &Allowed::default()) {
             Err(Refusal::Send(what)) => {
+                sends = true;
                 doubts.push(format!(
                     "{what} sends something. Allow the task to send, or it will ask you each time."
                 ));
@@ -133,7 +162,9 @@ fn trace(shown: &Demonstration, apps: &[App], doubts: &mut Vec<String>) -> Vec<D
             _ => {}
         }
         let before = moment.before.clone();
-        trace.push(Deed { what, before, after, known: None, instead_of: None, aside: false, afresh: false });
+        let what_was_done =
+            Deed { what, before, after, known: None, instead_of: None, aside: false, afresh: false, sends };
+        trace.push(what_was_done);
     }
     doubts.dedup();
     trace
@@ -156,41 +187,81 @@ fn is_noise(moment: &Moment, next: Option<&Moment>) -> bool {
     }
 }
 
-fn translate(moment: &Moment, apps: &[App]) -> Option<(RouteDeed, Gesture)> {
+/// What a person has meant.
+enum Understood {
+    As(RouteDeed, Gesture),
+    /// There is something, but only a picture shows what.
+    Painted(Looks, Gesture),
+    /// A text that does nothing, or an empty place, and nothing came of it.
+    InVain(String),
+}
+
+fn translate(moment: &Moment, after: Option<&Screen>, apps: &[App]) -> Understood {
     let screen = &moment.before;
     let tree = Tree::new(screen);
-    // What was touched, by its own number or by what is at that place.
-    let looks = |node: Option<NodeId>, at: Option<Point>| {
-        let id = node.and_then(|id| tree.touched(id)).or(at.and_then(|at| tree.at(at)))?;
-        let looks = Looks::of(&tree, id)?;
-        (!looks.called().is_empty() || !looks.name.is_empty()).then_some((Target::Node(id), looks))
+    let opens = |package: &str| {
+        let label = apps.iter().find(|app| app.package == package).map(|app| app.label.clone());
+        let deed = RouteDeed::Open { package: package.to_owned(), label: label.unwrap_or_default() };
+        Understood::As(deed, Gesture::open(package))
     };
-    Some(match &moment.deed {
-        Shown::Opened { package } => {
-            let label = apps
-                .iter()
-                .find(|app| app.package == *package)
-                .map(|app| app.label.clone())
-                .unwrap_or_default();
-            (RouteDeed::Open { package: package.clone(), label }, Gesture::open(package))
+    let touches =
+        |node: Option<NodeId>, at: Point, deed: fn(Looks) -> RouteDeed, gesture: fn(Target) -> Gesture| {
+            // An icon on the home screen is only a way to an app, and may lie somewhere else tomorrow.
+            if is_home(screen)
+                && let Some(app) = after.and_then(|after| apps.iter().find(|app| after.is_of(&app.package)))
+            {
+                return opens(&app.package);
+            }
+            if let Some((id, looks)) = touched(&tree, node, Some(at)) {
+                return Understood::As(deed(looks), gesture(Target::Node(id)));
+            }
+            let changed =
+                after.is_none_or(|after| landmarks::fingerprint(after) != landmarks::fingerprint(screen));
+            // A text that does nothing by itself. Some apps do not say that it does.
+            let text = node.or_else(|| innermost(screen, at)).filter(|id| says_something(&tree, *id));
+            match text.and_then(|id| Some((id, Looks::of(&tree, id)?))) {
+                Some((id, looks)) if changed => Understood::As(deed(looks), gesture(Target::Node(id))),
+                Some((_, looks)) => Understood::InVain(looks.called().to_owned()),
+                None if !changed && !View::of(screen).says_little => Understood::InVain(String::new()),
+                None => Understood::Painted(Looks::seen(SAY_WHAT, at, screen), gesture(Target::Point(at))),
+            }
+        };
+    match &moment.deed {
+        Shown::Opened { package } => opens(package),
+        Shown::Tapped { at, node } => touches(*node, *at, RouteDeed::Tap, Gesture::Tap),
+        Shown::DoubleTapped { at, node } => touches(*node, *at, RouteDeed::DoubleTap, Gesture::DoubleTap),
+        Shown::Held { at, node } => touches(*node, *at, RouteDeed::Hold, Gesture::Hold),
+        Shown::Swiped { from, to, millis } => {
+            let (deed, gesture) = swipe(screen, *from, *to, *millis);
+            Understood::As(deed, gesture)
         }
-        Shown::Tapped { at, node } => {
-            looks(*node, Some(*at)).map(|(id, looks)| (RouteDeed::Tap(looks), Gesture::Tap(id)))?
-        }
-        Shown::DoubleTapped { at, node } => looks(*node, Some(*at))
-            .map(|(id, looks)| (RouteDeed::DoubleTap(looks), Gesture::DoubleTap(id)))?,
-        Shown::Held { at, node } => {
-            looks(*node, Some(*at)).map(|(id, looks)| (RouteDeed::Hold(looks), Gesture::Hold(id)))?
-        }
-        Shown::Swiped { from, to, millis } => swipe(screen, *from, *to, *millis),
         Shown::Wrote { node, text, .. } => {
             let focused = || screen.iter().find(|(_, node)| node.focused && node.editable).map(|(id, _)| id);
-            let (target, field) = looks(node.or_else(focused), None)?;
-            let gesture = Gesture::Write { target: Some(target), text: text.clone(), replace: true };
-            (RouteDeed::Write { field, text: text.clone(), replace: true }, gesture)
+            match touched(&tree, node.or_else(focused), None) {
+                Some((id, field)) => Understood::As(
+                    RouteDeed::Write { field, text: text.clone(), replace: true },
+                    Gesture::Write { target: Some(Target::Node(id)), text: text.clone(), replace: true },
+                ),
+                None => Understood::InVain(text.clone()),
+            }
         }
-        Shown::Pressed(key) => (RouteDeed::Press(*key), Gesture::Press(*key)),
-    })
+        Shown::Pressed(key) => Understood::As(RouteDeed::Press(*key), Gesture::Press(*key)),
+    }
+}
+
+/// What was touched, by its own number or by what is at that place.
+fn touched(tree: &Tree<'_>, node: Option<NodeId>, at: Option<Point>) -> Option<(NodeId, Looks)> {
+    let id = node.and_then(|id| tree.touched(id)).or(at.and_then(|at| tree.at(at)))?;
+    let looks = Looks::of(tree, id)?;
+    (!looks.called().is_empty() || !looks.name.is_empty()).then_some((id, looks))
+}
+
+fn innermost(screen: &Screen, at: Point) -> Option<NodeId> {
+    screen.iter().filter(|(_, node)| node.bounds.contains(at)).last().map(|(id, _)| id)
+}
+
+fn says_something(tree: &Tree<'_>, id: NodeId) -> bool {
+    tree.node(id).is_some_and(|node| !node.says().is_empty())
 }
 
 /// A finger that is drawn over a list moves it; elsewhere the line itself is meant.
@@ -214,6 +285,10 @@ fn swipe(screen: &Screen, from: Point, to: Point, millis: u32) -> (RouteDeed, Ge
 /// One step as a sentence of the instructions.
 fn sentence(deed: &Deed) -> String {
     let words = match &deed.what {
+        // What is to be written has to be there to the last letter.
+        RouteDeed::Write { field, text, .. } => {
+            format!("Write “{}” into {}", plain(text, LONGEST_TEXT), quoted(field.called()))
+        }
         RouteDeed::Tap(looks) if looks.checked.is_some() => {
             let on = if looks.checked == Some(true) { "off" } else { "on" };
             format!("Switch {on} {}", quoted(looks.called()))
@@ -330,7 +405,7 @@ async fn polish(model: &Arc<dyn Model>, lesson: &Lesson, deeds: &[&Deed]) -> Opt
 fn keeps_everything(instructions: &str, lesson: &Lesson, deeds: &[&Deed]) -> bool {
     let said = instructions.to_lowercase();
     let written = deeds.iter().filter_map(|deed| match &deed.what {
-        RouteDeed::Write { text, .. } => Some(plain(text, 1_000)),
+        RouteDeed::Write { text, .. } => Some(plain(text, LONGEST_TEXT)),
         _ => None,
     });
     let app = lesson.title.split(": ").next().unwrap_or_default().to_lowercase();

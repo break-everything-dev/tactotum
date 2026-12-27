@@ -293,6 +293,7 @@ impl World {
                     }
                 }
             },
+            Key::Notifications => self.popup = Some((Popup::shade(), now)),
             Key::Enter => {
                 let field = self.shown.screen.nodes.iter().position(|node| node.focused);
                 if let Some(key) = field.and_then(|index| self.shown.keys.get(index)).cloned() {
@@ -384,7 +385,7 @@ impl World {
     }
 
     fn bring_up(&mut self, index: usize, now: Instant) {
-        self.popup = None;
+        self.popup.take_if(|(popup, _)| popup.page.package != "com.android.systemui");
         self.front = Some(index);
         let mut around = Around::default();
         self.apps[index].opened(&mut around);

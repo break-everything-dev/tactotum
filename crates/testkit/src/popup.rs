@@ -30,6 +30,15 @@ impl Popup {
         Self { page, later: None, closes: vec!["rate_later"], back_closes: true, ends_app: false }
     }
 
+    /// The notices, pulled down from the top edge. An app that is opened comes up beneath them.
+    pub fn shade() -> Self {
+        let mut page = Page::new("com.android.systemui", "NotificationShade", SYSTEM);
+        page.heading("Notifications");
+        page.text("notice", "Charging: 81%");
+        page.quiet_button("clear", "Clear all");
+        Self { page, later: None, closes: vec!["clear"], back_closes: true, ends_app: false }
+    }
+
     /// The app has crashed.
     pub fn crash(label: &str) -> Self {
         let mut page = Page::new("android", "AppErrorDialog", SYSTEM);

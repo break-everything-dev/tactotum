@@ -70,6 +70,35 @@ pub fn asks_something(instructions: &str) -> bool {
     })
 }
 
+/// The task ends with a draft, which stays where it is: "Write to Robin, but do not send it".
+pub fn wants_it_unsent(instructions: &str) -> bool {
+    const SAYS_SO: &[&str] = &[
+        "draft",
+        "a draft",
+        "do not send",
+        "dont send",
+        "don t send",
+        "not send",
+        "not be sent",
+        "without sending",
+        "not sending",
+        "never send",
+        "do not post",
+        "don t post",
+        "dont post",
+        "without posting",
+        "not post",
+        "do not submit",
+        "don t submit",
+        "without submitting",
+        "not submit",
+    ];
+    let wanted = comparable(instructions);
+    let words = split(&wanted);
+    let text = words.iter().map(|word| word.says).collect::<Vec<_>>().join(" ");
+    SAYS_SO.iter().any(|known| format!(" {text} ").contains(&format!(" {known} ")))
+}
+
 fn split(text: &str) -> Vec<Word<'_>> {
     let mut words = Vec::new();
     let mut begins = true;

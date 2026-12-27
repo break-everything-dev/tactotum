@@ -118,7 +118,7 @@ async fn at_the_front_door_nobody_goes_back() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn a_draft_that_is_there_already_is_no_trouble() {
+async fn after_a_no_the_next_run_begins_with_an_empty_field() {
     const HELLO: &str = "Send Robin the message “Hello” in Chatter.";
     let phone = FakePhone::default();
     let model = script([
@@ -132,9 +132,9 @@ async fn a_draft_that_is_there_already_is_no_trouble() {
     allowed.allowed.send = true;
     let route = learned(&fly(&phone, allowed.clone(), &models(&model)).await);
     let phone = FakePhone::default();
-    // This time the owner says no, and the draft stays where it is.
     alone(&phone, HELLO, &route).await;
-    assert_eq!(phone.facts("com.example.chatter")["Robin"], json!([]));
+    let chatter = phone.facts("com.example.chatter");
+    assert_eq!((&chatter["Robin"], &chatter["drafts"]["Robin"]), (&json!([]), &json!("")));
     let report = fly(&phone, Job { route: Some(route), ..allowed }, &Models::default()).await;
     is_done(&report);
     assert_eq!(phone.facts("com.example.chatter")["Robin"], json!(["Hello"]));
@@ -331,11 +331,15 @@ async fn two_messages_are_sent_from_memory() {
     job.allowed.send = true;
     let phone = FakePhone::default();
     let route = learned(&fly(&phone, job.clone(), &models(&model)).await);
-    let right = json!({ "Mum": ["Not yet!", "Good night"], "Robin": ["I am late"], "Climbing group": [], "Unknown number": [] });
-    assert_eq!(phone.facts("com.example.chatter"), right);
+    let both_have_one = |phone: &FakePhone| {
+        let chatter = phone.facts("com.example.chatter");
+        assert_eq!(chatter["Mum"], json!(["Not yet!", "Good night"]));
+        assert_eq!(chatter["Robin"], json!(["I am late"]));
+    };
+    both_have_one(&phone);
     let phone = FakePhone::default();
     is_done(&fly(&phone, Job { route: Some(route), ..job }, &Models::default()).await);
-    assert_eq!(phone.facts("com.example.chatter"), right);
+    both_have_one(&phone);
 }
 
 #[tokio::test(start_paused = true)]

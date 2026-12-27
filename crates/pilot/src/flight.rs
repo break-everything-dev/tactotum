@@ -48,6 +48,8 @@ pub struct Flight<'a> {
     pub granted: Option<String>,
     /// What has been sent in this run and to whom, with the place in the trace. The same is not sent twice.
     pub sent: BTreeMap<String, usize>,
+    /// Texts that were taken out of their fields again, with the length of the trace at that time.
+    pub withdrawn: Vec<(usize, String)>,
     /// After so many steps the model was asked not to leave a page that it had just reached.
     pub asked_to_stay: Option<usize>,
     /// It has been brought back once from a page on which only the owner can go on.
@@ -56,6 +58,8 @@ pub struct Flight<'a> {
     pub left: BTreeSet<u64>,
     /// How often the model wanted to touch something that it must not.
     pub refused: u32,
+    /// The model wanted to pay, after so many steps, and what it was told.
+    pub wanted_to_pay: Option<(usize, String)>,
     /// How often something was gone when it was to be touched.
     pub missed: u32,
     /// Steps that have to be decided anew each time, in words.
@@ -94,10 +98,12 @@ impl<'a> Flight<'a> {
             circles: Circles::default(),
             granted: None,
             sent: BTreeMap::new(),
+            withdrawn: Vec::new(),
             asked_to_stay: None,
             turned_back: false,
             left: BTreeSet::new(),
             refused: 0,
+            wanted_to_pay: None,
             missed: 0,
             anew: BTreeSet::new(),
             walked_alone: false,
@@ -116,11 +122,33 @@ impl<'a> Flight<'a> {
             Outcome::Done(say) if self.is_for_the_till() => {
                 Outcome::Money(format!("I do not pay for anything, so the rest is up to you. {say}"))
             }
+            // It has got no further since then, so that is where it has ended, however it was said.
+            Outcome::Failed(_) if self.stuck_at_the_till().is_some() => {
+                let why = self.stuck_at_the_till().unwrap_or_default();
+                Outcome::Money(format!("I do not pay for anything, so the rest is up to you: {why}."))
+            }
             outcome => outcome,
         };
+        let outcome = self.tidy_up(outcome).await;
         self.close_step();
+        self.keep_the_end(&outcome).await;
         self.remember(&outcome).await;
         outcome
+    }
+
+    /// The last thing that the model wanted was to pay.
+    fn stuck_at_the_till(&self) -> Option<String> {
+        self.wanted_to_pay.as_ref().filter(|(at, _)| *at == self.trace.len()).map(|(_, why)| why.clone())
+    }
+
+    /// Lets the company keep a picture of how it has ended. Not of a till, and not of what its owner is doing.
+    async fn keep_the_end(&mut self, outcome: &Outcome) {
+        if matches!(outcome, Outcome::Stopped(_) | Outcome::Skipped(_)) {
+            return;
+        }
+        if self.look().await.is_ok_and(|screen| self.guard.about_money(&screen).is_none()) {
+            self.company.ended().await;
+        }
     }
 
     async fn reach_the_goal(&mut self) -> Going<Outcome> {

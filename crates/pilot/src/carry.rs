@@ -192,7 +192,12 @@ impl Flight<'_> {
             Wish::Open(name) => match self.app_called(&name).await? {
                 Some((package, label)) => {
                     let gesture = self.opening(&package, screen);
-                    Meant::Gestures(vec![(gesture, RouteDeed::Open { package, label })])
+                    let mut gestures = vec![(gesture, RouteDeed::Open { package, label })];
+                    if screen.is_shade() {
+                        // The app might come up beneath the notices.
+                        gestures.insert(0, (Gesture::Press(Key::Home), RouteDeed::Press(Key::Home)));
+                    }
+                    Meant::Gestures(gestures)
                 }
                 None => Meant::Nothing,
             },

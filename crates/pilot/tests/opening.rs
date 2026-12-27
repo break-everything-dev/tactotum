@@ -204,3 +204,29 @@ async fn a_phone_that_thinks_for_a_while_at_the_end_is_waited_for() {
     is_done(&walk(&phone, DARK, &route, true).await);
     assert!(is_dark(&phone));
 }
+
+#[tokio::test(start_paused = true)]
+async fn an_app_beneath_the_notices_is_not_in_front() {
+    let notices = json!([{ "act": "key", "name": "notifications" }]);
+    let phone = FakePhone::default();
+    let model = script([
+        open("Settings"),
+        tap("Display"),
+        notices.clone(),
+        open("Settings"),
+        tap("Dark theme"),
+        done("The dark theme is on now."),
+    ]);
+    let report = fly(&phone, job(DARK), &models(&model)).await;
+    is_done(&report);
+    assert!(is_dark(&phone));
+    assert_eq!(afresh(&phone), 0, "it was only covered");
+    // Somebody has left them open, and a known route begins.
+    let route = dark_route().await;
+    let phone = FakePhone::default();
+    let model = script([open("Settings"), notices, done("Seen."), done("Seen.")]);
+    is_done(&fly(&phone, job("Open the notices over the settings"), &models(&model)).await);
+    let report = walk(&phone, DARK, &route, false).await;
+    is_done(&report);
+    assert!(is_dark(&phone));
+}

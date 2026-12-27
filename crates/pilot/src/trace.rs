@@ -24,6 +24,8 @@ pub struct Deed {
     pub aside: bool,
     /// An app was opened at its first page, wherever it had been left.
     pub afresh: bool,
+    /// By this something went out to other people.
+    pub sends: bool,
 }
 
 impl Deed {

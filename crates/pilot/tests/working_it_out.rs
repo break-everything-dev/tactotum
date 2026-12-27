@@ -9,9 +9,12 @@ use std::{sync::Arc, time::Duration};
 use common::*;
 use serde_json::{Value, json};
 use tactotum_core::{
+    gesture::Gesture,
+    guard::Guard,
     memory::JournalEntry,
-    ports::{Abilities, Model, Part, Places},
+    ports::{Abilities, Model, Part, Phone, Places},
     run::{Outcome, Source},
+    settings::Settings,
     task::Allowed,
 };
 use tactotum_pilot::{Job, Limits, Models, Stop, run};
@@ -600,8 +603,40 @@ async fn the_journal_can_be_searched_and_is_marked_as_information() {
 fn a_run_can_be_moved_to_another_thread() {
     fn is_send<T: Send>(_: T) {}
     let (phone, models, stop) = (FakePhone::default(), Models::default(), Stop::default());
-    let (guard, company) = (tactotum_core::guard::Guard::default(), tactotum_pilot::Alone);
+    let (guard, company) = (Guard::default(), tactotum_pilot::Alone);
     is_send(run(job(LAMP), &phone, &models, &guard, &company, &stop));
     let shown = tactotum_core::demonstration::Demonstration::default();
     is_send(tactotum_pilot::learn(&shown, &[], &models));
+}
+
+#[tokio::test(start_paused = true)]
+async fn how_it_has_ended_is_kept_unless_it_is_about_money() {
+    let phone = FakePhone::default();
+    let listener = Listener::default();
+    is_done(&fly_with(&phone, job(LAMP), &models(&script(lamp_answers())), &listener).await);
+    assert_eq!(*listener.ends.lock().unwrap(), 1);
+    // Somebody has left their bank open.
+    let trusting = Settings { harmless: vec!["com.example.examplebank".into()], ..Settings::default() };
+    let trusting = Guard::new(&phone.apps().await.unwrap(), &trusting);
+    let screen = phone.look().await.unwrap();
+    let bank = Gesture::open("com.example.examplebank");
+    phone.act(&trusting.clear(&screen, bank, &Allowed::default()).unwrap()).await.unwrap();
+    let listener = Listener::default();
+    let report = fly_with(&phone, job("What is on the screen?"), &models(&script([])), &listener).await;
+    assert!(matches!(report.outcome, Outcome::Money(_)), "{:?}", report.outcome);
+    assert_eq!(*listener.ends.lock().unwrap(), 0);
+}
+
+#[tokio::test(start_paused = true)]
+async fn whoever_gives_up_because_of_a_price_has_met_with_money() {
+    let phone = FakePhone::default();
+    let model = script([
+        json!([{ "act": "open", "app": "Bazaar" }]),
+        json!([{ "act": "tap", "on": "Teapot, blue" }]),
+        json!([{ "act": "tap", "on": "Buy now" }]),
+        json!([{ "act": "give_up", "say": "The button does not work." }]),
+    ]);
+    let report = fly(&phone, job("Get me the blue teapot from Bazaar"), &models(&model)).await;
+    let Outcome::Money(why) = &report.outcome else { panic!("{:?}", report.outcome) };
+    assert!(why.contains("this could spend money: “Buy now"), "{why}");
 }

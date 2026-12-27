@@ -47,7 +47,11 @@ pub fn news(flight: &Flight<'_>, outcome: &Outcome) -> RouteNews {
                 anew: &flight.anew,
                 alone: flight.walked_alone,
             };
-            let Some(mut route) = learn(&walked, say) else { return RouteNews::Same };
+            let Some(mut route) = learn(&walked, say) else {
+                // The old one would do the same.
+                let is_unsafe = old.is_some() && sends_unwritten(&flight.trace);
+                return if is_unsafe { RouteNews::Forget } else { RouteNews::Same };
+            };
             route.walked = old.map_or(0, |old| old.walked) + u32::from(flight.walked_alone);
             RouteNews::Keep(route)
         }
@@ -61,8 +65,19 @@ pub fn news(flight: &Flight<'_>, outcome: &Outcome) -> RouteNews {
     }
 }
 
-/// Makes a route. `None` if nothing was done that is worth it.
+/// Something was sent that this run has not written. Whoever walks such a route sends whatever stands in the field that
+/// day. "Reply" also counts as sending, but there the writing comes afterwards.
+pub fn sends_unwritten(trace: &[Deed]) -> bool {
+    let writes = |deed: &Deed| matches!(&deed.what, RouteDeed::Write { text, .. } if !text.is_empty());
+    trace.iter().rposition(|deed| deed.sends).is_some_and(|last| !trace[..last].iter().any(writes))
+        && !trace.iter().rev().take_while(|deed| !deed.sends).any(writes)
+}
+
+/// Makes a route. `None` if nothing was done that is worth it, or if it could not be done again without danger.
 pub fn learn(walked: &Walked<'_>, say: &str) -> Option<Route> {
+    if sends_unwritten(walked.trace) {
+        return None;
+    }
     let deeds = without_detours(walked.trace, walked.instructions);
     let last = deeds.last()?.after.as_ref()?;
     let mut steps: Vec<RouteStep> = Vec::new();
@@ -119,7 +134,13 @@ pub fn without_detours<'a>(trace: &'a [Deed], instructions: &str) -> Vec<&'a Dee
         let open = matches!(deed.what, RouteDeed::Open { .. });
         // Most keys do things that cannot be seen on the screen. "Enter" and "back" do not.
         let unseen = matches!(deed.what, RouteDeed::Press(key) if !matches!(key, Key::Enter | Key::Back));
-        if deed.was_in_vain() && !open && !unseen && !speaks_of_it(deed, &kept) {
+        // The same words may have been there already, but they will not be there every day.
+        let text = |deed: &Deed| match &deed.what {
+            RouteDeed::Write { text, .. } => Some(text.clone()),
+            _ => None,
+        };
+        let writes = text(deed).is_some() && kept.last().is_none_or(|earlier| text(earlier) != text(deed));
+        if deed.was_in_vain() && !open && !unseen && !writes && !speaks_of_it(deed, &kept) {
             continue;
         }
         // "Back" that leads to a screen on which something else was tried before: that something was a mistake. So it was
@@ -136,6 +157,14 @@ pub fn without_detours<'a>(trace: &'a [Deed], instructions: &str) -> Vec<&'a Dee
                     continue;
                 }
             }
+        }
+        // Somebody was away for a moment, and the app came back as it was left.
+        let as_left = |last: &&Deed| match (&last.after, &deed.after) {
+            (Some(left), Some(now)) => landmarks::fingerprint(left) == landmarks::fingerprint(now),
+            _ => false,
+        };
+        if open && kept.last().is_some_and(as_left) {
+            continue;
         }
         // An app that was opened twice in a row had not been left on its first page.
         kept.pop_if(|last| open && last.what == deed.what);
@@ -214,7 +243,6 @@ fn begin_with_an_app(steps: &mut Vec<RouteStep>, deeds: &[&Deed]) {
         }
         return;
     }
-    let is_home = |screen: &Screen| screen.package.contains("launcher") || screen.package.contains(".home");
     let app = deeds.iter().find_map(|deed| {
         let after = deed.after.as_ref()?;
         let left_home = is_home(&deed.before) && !is_home(after);
@@ -228,6 +256,12 @@ fn begin_with_an_app(steps: &mut Vec<RouteStep>, deeds: &[&Deed]) {
     steps.drain(..from);
     let deed = RouteDeed::Open { label: String::new(), package: package.clone() };
     steps.insert(0, RouteStep { deed, package, ..RouteStep::default() });
+}
+
+/// The home screen itself, and not a page of it that another app has borrowed.
+pub fn is_home(screen: &Screen) -> bool {
+    let is_home = |package: &str| package.contains("launcher") || package.contains(".home");
+    is_home(&screen.package) && (screen.task.is_empty() || is_home(&screen.task))
 }
 
 fn opened(step: &RouteStep) -> Option<&str> {

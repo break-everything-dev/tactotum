@@ -1,0 +1,432 @@
+//! Whose text stands in a field.
+//!
+//! A message only goes out if this run has written it, all of it. What its owner has begun to write is neither sent nor
+//! touched, and what this run has written and not sent is taken out again before it ends. That goes for whatever the
+//! guard calls sending: messages, posts, comments, mails and forms.
+
+use std::time::Duration;
+
+use tactotum_core::{
+    gesture::{Gesture, Key, Target},
+    guard::{Field, Refusal},
+    route::{Route, RouteDeed, find},
+    run::Outcome,
+    screen::{Node, NodeId, Screen, tree::Tree},
+    task::Allowed,
+    words::comparable,
+};
+
+use crate::{
+    asking::wants_it_unsent,
+    flight::{Flight, Going},
+    hands::{Act, Did},
+    trace::Deed,
+    view::title,
+    walk::route_act,
+};
+
+/// At the end of a run, the longest that is spent on taking our text out again.
+const TIDYING: Duration = Duration::from_secs(10);
+/// So many fields are emptied at most.
+const MOST_FIELDS: usize = 5;
+
+const WRITE_IT_YOURSELF: &str = "Nothing was sent, because what stands in the field was not written by you in this run, or not all of it. Write all of it into the field yourself, and then send it";
+
+/// Who has written what stands in a field.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Whose {
+    /// This run, and it is all there.
+    Ours,
+    /// This run, but it is not what was to be written.
+    Garbled,
+    /// Somebody else, most likely the owner.
+    Theirs,
+}
+
+impl Flight<'_> {
+    /// Writing would replace what somebody else has written and not sent yet.
+    pub async fn spare_their_draft(&mut self, screen: &Screen, gesture: &Gesture) -> Going<()> {
+        let Gesture::Write { target, text, .. } = gesture else { return Ok(()) };
+        let tree = Tree::new(screen);
+        let id = match target {
+            Some(Target::Node(id)) => Some(*id),
+            Some(Target::Point(point)) => tree.at(*point),
+            None => screen.iter().find(|(_, node)| node.focused).map(|(id, _)| id),
+        };
+        let is_theirs = |(there, node): &(NodeId, &Node)| {
+            Some(*there) == id && self.whose(node) == Whose::Theirs && !is_same(&node.text, text)
+        };
+        let theirs = self.filled(screen).into_iter().find(is_theirs);
+        match theirs {
+            Some((id, _)) if self.goes_to_somebody(screen, id) => Err(self.their_draft(screen).await?),
+            _ => Ok(()),
+        }
+    }
+
+    /// Something is about to be sent. Says what to tell the model if this run has not written it, and ends the run if
+    /// somebody else has.
+    pub async fn is_ours_to_send(&mut self, screen: &Screen) -> Going<Option<String>> {
+        // Some apps send on a second page, on which the text can only be read.
+        let of_the_same_app = |deed: &&Deed| deed.before.package == screen.package;
+        let since_the_last = self.trace.iter().rev().take_while(|deed| !deed.sends);
+        let earlier: Vec<Screen> =
+            since_the_last.filter(of_the_same_app).map(|deed| deed.before.clone()).collect();
+        let Some(page) = [screen].into_iter().chain(&earlier).find(|page| !self.filled(page).is_empty())
+        else {
+            return Ok(None);
+        };
+        let filled = self.filled(page);
+        let not_ours = || filled.iter().filter(|(_, node)| self.whose(node) != Whose::Ours);
+        // What the task speaks of may be left over from a run that was cut off.
+        let is_theirs =
+            |node: &Node| self.whose(node) == Whose::Theirs && !stands_in(&node.text, &self.job.instructions);
+        if not_ours().any(|(_, node)| is_theirs(node)) {
+            return Err(self.their_draft(page).await?);
+        }
+        Ok(not_ours().next().map(|_| WRITE_IT_YOURSELF.to_owned()))
+    }
+
+    /// A step of a route that sends, although neither this run nor the rest of the route writes anything.
+    pub fn would_send_unwritten(&self, route: &Route, at: usize, screen: &Screen, gesture: &Gesture) -> bool {
+        let writes = |deed: &RouteDeed| matches!(deed, RouteDeed::Write { text, .. } if !text.is_empty());
+        let is_written = || {
+            self.trace.iter().any(|deed| writes(&deed.what))
+                || route.steps[at + 1..].iter().any(|step| writes(&step.deed))
+        };
+        self.is_sending(screen, gesture) && !is_written()
+    }
+
+    /// The guard calls this sending.
+    pub fn is_sending(&self, screen: &Screen, gesture: &Gesture) -> bool {
+        let nothing_goes_out = Allowed { send: false, delete: true, apps: Vec::new() };
+        matches!(self.guard.clear(screen, gesture.clone(), &nothing_goes_out), Err(Refusal::Send(_)))
+    }
+
+    /// The model is about to leave a page on which it has written something and not sent it.
+    pub fn forgets_a_message(&self, screen: &Screen, gesture: &Gesture) -> bool {
+        let leaves = match gesture {
+            // With the keyboard open, "back" only closes that.
+            Gesture::Press(Key::Back) => !screen.keyboard,
+            Gesture::Press(Key::Home | Key::Recents) | Gesture::Open { .. } => true,
+            _ => false,
+        };
+        leaves && !wants_it_unsent(&self.job.instructions) && self.our_draft(screen).is_some()
+    }
+
+    /// Takes what this run has written and not sent out of the fields again. Not if somebody else has taken over the
+    /// phone, and not if a draft was all that was wanted.
+    pub async fn tidy_up(&mut self, outcome: Outcome) -> Outcome {
+        let wanted = matches!(outcome, Outcome::Done(_)) && wants_it_unsent(&self.job.instructions);
+        if matches!(outcome, Outcome::Stopped(_)) || wanted || self.unsent().is_empty() {
+            return outcome;
+        }
+        let emptied = tokio::time::timeout(TIDYING, self.empty_our_fields()).await;
+        if let Ok(Err(why)) = &emptied {
+            tracing::warn!(?why, "a text could not be taken out of its field again");
+        }
+        match self.where_ours_is_left().await {
+            Some(left) => with(outcome, &left),
+            None => outcome,
+        }
+    }
+
+    /// What is left of this run on the phone, if anything: said where nothing can be done about it any more.
+    pub async fn where_ours_is_left(&mut self) -> Option<String> {
+        let last = self.trace.last().and_then(|deed| deed.after.as_ref());
+        // If its field is empty now, it has gone some way that nobody has recognised.
+        let is_gone = |deed: &Deed| {
+            let RouteDeed::Write { field, .. } = &deed.what else { return true };
+            last.filter(|now| title(now) == title(&deed.before)).is_some_and(|now| {
+                let tree = Tree::new(now);
+                let there = find(&tree, field).and_then(|found| tree.node(found.node));
+                there.is_some_and(|node| node.text.trim().is_empty() || node.text == node.hint)
+            })
+        };
+        let page = self.unsent().into_iter().rfind(|deed| !is_gone(deed)).map(|deed| deed.before.clone())?;
+        let place = self.in_context(&page, "What I had written").await.ok()?;
+        Some(format!("{place} was not sent and may still stand in its field."))
+    }
+
+    /// Empties every field that holds a message of this run.
+    pub async fn empty_our_fields(&mut self) -> Going<()> {
+        for _ in 0..MOST_FIELDS {
+            let screen = self.look().await?;
+            let Some((id, text)) = self.our_draft(&screen) else { break };
+            let Some(field) = tactotum_core::route::Looks::of(&Tree::new(&screen), id) else { break };
+            let gesture =
+                Gesture::Write { target: Some(Target::Node(id)), text: String::new(), replace: true };
+            let deed = RouteDeed::Write { field, text: String::new(), replace: true };
+            // Emptying a field sends nothing and costs nothing, but the guard has the last word here as well.
+            let Ok(cleared) = self.guard.clear(&screen, gesture.clone(), &Allowed::default()) else { break };
+            self.landed(&screen);
+            let act = Act { aside: true, ..route_act(gesture, deed, None) };
+            if self.perform(&cleared, &screen, act, false).await? != Did::Yes {
+                self.settle_shortly().await?;
+                continue;
+            }
+            self.note("What you had written and not sent was taken out of the field again");
+            let now = self.arrive().await?;
+            if self.our_draft(&now).is_none() {
+                self.withdrawn.push((self.trace.len(), text));
+            }
+        }
+        Ok(())
+    }
+
+    /// A message of this run that can be read in its field.
+    fn our_draft(&self, screen: &Screen) -> Option<(NodeId, String)> {
+        let ours = self.filled(screen).into_iter().filter(|(_, node)| self.whose(node) != Whose::Theirs);
+        ours.map(|(id, node)| (id, node.text.clone())).find(|(id, _)| self.goes_to_somebody(screen, *id))
+    }
+
+    /// The messages that were written since something was sent, and not taken back.
+    fn unsent(&self) -> Vec<&Deed> {
+        let since = self.trace.iter().rposition(|deed| deed.sends).map_or(0, |at| at + 1);
+        let is_message = |(at, deed): &(usize, &Deed)| {
+            let RouteDeed::Write { field, text, .. } = &deed.what else { return false };
+            let goes = |screen: &Screen| {
+                find(&Tree::new(screen), field).is_some_and(|found| self.goes_to_somebody(screen, found.node))
+            };
+            !text.is_empty()
+                && !self.withdrawn.iter().any(|(when, gone)| when > at && is_same(gone, text))
+                // The button may only have come with the first letter.
+                && (goes(&deed.before) || deed.after.as_ref().is_some_and(goes))
+        };
+        self.trace.iter().enumerate().skip(since).filter(is_message).map(|(_, deed)| deed).collect()
+    }
+
+    /// Fields with something in them that would go out with a message.
+    fn filled<'s>(&self, screen: &'s Screen) -> Vec<(NodeId, &'s Node)> {
+        let has_text = |node: &Node| {
+            node.editable
+                && !node.password
+                && !node.text.trim().is_empty()
+                && node.text.trim() != node.hint.trim()
+        };
+        let filled = screen.iter().filter(|(_, node)| has_text(node));
+        filled.filter(|(id, _)| self.guard.field(screen, *id) != Field::Search).collect()
+    }
+
+    /// What is written into this field is for other people: its name says so, or there is a button beside it that sends.
+    fn goes_to_somebody(&self, screen: &Screen, id: NodeId) -> bool {
+        let sends = |id: NodeId| self.is_sending(screen, &Gesture::Tap(Target::Node(id)));
+        match self.guard.field(screen, id) {
+            Field::Message => true,
+            Field::Search => false,
+            Field::Other => screen
+                .iter()
+                .any(|(id, node)| node.touchable() && !node.editable && node.enabled && sends(id)),
+        }
+    }
+
+    fn whose(&self, node: &Node) -> Whose {
+        let wrote = |text: &str| {
+            self.trace.iter().any(|deed| match &deed.what {
+                RouteDeed::Write { text: ours, .. } => is_same(ours, text),
+                _ => false,
+            })
+        };
+        if wrote(&node.text) {
+            return Whose::Ours;
+        }
+        // What the app has made of it: of "Robin", for example, the address of Robin.
+        let same_field = |other: &&Node| {
+            other.editable
+                && (&other.name, &other.hint, &other.class) == (&node.name, &node.hint, &node.class)
+                && !(node.name.is_empty() && node.hint.is_empty())
+        };
+        let there = |screen: &Screen| {
+            screen.nodes.iter().find(same_field).map(|field| field.text.trim().to_owned()).unwrap_or_default()
+        };
+        for deed in self.trace.iter().rev() {
+            let Some(after) = &deed.after else { continue };
+            let before = there(&deed.before);
+            if there(after) != node.text.trim() || before == node.text.trim() {
+                continue;
+            }
+            return match &deed.what {
+                RouteDeed::Write { .. } => Whose::Garbled,
+                _ if wrote(&before) && stands_in(&before, &node.text) => Whose::Ours,
+                _ => Whose::Theirs,
+            };
+        }
+        Whose::Theirs
+    }
+
+    async fn their_draft(&mut self, screen: &Screen) -> Going<Outcome> {
+        let draft = self.in_context(screen, "There is a draft of yours").await?;
+        Ok(Outcome::NeedsYou(format!(
+            "{draft}. I have not touched it, and nothing was sent. Send it or delete it, and then start the task again."
+        )))
+    }
+}
+
+/// The same words. An app may put a blank behind them, or make a picture of a smiley.
+fn is_same(one: &str, other: &str) -> bool {
+    let letters = |text: &str| -> String {
+        text.chars().filter(|letter| letter.is_alphanumeric()).flat_map(char::to_lowercase).collect()
+    };
+    let (one, other) = (one.trim(), other.trim());
+    !one.is_empty() && (one == other || !letters(one).is_empty() && letters(one) == letters(other))
+}
+
+/// All words of the one stand in the other, in this order and as whole words.
+fn stands_in(text: &str, other: &str) -> bool {
+    let words = |text: &str| {
+        let words = comparable(text);
+        let words: Vec<&str> =
+            words.split(|letter: char| !letter.is_alphanumeric()).filter(|word| !word.is_empty()).collect();
+        format!(" {} ", words.join(" "))
+    };
+    !text.trim().is_empty() && words(other).contains(&words(text))
+}
+
+pub fn with(outcome: Outcome, more: &str) -> Outcome {
+    let add = |said: String| format!("{said} {more}");
+    match outcome {
+        Outcome::Done(said) => Outcome::Done(add(said)),
+        Outcome::Failed(said) => Outcome::Failed(add(said)),
+        Outcome::Money(said) => Outcome::Money(add(said)),
+        Outcome::NeedsYou(said) => Outcome::NeedsYou(add(said)),
+        Outcome::Stopped(said) => Outcome::Stopped(add(said)),
+        other @ Outcome::Skipped(_) => other,
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, reason = "a test that cannot go on should stop")]
+mod tests {
+    use jiff::civil::date;
+    use tactotum_core::{guard::Guard, route::Looks, screen::Rect};
+    use tactotum_testkit::FakePhone;
+
+    use super::*;
+    use crate::{Alone, Job, Limits, Models};
+
+    /// Fields with what is in them, and below them buttons.
+    fn page(fields: &[(&str, &str)], buttons: &[&str]) -> Screen {
+        let mut screen = Screen { package: "com.example.post".into(), ..Screen::default() };
+        let whole = Rect { left: 0, top: 0, right: 1_000, bottom: 2_000 };
+        screen.nodes.push(Node {
+            class: "FrameLayout".into(),
+            bounds: whole,
+            enabled: true,
+            ..Node::default()
+        });
+        let mut top = 0;
+        let mut add = |node: Node| {
+            top += 100;
+            let bounds = Rect { left: 0, top, right: 1_000, bottom: top + 90 };
+            screen.nodes.push(Node {
+                parent: Some(NodeId(0)),
+                bounds,
+                clickable: true,
+                enabled: true,
+                ..node
+            });
+        };
+        for (hint, text) in fields {
+            let (hint, text) = ((*hint).to_owned(), (*text).to_owned());
+            add(Node { class: "EditText".into(), editable: true, hint, text, ..Node::default() });
+        }
+        for text in buttons {
+            add(Node { class: "Button".into(), text: (*text).to_owned(), ..Node::default() });
+        }
+        screen
+    }
+
+    fn deed(what: RouteDeed, before: &Screen, after: &Screen) -> Deed {
+        let act = route_act(Gesture::Press(Key::Home), what, None);
+        Deed { after: Some(after.clone()), ..act.into_deed(before, false) }
+    }
+
+    /// Writes into the first field with this hint.
+    fn wrote(before: &Screen, after: &Screen, into: &str, text: &str) -> Deed {
+        let (id, _) = before.iter().find(|(_, node)| node.hint == into).unwrap();
+        let field = Looks::of(&Tree::new(before), id).unwrap();
+        deed(RouteDeed::Write { field, text: text.into(), replace: true }, before, after)
+    }
+
+    /// What is said if this is about to be sent after these deeds, or how the run ends.
+    async fn sends(trace: Vec<Deed>, now: &Screen) -> Result<Option<String>, Outcome> {
+        let (phone, models, guard) = (FakePhone::default(), Models::default(), Guard::default());
+        let mut flight = Flight::new(job(), &phone, &models, &guard, &Alone);
+        flight.trace = trace;
+        flight.is_ours_to_send(now).await
+    }
+
+    async fn writes(now: &Screen, into: &str, text: &str) -> Result<(), Outcome> {
+        let (phone, models, guard) = (FakePhone::default(), Models::default(), Guard::default());
+        let mut flight = Flight::new(job(), &phone, &models, &guard, &Alone);
+        let (id, _) = now.iter().find(|(_, node)| node.hint == into).unwrap();
+        let target = Some(Target::Node(id));
+        flight.spare_their_draft(now, &Gesture::Write { target, text: text.into(), replace: true }).await
+    }
+
+    fn job() -> Job {
+        Job {
+            instructions: "Write to Robin about the delivery".into(),
+            allowed: Allowed::default(),
+            route: None,
+            memory: None,
+            now: date(2026, 3, 9).at(7, 30, 0, 0),
+            unattended: false,
+            limits: Limits::default(),
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn every_field_of_a_mail_must_be_ours() {
+        let empty = page(&[("To", ""), ("Subject", ""), ("Compose email", "")], &["Send"]);
+        let one = page(&[("To", "Robin"), ("Subject", ""), ("Compose email", "")], &["Send"]);
+        // The app has put the address in the place of the name.
+        let robin = "Robin <robin@example.com>, ";
+        let chosen = page(&[("To", robin), ("Subject", ""), ("Compose email", "")], &["Send"]);
+        let text = "The parcel is here";
+        let full = page(&[("To", robin), ("Subject", "Parcel"), ("Compose email", text)], &["Send"]);
+        let trace = vec![
+            wrote(&empty, &one, "To", "Robin"),
+            deed(RouteDeed::Tap(Looks::default()), &one, &chosen),
+            wrote(&chosen, &full, "Subject", "Parcel"),
+            wrote(&chosen, &full, "Compose email", text),
+        ];
+        assert_eq!(sends(trace.clone(), &full).await, Ok(None));
+        assert!(matches!(sends(trace[..2].to_vec(), &full).await, Err(Outcome::NeedsYou(_))));
+        assert!(matches!(sends(Vec::new(), &chosen).await, Err(Outcome::NeedsYou(_))));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn posts_comments_and_forms_are_treated_like_messages() {
+        for (hint, button) in [("What's happening?", "Post"), ("Add a comment…", "Reply"), ("Name", "Submit")]
+        {
+            let theirs = page(&[(hint, "I am still angry")], &[button]);
+            assert!(matches!(sends(Vec::new(), &theirs).await, Err(Outcome::NeedsYou(_))), "{button}");
+            assert!(matches!(writes(&theirs, hint, "Hello").await, Err(Outcome::NeedsYou(_))), "{button}");
+            let empty = page(&[(hint, "")], &[button]);
+            let ours = page(&[(hint, "Hello")], &[button]);
+            assert_eq!(sends(vec![wrote(&empty, &ours, hint, "Hello")], &ours).await, Ok(None), "{button}");
+            // Somebody, or a keyboard that knows better, has added something.
+            let more = page(&[(hint, "Hello you")], &[button]);
+            let garbled = sends(vec![wrote(&empty, &more, hint, "Hello")], &more).await;
+            assert!(garbled.unwrap().unwrap().starts_with("Nothing was sent"), "{button}");
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_text_that_is_sent_on_the_next_page_counts_as_well() {
+        let theirs = page(&[("Write a caption…", "I am still angry")], &["Next"]);
+        let last = page(&[], &["Share"]);
+        let next = || deed(RouteDeed::Tap(Looks::default()), &theirs, &last);
+        assert!(matches!(sends(vec![next()], &last).await, Err(Outcome::NeedsYou(_))));
+        assert_eq!(sends(Vec::new(), &last).await, Ok(None), "there is no text at all");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn what_goes_to_nobody_may_be_replaced() {
+        let alarm = page(&[("Label", "Work")], &["Save"]);
+        assert_eq!(writes(&alarm, "Label", "Gym").await, Ok(()));
+        let search = page(&[("Search messages", "Mum"), ("Message", "")], &["Send"]);
+        assert_eq!(writes(&search, "Search messages", "Robin").await, Ok(()));
+        assert_eq!(sends(Vec::new(), &search).await, Ok(None));
+    }
+}

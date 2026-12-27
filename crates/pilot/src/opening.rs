@@ -34,6 +34,17 @@ impl Flight<'_> {
         Gesture::Open { package: package.to_owned(), afresh }
     }
 
+    /// Closes the notices if they lie over everything, since an app that is opened may come up beneath them.
+    pub async fn without_shade(&mut self, screen: Screen) -> Going<Screen> {
+        if !screen.is_shade() {
+            return Ok(screen);
+        }
+        let act =
+            Act { aside: true, ..route_act(Gesture::Press(Key::Home), RouteDeed::Press(Key::Home), None) };
+        self.act(&screen, act).await?;
+        self.arrive().await
+    }
+
     /// The app has shown its first page in this run, so what is not there will not be found by going back.
     pub fn began_afresh(&self, package: &str) -> bool {
         self.trace.iter().rev().find(|deed| opens(deed, package)).is_some_and(|deed| deed.afresh)

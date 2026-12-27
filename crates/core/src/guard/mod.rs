@@ -5,6 +5,7 @@
 
 mod apps;
 mod care;
+mod fields;
 mod gates;
 mod hosts;
 mod kinds;
@@ -28,6 +29,7 @@ use crate::{
     words::{comparable, quoted},
 };
 use care::Care;
+pub use fields::Field;
 use gates::Touching;
 use hosts::Address;
 use kinds::Kind;

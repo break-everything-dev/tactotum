@@ -8,7 +8,7 @@ use async_trait::async_trait;
 use jiff::SignedDuration;
 use tactotum_core::memory::JournalEntry;
 use tactotum_core::run::{Effort, RunId, Step};
-use tactotum_pilot::Company;
+use tactotum_pilot::{Answer, Company};
 use tactotum_protocol::{News, Question};
 use tactotum_store::RunFolder;
 use tokio::sync::oneshot;
@@ -21,6 +21,8 @@ use crate::world::Handset;
 
 /// How long the owner has to answer. The phone waits meanwhile, and its screen stays on.
 const PATIENCE: Duration = Duration::from_mins(3);
+/// Nobody waits longer than this for a picture of how it has ended.
+const LAST_PICTURE: Duration = Duration::from_secs(2);
 /// The longer side of the pictures of single steps.
 const PICTURE: u32 = 960;
 /// So many entries of the journal are found at once.
@@ -119,7 +121,7 @@ impl Company for Companion {
         }
     }
 
-    async fn may(&self, what: &str) -> bool {
+    async fn may(&self, what: &str) -> Answer {
         let what = tactotum_core::text::plain(what, 200);
         let until = self.desk.now();
         let until =
@@ -146,7 +148,24 @@ impl Company for Companion {
             }
             self.desk.tell(News::Answered { run: self.run.clone() });
         }
-        matches!(answer, Ok(Ok(true)))
+        match answer {
+            Ok(Ok(true)) => Answer::Yes,
+            Ok(Ok(false)) => Answer::No,
+            Ok(Err(_)) | Err(_) => Answer::Nobody,
+        }
+    }
+
+    async fn ended(&self) {
+        let Some(folder) = self.folder.clone() else { return };
+        let Ok(Ok(picture)) = tokio::time::timeout(LAST_PICTURE, self.handset.picture(PICTURE)).await else {
+            tracing::info!("there is no picture of how it has ended");
+            return;
+        };
+        // No step has this number.
+        let kept = tokio::task::spawn_blocking(move || folder.put_picture(0, &picture.bytes)).await;
+        if !matches!(kept, Ok(Ok(()))) {
+            tracing::warn!(?kept, "the last picture is lost");
+        }
     }
 
     async fn search(&self, words: &str) -> Vec<JournalEntry> {

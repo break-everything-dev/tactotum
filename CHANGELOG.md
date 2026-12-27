@@ -32,7 +32,9 @@ What users notice. The format follows [Keep a Changelog](https://keepachangelog.
 - Money is out of bounds: banks, tills and buttons that pay are refused by the program itself, whatever a model wants. Where
   money could be spent, such as in shops and rides, only what is known to be harmless is touched. This is a filter and no
   guarantee; `docs/guard.md` says how good it is.
-  Messages are only sent and things only deleted if the task may, or if you say yes to that one message.
+  Messages are only sent and things only deleted if the task may, or if you say yes to that one message. Only what
+  Tactotum has written itself in the same run is ever sent; a draft of yours is neither sent nor touched, and what was not
+  sent is taken out of the field again.
 - The command `tactotum` for everything that the window can do, with JSON for scripts.
 - A package for Linux that brings everything except `adb` and installs for one user, without a password.
   `tactotum uninstall` removes the program as well.

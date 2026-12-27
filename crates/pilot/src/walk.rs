@@ -76,6 +76,7 @@ impl Flight<'_> {
             RouteDeed::Nothing => return Ok(Taken::Next),
             RouteDeed::Open { package, .. } => {
                 let screen = self.look().await?;
+                let screen = self.without_shade(screen).await?;
                 (self.opening(package, &screen), step.deed.clone(), screen)
             }
             RouteDeed::Press(key) => {
@@ -126,6 +127,9 @@ impl Flight<'_> {
                 }
             }
         };
+        if self.would_send_unwritten(route, at, &screen, &gesture) {
+            return Ok(Taken::Lost("it would send something that has not been written in this run".into()));
+        }
         let words = told(&deed);
         match self.act(&screen, route_act(gesture, deed, Some(at))).await? {
             Did::Yes => {

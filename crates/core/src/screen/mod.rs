@@ -135,9 +135,14 @@ pub struct Screen {
 }
 
 impl Screen {
-    /// This app is in front, with a page of its own or with one that it has borrowed.
+    /// This app is in front, with a page of its own or with one that it has borrowed. Not if the notices lie over it.
     pub fn is_of(&self, package: &str) -> bool {
-        !package.is_empty() && (self.package == package || self.task == package)
+        !package.is_empty() && (self.package == package || self.task == package && !self.is_shade())
+    }
+
+    /// The notices, the quick settings or the lock screen are in front, whatever app lies beneath.
+    pub fn is_shade(&self) -> bool {
+        self.package == "com.android.systemui"
     }
 
     /// The node with this number.

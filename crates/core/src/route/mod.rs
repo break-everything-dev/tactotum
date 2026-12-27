@@ -15,8 +15,9 @@ use crate::gesture::{Direction, Key};
 pub use find::{Found, find};
 pub use telling::{key_name, way};
 
-/// Changes when routes of an older version cannot be walked any more. They are forgotten then.
-pub const VERSION: u32 = 1;
+/// Changes when routes of an older version cannot be walked any more. They are forgotten then. Those of version 1 may
+/// send without writing first.
+pub const VERSION: u32 = 2;
 
 /// The way to the goal.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
