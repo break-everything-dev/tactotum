@@ -25,6 +25,9 @@ pub(crate) const SOUND_SINCE: u32 = 33;
 /// A phone answers the wish for a new series of pictures within a moment.
 const FIRST_FRAME: Duration = Duration::from_secs(30);
 
+/// The end of a film may wait for so long until the phone shows how it looks now.
+const LAST_PICTURE: Duration = Duration::from_secs(3);
+
 /// The writer looks at the clock when nothing has come for so long.
 const TICK: Duration = Duration::from_millis(500);
 
@@ -98,7 +101,8 @@ impl Filming {
         self.begun.elapsed()
     }
 
-    /// Ends the film.
+    /// Ends the film with a picture of how the phone looks now. So this comes before the phone is locked. Takes a moment,
+    /// and at most a few seconds.
     pub async fn finish(self) -> Result<Filmed, Trouble> {
         let _ = self.stop.send(()); // It may have ended already, because the phone is gone.
         self.writer.await.map_err(|error| Trouble::Other(format!("the film was lost: {error}")))?
@@ -117,6 +121,17 @@ async fn collect(mut viewer: Viewer, pieces: mpsc::Sender<Piece>, mut stop: ones
                 }
             }
         }
+    }
+    // The last picture is the one that people want to see: what came of it. A slow phone still has it.
+    let present = viewer.want_present();
+    let last = async {
+        while !viewer.shows(present)
+            && let Some(frame) = viewer.next().await
+            && pieces.send(Piece::Frame(frame)).await.is_ok()
+        {}
+    };
+    if timeout(LAST_PICTURE, last).await.is_err() {
+        tracing::warn!("the phone is too slow, so the film may lack its end");
     }
     let _ = pieces.send(Piece::End).await; // Otherwise the writer has given up already.
 }

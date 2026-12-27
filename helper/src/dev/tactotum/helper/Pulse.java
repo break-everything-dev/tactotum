@@ -29,7 +29,6 @@ final class Pulse {
     }
 
     private final Windows windows;
-    private final Automation automation;
     private final Method source =
             Hidden.method(AccessibilityRecord.class, "getSourceNodeId");
     private final Map<Long, Ticker> tickers = new HashMap<>();
@@ -38,8 +37,7 @@ final class Pulse {
     private ComponentName topWhenActed;
     private long generationWhenActed;
 
-    Pulse(Automation automation, Windows windows) {
-        this.automation = automation;
+    Pulse(Windows windows) {
         this.windows = windows;
     }
 
@@ -127,7 +125,7 @@ final class Pulse {
         }
     }
 
-    /** An app has been put in front but does not show itself yet, which nothing on the screen tells. */
+    /** An app has been put in front but does not show itself yet, which nothing tells us by itself. */
     private boolean isOpening() {
         ComponentName before;
         long generation;
@@ -135,10 +133,14 @@ final class Pulse {
             before = topWhenActed;
             generation = generationWhenActed;
         }
-        if (before == null || before.equals(automation.topActivity())) {
+        Windows.Scene now = windows.now();
+        if (now.isBlank()) {
+            return true;
+        }
+        if (before == null || before.equals(now.top)) {
             return false;
         }
-        if (windows.now().generation != generation) {
+        if (now.generation != generation) {
             synchronized (this) {
                 topWhenActed = null; // It is there, and need not be asked for again.
             }

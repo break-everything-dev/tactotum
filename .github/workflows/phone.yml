@@ -55,6 +55,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
       - run: cargo test -p tactotum-device --locked --no-run
+      # To look at our films with somebody else's player. Without it, those tests would say nothing.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
       - run: scripts/emulator.sh ${{ matrix.api }}
       - run: PATH=$ANDROID_HOME/platform-tools:$PATH scripts/check-phone.sh
         timeout-minutes: 15

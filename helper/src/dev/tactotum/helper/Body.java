@@ -57,7 +57,7 @@ final class Body {
                         });
         windows = new Windows(automation);
         eyes = new Eyes(automation, windows);
-        pulse = new Pulse(automation, windows);
+        pulse = new Pulse(windows);
         glass = new Glass(windows);
         state = new State(glass, windows);
         fingers = new Fingers();

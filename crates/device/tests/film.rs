@@ -10,6 +10,11 @@ use std::{
 };
 
 use playground::Playground;
+use tactotum_core::{
+    gesture::{Gesture, Target},
+    ports::Phone as _,
+    screen::{Point, Size},
+};
 use tactotum_device::{FrameKind, Work};
 use tactotum_film::{Film, Packing};
 use tokio::time::timeout;
@@ -60,6 +65,45 @@ async fn a_film_shows_what_happened_even_if_the_phone_is_turned() {
     if std::env::var_os("KEEP_FILM").is_none() {
         std::fs::remove_file(&path).unwrap();
     }
+}
+
+/// The colour of a place in the last picture of a film, or `None` without `ffmpeg`.
+fn last_colour(film: &Path, at: Point, screen: Size) -> Option<[u8; 3]> {
+    // Everything is decoded, and each picture written over the one before.
+    let scale = format!("scale={}:{}", screen.width, screen.height);
+    let picture = film.with_extension("rgb");
+    let status = Command::new("ffmpeg")
+        .args(["-v", "error", "-y", "-i"])
+        .arg(film)
+        .args(["-vf", &scale, "-pix_fmt", "rgb24", "-update", "1", "-f", "image2", "-c:v", "rawvideo"])
+        .arg(&picture)
+        .status();
+    if !status.ok()?.success() {
+        return None;
+    }
+    let bytes = std::fs::read(&picture).unwrap();
+    std::fs::remove_file(&picture).unwrap();
+    let start = 3 * (at.y * screen.width + at.x) as usize;
+    Some([bytes[start], bytes[start + 1], bytes[start + 2]])
+}
+
+#[tokio::test]
+#[ignore = "needs a phone"]
+async fn the_last_picture_shows_what_was_done_last() {
+    let phone = Playground::at("canvas").await;
+    let path = std::env::temp_dir().join("tactotum-film-with-an-end.mp4");
+    let film = phone.session.film(&path, false).await.unwrap();
+    let screen = phone.look().await;
+    let place = Point { x: screen.size.width / 2, y: screen.size.height / 3 };
+    phone.act(&screen, Gesture::Tap(Target::Point(place))).await.unwrap();
+    let begun = Instant::now();
+    film.finish().await.unwrap(); // At once, before anything can have arrived.
+    println!("the film took {:?} to end", begun.elapsed());
+    // Where the finger was, there is a yellow dot on dark blue now.
+    if let Some([red, green, blue]) = last_colour(&path, place, screen.size) {
+        assert!(red > 180 && green > 140 && blue < 140, "{red} {green} {blue}");
+    }
+    std::fs::remove_file(&path).unwrap();
 }
 
 #[tokio::test]

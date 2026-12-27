@@ -177,6 +177,7 @@ final class Lock {
 
     /** Waits until the phone is open, or has made clear that it will not open. */
     private String verdict(AccessibilityNodeInfo field) {
+        long begun = SystemClock.uptimeMillis();
         long[] emptySince = {0};
         until(PATIENCE_MILLIS, () -> {
             if (!state.isCovered()) {
@@ -187,6 +188,9 @@ final class Lock {
             emptySince[0] = judged ? (emptySince[0] == 0 ? now : emptySince[0]) : 0;
             return judged && now - emptySince[0] > VERDICT_MILLIS;
         });
+        Log.info(
+                "after " + (SystemClock.uptimeMillis() - begun) + " ms: awake " + state.isAwake()
+                        + ", covered " + state.isCovered() + ", locked " + state.isLocked());
         if (!state.isCovered()) {
             return OPEN;
         }

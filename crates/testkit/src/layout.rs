@@ -52,6 +52,7 @@ impl<'a> Layout<'a> {
             size: SCREEN,
             keyboard: page.focus.is_some(),
             secret: false,
+            blank: false,
             nodes: Vec::new(),
         };
         let visible = rect(0, 0, SCREEN.width, SCREEN.height);

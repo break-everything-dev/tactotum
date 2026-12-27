@@ -59,6 +59,8 @@ pub(crate) enum News {
     Presence,
     /// Somebody touched the glass.
     Finger,
+    /// The helper says something about itself, for our log.
+    Log(String),
     /// Somebody tapped a button of the notice.
     Answer(String),
     /// Somebody who shows something has done something.

@@ -124,6 +124,9 @@ pub struct Screen {
     pub keyboard: bool,
     /// The app forbids pictures of itself.
     pub secret: bool,
+    /// The window in front does not hold anything yet, because its app is still starting: look again in a moment. An
+    /// app that paints itself is not blank, it only has few nodes.
+    pub blank: bool,
     /// The things on it, every box before what lies in it.
     pub nodes: Vec<Node>,
 }

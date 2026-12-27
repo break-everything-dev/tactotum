@@ -113,6 +113,12 @@ final class Windows {
             return first;
         }
 
+        /** An app has been put in front, but its window does not hold anything yet. */
+        boolean isBlank() {
+            Window front = front();
+            return front == null || front.owner.isEmpty();
+        }
+
         /** The app in front. */
         String app() {
             Window front = front();

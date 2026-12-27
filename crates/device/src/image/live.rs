@@ -60,11 +60,16 @@ struct Shared {
 #[derive(Debug)]
 struct Stage {
     /// Nobody sends any more if this is gone.
-    sender: Option<broadcast::Sender<Frame>>,
+    sender: Option<broadcast::Sender<Numbered>>,
+    /// How many series of pictures the phone has begun. There is a new one when it is turned or asked to.
+    series: u64,
     /// Everything since the last frame that can be shown alone. A still screen sends nothing, so whoever joins has
     /// to be given what is there.
-    recent: Vec<Frame>,
+    recent: Vec<Numbered>,
 }
+
+/// A frame and the series that it belongs to.
+type Numbered = (u64, Frame);
 
 impl Shared {
     fn show(&self, frame: Frame) {
@@ -78,10 +83,15 @@ impl Shared {
         } else if stage.recent.is_empty() {
             return; // Nothing to build on, after a curtain. A new series is on its way.
         }
-        stage.recent.push(frame.clone());
+        let numbered = (stage.series, frame);
+        stage.recent.push(numbered.clone());
         if let Some(sender) = &stage.sender {
-            let _ = sender.send(frame); // Nobody may be watching right now.
+            let _ = sender.send(numbered); // Nobody may be watching right now.
         }
+    }
+
+    fn new_series(&self) {
+        lock(&self.stage).series += 1;
     }
 }
 
@@ -94,7 +104,11 @@ impl Live {
         curtains: Arc<AtomicUsize>,
     ) -> Result<Arc<Self>, Trouble> {
         let shared = Arc::new(Shared {
-            stage: Mutex::new(Stage { sender: Some(broadcast::channel(BACKLOG).0), recent: Vec::new() }),
+            stage: Mutex::new(Stage {
+                sender: Some(broadcast::channel(BACKLOG).0),
+                series: 0,
+                recent: Vec::new(),
+            }),
             anew: Notify::new(),
             curtains,
         });
@@ -126,18 +140,18 @@ impl Live {
     /// Joins with what is on the screen now.
     pub(super) fn join(self: Arc<Self>) -> Viewer {
         let (frames, waiting) = self.seat();
-        Viewer { live: self, frames, waiting, needs_key: true }
+        Viewer { live: self, frames, waiting, needs_key: true, series: 0 }
     }
 
     /// Joins with the next series, which begins now.
     pub(super) fn join_from_now(self: Arc<Self>) -> Viewer {
         let (frames, _) = self.seat();
         self.begin_anew();
-        Viewer { live: self, frames, waiting: VecDeque::new(), needs_key: true }
+        Viewer { live: self, frames, waiting: VecDeque::new(), needs_key: true, series: 0 }
     }
 
     /// Nothing can come between what has been and what will be.
-    fn seat(&self) -> (broadcast::Receiver<Frame>, VecDeque<Frame>) {
+    fn seat(&self) -> (broadcast::Receiver<Numbered>, VecDeque<Numbered>) {
         let stage = lock(&self.shared.stage);
         let frames = match &stage.sender {
             Some(sender) => sender.subscribe(),
@@ -151,9 +165,11 @@ impl Live {
 #[derive(Debug)]
 pub struct Viewer {
     live: Arc<Live>,
-    frames: broadcast::Receiver<Frame>,
-    waiting: VecDeque<Frame>,
+    frames: broadcast::Receiver<Numbered>,
+    waiting: VecDeque<Numbered>,
     needs_key: bool,
+    /// The series of the frame that was given out last.
+    series: u64,
 }
 
 impl Viewer {
@@ -162,7 +178,7 @@ impl Viewer {
     /// dropped before it returns.
     pub async fn next(&mut self) -> Option<Frame> {
         loop {
-            let frame = match self.waiting.pop_front() {
+            let (series, frame) = match self.waiting.pop_front() {
                 Some(frame) => frame,
                 None => match self.frames.recv().await {
                     Ok(frame) => frame,
@@ -177,11 +193,29 @@ impl Viewer {
             };
             if frame.key || !self.needs_key {
                 self.needs_key = false;
+                self.series = series;
                 return Some(frame);
             }
         }
     }
+
+    /// Asks the phone for pictures of the present. They have come when [`Viewer::shows`] says so. Whoever stops
+    /// watching without this misses what a slow encoder still holds back.
+    pub(crate) fn want_present(&self) -> Present {
+        let known = lock(&self.live.shared.stage).series;
+        self.live.begin_anew();
+        Present(known)
+    }
+
+    /// The frame that was given out last is of the present that was asked for.
+    pub(crate) const fn shows(&self, present: Present) -> bool {
+        self.series > present.0
+    }
 }
+
+/// The number of the last series from before somebody asked.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct Present(u64);
 
 /// Brings the frames from the phone.
 struct Pump {
@@ -233,6 +267,9 @@ impl Pump {
                 };
                 match packet {
                     Ok(packet) => {
+                        if matches!(packet, Packet::Size(_)) {
+                            shared.new_series();
+                        }
                         if let Some(frame) = frames.build(packet) {
                             self.shared.show(frame);
                             if let Some(ready) = self.ready.take() {
@@ -265,6 +302,7 @@ impl Pump {
                         return;
                     }
                 };
+                self.shared.new_series(); // Each one shows the present.
                 self.shared.show(Frame {
                     kind: FrameKind::Jpeg,
                     key: true,
@@ -329,7 +367,7 @@ mod tests {
 
     fn live() -> (Arc<Live>, Arc<Shared>) {
         let shared = Arc::new(Shared {
-            stage: Mutex::new(Stage { sender: Some(broadcast::channel(4).0), recent: Vec::new() }),
+            stage: Mutex::new(Stage { sender: Some(broadcast::channel(4).0), series: 0, recent: Vec::new() }),
             anew: Notify::new(),
             curtains: Arc::default(),
         });
@@ -391,6 +429,28 @@ mod tests {
         shared.show(frame(4, true));
         assert_eq!(numbers(&mut viewer, 2).await, [0, 4]);
         assert_eq!(numbers(&mut live.join(), 1).await, [4]);
+    }
+
+    #[tokio::test]
+    async fn catching_up_goes_on_until_a_picture_of_the_present_has_come() {
+        let (live, shared) = live();
+        let mut viewer = Arc::clone(&live).join();
+        shared.show(frame(0, true));
+        let phone = Arc::clone(&shared);
+        tokio::spawn(async move {
+            phone.anew.notified().await;
+            phone.show(frame(1, false)); // What the encoder still had.
+            phone.show(frame(2, true)); // A usual frame that stands alone, but of the same series.
+            phone.new_series();
+            phone.show(frame(3, true));
+            phone.show(frame(4, false));
+        });
+        let present = viewer.want_present();
+        let mut seen = Vec::new();
+        while !viewer.shows(present) {
+            seen.push(viewer.next().await.unwrap().micros);
+        }
+        assert_eq!(seen, [0, 1, 2, 3]);
     }
 
     #[tokio::test]

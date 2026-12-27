@@ -29,6 +29,9 @@ final class Showing {
     /** How long an app may take to come to the front after its icon was tapped. */
     private static final long OPENING_MILLIS = 4000;
 
+    /** What an app writes into a field within this time after a tap was not written by the person. */
+    private static final long ANSWER_MILLIS = 400;
+
     /** The screen is read again when it has been quiet for so long, to be prepared for the next finger. */
     private static final long QUIET_MILLIS = 80;
 
@@ -52,7 +55,7 @@ final class Showing {
     private Deed pending;
 
     private Writing writing;
-    private long keyboardTouched;
+    private long tappedAt;
     private Point down;
     private long downAt;
     private float path;
@@ -229,6 +232,7 @@ final class Showing {
             return;
         }
         flushWriting();
+        tappedAt = time;
         if (moved) {
             String key = edge(from, at, millis);
             put(new Deed(downAt, before, key != null ? pressed(key) : swiped(from, at, millis)));
@@ -267,7 +271,6 @@ final class Showing {
 
     /** The key at the lower right that searches, sends or goes on leaves no text behind. */
     private void keyboard(Windows.Window keyboard, Point at) {
-        keyboardTouched = downAt;
         Rect keys = keyboard.bounds;
         boolean corner =
                 at.x > keys.left + keys.width() * 4 / 5 && at.y > keys.top + keys.height() * 3 / 5;
@@ -300,9 +303,8 @@ final class Showing {
     }
 
     private void written(AccessibilityNodeInfo source, String text, boolean secret, long now) {
-        boolean byHand = now - keyboardTouched < 5000 || windows.now().keyboard();
-        if (!byHand) {
-            return; // The app has filled in something by itself.
+        if (now - tappedAt < ANSWER_MILLIS) {
+            return; // The app has filled it in because of the tap: a suggestion that was chosen, or a cross.
         }
         if (writing != null && !writing.node.equals(source)) {
             flushWriting();

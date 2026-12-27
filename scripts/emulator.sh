@@ -32,6 +32,8 @@ for _ in $(seq 300); do
 done
 [[ $(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') == 1 ]] || { echo "It does not start." >&2; exit 1; }
 adb shell settings put global hide_error_dialogs 1
+# An emulator believes that it has a real keyboard, and some versions then hide the one on the screen.
+adb shell settings put secure show_ime_with_hard_keyboard 1
 adb shell input keyevent KEYCODE_WAKEUP
 adb shell wm dismiss-keyguard
 echo "Android $(adb shell getprop ro.build.version.release) is ready."

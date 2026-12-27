@@ -9,6 +9,7 @@ import android.os.Process;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import org.json.JSONObject;
 
 /** Waits for the laptop, and ends everything when it has gone for good. */
 final class Server {
@@ -36,7 +37,8 @@ final class Server {
         main.postDelayed(leave, GRACE_MILLIS);
         Thread thread = new Thread(this::welcome, "door");
         thread.start();
-        Log.info("ready");
+        System.out.println("ready"); // For whoever has started us.
+        Log.listen(line -> spread("{\"log\":" + JSONObject.quote(line) + "}"));
     }
 
     private void welcome() {

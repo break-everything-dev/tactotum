@@ -66,6 +66,7 @@ final class Tell {
         json.endObject();
         json.name("keyboard").value(scene.keyboard());
         json.name("secret").value(look.secret);
+        json.name("blank").value(scene.isBlank());
         json.name("nodes").beginArray();
         for (Eyes.Thing thing : look.things) {
             writeThing(thing);

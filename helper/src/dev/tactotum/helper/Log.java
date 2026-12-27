@@ -1,13 +1,29 @@
 package dev.tactotum.helper;
 
+import java.util.function.Consumer;
+
 /**
- * Tells the laptop what happens here.
- *
- * <p>Goes to the output of the process, which the laptop reads, and not into the log of the phone, where other
- * programs could read it. Texts from the screen are never logged.
+ * Tells the laptop what happens here, over the connections that there are, and before there are any, through the output
+ * of the process. Nothing goes into the log of the phone, where other programs could read it. Texts from the screen are
+ * never logged, and nothing about codes.
  */
 final class Log {
+    private static volatile Consumer<String> listener;
+
     private Log() {}
+
+    static void listen(Consumer<String> to) {
+        listener = to;
+    }
+
+    private static void tell(String what) {
+        Consumer<String> to = listener;
+        if (to == null) {
+            System.out.println(what);
+        } else {
+            to.accept(what);
+        }
+    }
 
     /** Something that may fail without harm. */
     interface Attempt {
@@ -15,7 +31,7 @@ final class Log {
     }
 
     static void info(String what) {
-        System.out.println(what);
+        tell(what);
     }
 
     static void warn(String what, Throwable why) {
@@ -25,7 +41,7 @@ final class Log {
             where.append(i == 0 ? " at " : " < ").append(trace[i].getClassName()).append('.');
             where.append(trace[i].getMethodName()).append(':').append(trace[i].getLineNumber());
         }
-        System.err.println(what + ": " + why + where);
+        tell(what + ": " + why + where);
     }
 
     /** Does something that is not needed everywhere, and tells if it did not work. */

@@ -10,7 +10,7 @@ use playground::{APP, Playground, find, target};
 use tactotum_core::{
     gesture::{Direction, Gesture, Key, Target},
     ports::{Phone as _, PhoneError, Settled},
-    screen::Point,
+    screen::{Point, Screen},
 };
 use tactotum_device::Work;
 
@@ -50,15 +50,20 @@ async fn a_list_moves_and_what_has_moved_away_is_not_touched() {
     let error = phone.tap(&first, "Row 1").await.unwrap_err();
     assert_eq!(error, PhoneError::Gone);
 
-    // What is still there is found in its new place.
-    let still = moved
-        .nodes
-        .iter()
-        .find(|node| node.text.starts_with("Row") && first.nodes.iter().any(|old| old.text == node.text));
-    if let Some(still) = still {
-        phone.tap(&first, &still.text).await.unwrap();
-        phone.says(&format!("Tapped {}", still.text)).await;
-    }
+    // What is still there is found in its new place. There has to be something, or rows would have been skipped.
+    let rows = |screen: &Screen| -> Vec<String> {
+        screen
+            .nodes
+            .iter()
+            .filter(|node| node.text.starts_with("Row"))
+            .map(|node| node.text.clone())
+            .collect()
+    };
+    let (before, after) = (rows(&first), rows(&moved));
+    println!("scrolled from {before:?} to {after:?}");
+    let still = after.iter().find(|row| before.contains(row)).expect("no row was skipped");
+    phone.tap(&first, still).await.unwrap();
+    phone.says(&format!("Tapped {still}")).await;
     let moved = phone.look().await;
     // The title is called "list" as well. It cannot be moved, but it is clear what is meant.
     phone
@@ -133,13 +138,10 @@ async fn a_password_is_never_told_even_when_the_app_shows_it() {
 #[ignore = "needs a phone"]
 async fn a_web_page_is_read_and_touched_like_everything_else() {
     let phone = Playground::at("web").await;
-    let ready =
-        |screen: &tactotum_core::screen::Screen| screen.nodes.iter().any(|node| node.text == "Press here");
+    let ready = |screen: &Screen| screen.nodes.iter().any(|node| node.text == "Press here");
     let screen = phone.until("the page", ready).await;
     phone.tap(&screen, "Press here").await.unwrap();
-    let done = |screen: &tactotum_core::screen::Screen| {
-        screen.nodes.iter().any(|node| node.text == "Tapped in the page")
-    };
+    let done = |screen: &Screen| screen.nodes.iter().any(|node| node.text == "Tapped in the page");
     phone.until("the answer of the page", done).await;
 }
 
