@@ -11,6 +11,8 @@ use std::sync::Arc;
 
 use tactotum_store::Folders;
 
+pub use keyring::SystemKeyring;
+
 use crate::clock::SystemClock;
 use crate::world::World;
 
@@ -21,7 +23,7 @@ pub fn world(folders: &Folders) -> World {
         minds: Arc::new(mind::RealMinds),
         pilot: Arc::new(mind::RealPilot),
         desktop: Arc::new(desktop::RealDesktop::default()),
-        keyring: Arc::new(keyring::SystemKeyring::new(folders.all()[0])),
+        keyring: Arc::new(SystemKeyring::new(folders.all()[0])),
         clock: Arc::new(SystemClock),
     }
 }

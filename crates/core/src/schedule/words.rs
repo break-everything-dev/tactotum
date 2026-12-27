@@ -433,7 +433,12 @@ fn token(piece: &str) -> Result<Token, Misunderstood> {
         return Err(refusal);
     }
     if let Some((name, word)) = nearly(piece) {
-        return Ok(Token { word, written: piece.to_owned(), instead_of: Some(name) });
+        let instead_of = match word {
+            Word::Weekday(day, _) => super::say::weekday(day),
+            Word::Month(month) => super::say::month(month).unwrap_or(name),
+            _ => name,
+        };
+        return Ok(Token { word, written: piece.to_owned(), instead_of: Some(instead_of) });
     }
     let piece = crate::text::plain(piece, 40);
     Err(Misunderstood::new(

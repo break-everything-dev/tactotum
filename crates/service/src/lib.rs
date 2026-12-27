@@ -11,6 +11,7 @@ mod clockwork;
 mod desk;
 mod door;
 mod kernel;
+mod leftovers;
 mod log;
 mod notices;
 #[cfg(any(test, feature = "pretend"))]
@@ -25,5 +26,6 @@ mod watch;
 mod words;
 mod world;
 
+pub use leftovers::{Leftovers, leftovers};
 pub use log::VARIABLE as LOG_VARIABLE;
 pub use start::{Options, StartError, run};

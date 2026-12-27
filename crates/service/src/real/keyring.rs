@@ -37,6 +37,33 @@ impl SystemKeyring {
         HashMap::from([("application", "tactotum"), ("home", self.home.as_str()), ("name", name)])
     }
 
+    /// How many secrets of this Tactotum there are.
+    pub async fn count(&self) -> Result<usize, Failure> {
+        let service = self.open().await?;
+        let found = in_time(PATIENCE, service.search_items(self.all_marks())).await?;
+        Ok(found.unlocked.len() + found.locked.len())
+    }
+
+    /// Forgets all of them.
+    pub async fn forget_all(&self) -> Result<(), Failure> {
+        self.forget_marked(self.all_marks()).await
+    }
+
+    fn all_marks(&self) -> HashMap<&str, &str> {
+        HashMap::from([("application", "tactotum"), ("home", self.home.as_str())])
+    }
+
+    async fn forget_marked(&self, marks: HashMap<&str, &str>) -> Result<(), Failure> {
+        let service = self.open().await?;
+        let found = in_time(PATIENCE, service.search_items(marks)).await?;
+        let all: Vec<&Item<'_>> = found.unlocked.iter().chain(&found.locked).collect();
+        for item in all {
+            in_time(TYPING, item.unlock()).await?;
+            in_time(PATIENCE, item.delete()).await?;
+        }
+        Ok(())
+    }
+
     async fn open(&self) -> Result<SecretService<'static>, Failure> {
         // A new session each time: the keyring may have been restarted, and this is not done often.
         in_time(PATIENCE, SecretService::connect(EncryptionType::Dh)).await
@@ -110,14 +137,7 @@ impl Keyring for SystemKeyring {
     }
 
     async fn forget(&self, name: &str) -> Result<(), Failure> {
-        let service = self.open().await?;
-        let found = in_time(PATIENCE, service.search_items(self.marks(name))).await?;
-        let all: Vec<&Item<'_>> = found.unlocked.iter().chain(&found.locked).collect();
-        for item in all {
-            in_time(TYPING, item.unlock()).await?;
-            in_time(PATIENCE, item.delete()).await?;
-        }
-        Ok(())
+        self.forget_marked(self.marks(name)).await
     }
 }
 
@@ -136,6 +156,7 @@ mod tests {
             assert_eq!(keyring.get("code/test").await.unwrap(), Some(Secret(secret.into())));
         }
         assert!(keyring.has("code/test").await && !other.has("code/test").await);
+        assert_eq!((keyring.count().await.unwrap(), other.count().await.unwrap()), (1, 0));
         keyring.forget("code/test").await.unwrap();
         assert_eq!(keyring.get("code/test").await.unwrap(), None);
     }
