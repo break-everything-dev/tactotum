@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Lets a real model do small tasks on the made-up phone, and counts how many it gets right. No phone is needed.
-# Usage: scripts/real-models.sh qwen3:4b            each task three times
+# Usage: scripts/real-models.sh qwen3:4b            each task three times, in other words and on another phone each time
 #        scripts/real-models.sh qwen3:4b 5 lamp     five times, only tasks with "lamp" in their name
 # Ollama and the models come from their makers and are checked against the values below. They are kept in
 # target/ollama, or where TACTOTUM_OLLAMA says. An Ollama that is installed on this computer is left alone.
@@ -11,11 +11,13 @@ readonly VERSION=0.40.26
 readonly SHA256=af4d3fd9162092b20626fcf1c28903d45fffe4b32a58a10343121467122a802d
 # A name such as qwen3:4b may stand for another model tomorrow. These are the ones that docs/pilot.md speaks of.
 declare -rA MODELS=(
-    [qwen3.5:0.8b]=de63045f29755d4721c09d54c9b45c2dadb644f4fd7d604d4cac90d96049971c
     [qwen3:1.7b]=8f68893c685c3ddff2aa3fffce2aa60a30bb2da65ca488b61fff134a4d1730e7
     [qwen3:4b]=359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7
     [qwen3.5:4b]=d8b0f5e9760cd1682034f292d7ef72ec46f432149be0df7574bf2d6e92e38c04
-    [qwen3:8b]=500a1f067a9f782620b40bee6f7b0c89e17ae61f686b92c24933e4ca4b2b8b41
+    [qwen3.5:9b]=56671c2ab9385f9cfcb404638e32cd62d88e3501d44822208363c010179a3c90
+    [qwen3-vl:4b-instruct]=84f7ed8042fa7cdbd902f7dcb7d0370e032095047cc3244179f263b77b5bc318
+    [qwen3-vl:8b-instruct]=70e58e37beb15464e19aa903dedb2cba828b89c0fb186f75ff2738c7347b96eb
+    [gemma4:e4b]=dc35e8d9c6061baa6f0fa870975ab6932e2542b579b13ea0f199fa4bb7300c9c
 )
 
 model=${1:-}

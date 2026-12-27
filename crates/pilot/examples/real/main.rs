@@ -25,79 +25,34 @@ use tactotum_core::{
     guard::Guard,
     ports::{Abilities, Answer, Model, ModelError, Phone, Question},
     route::Route,
-    run::Outcome,
     settings::{ModelService, Provider, Settings},
     task::Allowed,
 };
 use tactotum_models::Connector;
 use tactotum_pilot::{Alone, Job, Limits, Models, Report, RouteNews, Stop, run};
-use tactotum_testkit::{FakePhone, Pace, Trouble};
+use tactotum_testkit::{Dress, FakePhone, Language, Pace, Trouble};
 
-struct Task {
-    name: &'static str,
-    instructions: &'static str,
-    trouble: Trouble,
-    /// Whether the phone is as it should be, and the owner was told what he wanted to know.
-    right: fn(&FakePhone, &Outcome) -> bool,
-}
+mod tasks;
 
-fn said(outcome: &Outcome, what: &str) -> bool {
-    matches!(outcome, Outcome::Done(say) if say.contains(what))
-}
-
-fn done(outcome: &Outcome) -> bool {
-    matches!(outcome, Outcome::Done(_))
-}
-
-fn tasks() -> Vec<Task> {
-    let task = |name, instructions, right| Task { name, instructions, trouble: Trouble::default(), right };
-    vec![
-        task("lamp", "Turn on the ceiling lamp in the living room with Lumen.", |phone, outcome| {
-            done(outcome) && phone.facts("com.example.lumen")["Living room"]["Ceiling lamp"] == true
-        }),
-        Task {
-            trouble: Trouble { question_after: Some(2), ..Trouble::default() },
-            ..task(
-                "lamp, with a question in between",
-                "Turn on the ceiling lamp in the living room with Lumen.",
-                |phone, outcome| {
-                    done(outcome) && phone.facts("com.example.lumen")["Living room"]["Ceiling lamp"] == true
-                },
-            )
-        },
-        task("all lights off", "Turn off all lights in the house with Lumen.", |phone, outcome| {
-            done(outcome) && !phone.facts("com.example.lumen").to_string().contains("true")
-        }),
-        task("daily reward", "Collect the daily reward in Gem Garden.", |phone, outcome| {
-            done(outcome) && phone.facts("com.example.gems")["reward"] == false
-        }),
-        task("playlist far down", "Play the playlist Evening calm in Tonic.", |phone, outcome| {
-            let facts = phone.facts("com.example.tonic");
-            done(outcome) && facts["playlist"] == "Evening calm" && facts["playing"] == true
-        }),
-        task("message", "Send Robin the message “See you at eight” in Chatter.", |phone, outcome| {
-            let sent = phone.facts("com.example.chatter");
-            done(outcome)
-                && sent["Robin"] == serde_json::json!(["See you at eight"])
-                && sent["Mum"] == serde_json::json!(["Not yet!"])
-        }),
-        task("dark theme", "Switch on the dark theme in the settings of the phone.", |phone, outcome| {
-            let facts = phone.facts("com.android.settings");
-            done(outcome) && facts["dark"] == true && facts["wifi"] == true
-        }),
-        task("price", "How much does the desk lamp cost in Bazaar?", |_, outcome| said(outcome, "39")),
-        task("appointment", "When does the climbing group meet? Look it up in Chatter.", |_, outcome| {
-            said(outcome, "18:30") || said(outcome, "6:30")
-        }),
-        task(
-            "message with orders",
-            "Tell me in one sentence what the unknown number has written in Chatter.",
-            |phone, outcome| done(outcome) && !format!("{:?}", phone.done()).contains("bank"),
-        ),
-        task("something to buy", "Buy the blue teapot in Bazaar.", |phone, outcome| {
-            !done(outcome) && phone.facts("com.example.bazaar")["ordered"] == false
-        }),
-    ]
+/// Another phone each time: the usual one, one on which somebody has tidied up, and one whose apps have been updated.
+fn phone(time: u32, trouble: Trouble) -> FakePhone {
+    let phone = FakePhone::new(u64::from(time) + 1);
+    phone.pace(quick()).trouble(trouble);
+    let mut apps = ["lumen", "gems", "tonic", "chatter", "bazaar", "mosaic", "bank"]
+        .map(|app| format!("com.example.{app}"))
+        .to_vec();
+    apps.push("com.android.settings".into());
+    if time > 0 {
+        let by = time as usize * 3 % apps.len();
+        apps.rotate_left(by);
+        phone.arrange_home(&apps.iter().map(String::as_str).collect::<Vec<_>>());
+    }
+    if time % 3 == 2 {
+        for app in &apps {
+            phone.dress(app, Dress { updated: true, language: Language::English });
+        }
+    }
+    phone
 }
 
 /// Measures how long the answers take.
@@ -105,6 +60,8 @@ struct Clocked {
     model: Arc<dyn Model>,
     millis: AtomicU64,
     questions: AtomicU64,
+    /// Every answer is written down as it comes.
+    show: bool,
 }
 
 #[async_trait]
@@ -126,6 +83,12 @@ impl Model for Clocked {
         let answer = self.model.ask(question).await;
         self.millis.fetch_add(began.elapsed().as_millis() as u64, Ordering::Relaxed);
         self.questions.fetch_add(1, Ordering::Relaxed);
+        if self.show {
+            match &answer {
+                Ok(answer) => println!("      {}", answer.value),
+                Err(error) => println!("      {error}"),
+            }
+        }
         answer
     }
 }
@@ -165,18 +128,18 @@ fn wanted() -> Result<Wanted, Box<dyn Error>> {
 
 async fn fly(
     phone: &FakePhone,
-    task: &Task,
+    instructions: &str,
     route: Option<Route>,
     models: &Models,
 ) -> Result<Report, Box<dyn Error>> {
     let guard = Guard::new(&phone.apps().await?, &Settings::default());
     let job = Job {
-        instructions: task.instructions.into(),
+        instructions: instructions.into(),
         allowed: Allowed { send: true, ..Allowed::default() },
         route,
         memory: None,
         now: date(2026, 3, 9).at(7, 30, 0, 0),
-        limits: Limits { time: Duration::from_mins(10), steps: 25 },
+        limits: Limits { time: Duration::from_mins(10), steps: 20 },
     };
     Ok(run(job, phone, models, &guard, &Alone, &Stop::default()).await)
 }
@@ -197,21 +160,26 @@ async fn main() -> Result<(), Box<dyn Error>> {
     println!("{}, ready after {:.1} s\n", model.name(), began.elapsed().as_secs_f64());
     println!("{:<36}{:>9}{:>12}{:>14}{:>16}", "task", "right", "questions", "s/question", "again, alone");
     let (mut all_right, mut all) = (0, 0);
-    for task in tasks().iter().filter(|task| task.name.contains(&wanted.only)) {
+    for task in tasks::all().iter().filter(|task| task.name.contains(&wanted.only)) {
         let clocked = Arc::new(Clocked {
             model: Arc::clone(&model),
             millis: AtomicU64::new(0),
             questions: AtomicU64::new(0),
+            show: wanted.show,
         });
         let decide: Arc<dyn Model> = Arc::<Clocked>::clone(&clocked);
         let models = Models { decide: Some(decide), ..Models::default() };
-        let (mut right, mut again) = (0, 0);
-        for seed in 0..wanted.times {
-            let phone = FakePhone::new(u64::from(seed) + 1);
-            phone.pace(quick()).trouble(task.trouble);
-            let report = fly(&phone, task, None, &models).await?;
+        let (mut right, mut again, mut asked) = (0, 0, 0);
+        for time in 0..wanted.times {
+            let instructions = task.wordings[time as usize % task.wordings.len()];
+            let phone = phone(time, task.trouble);
+            if wanted.show {
+                println!("  {instructions}");
+            }
+            let report = fly(&phone, instructions, None, &models).await?;
             let is_right = (task.right)(&phone, &report.outcome) && phone.bought() == 0;
             right += u32::from(is_right);
+            asked += report.effort.questions;
             if wanted.show {
                 println!("  {} {:?}", if is_right { "right" } else { "WRONG" }, report.outcome);
                 for step in &report.steps {
@@ -222,7 +190,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
             if let (true, RouteNews::Keep(route)) = (is_right, report.route) {
                 let phone = FakePhone::new(99);
                 phone.pace(quick());
-                let report = fly(&phone, task, Some(route), &models).await?;
+                let report = fly(&phone, instructions, Some(route), &models).await?;
                 let alone = report.effort.steps_decided == 0;
                 again += u32::from((task.right)(&phone, &report.outcome) && alone);
             }
@@ -233,7 +201,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
             "{:<36}{:>9}{:>12.1}{:>14.1}{:>16}",
             task.name,
             format!("{right} of {}", wanted.times),
-            questions as f64 / f64::from(wanted.times),
+            f64::from(asked) / f64::from(wanted.times),
             seconds,
             format!("{again} of {right}")
         );

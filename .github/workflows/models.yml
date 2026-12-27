@@ -8,16 +8,13 @@ on:
         description: Which model
         type: choice
         default: all
-        options: [all, "qwen3.5:0.8b", "qwen3:1.7b", "qwen3:4b", "qwen3.5:4b", "qwen3:8b"]
+        options: [all, "qwen3:4b", "qwen3.5:4b", "qwen3-vl:4b-instruct", "qwen3-vl:8b-instruct", "qwen3.5:9b", "gemma4:e4b", "qwen3:1.7b"]
       times:
-        description: How often each task is done
+        description: How often each task is done, in other words and on another phone each time
         default: "3"
       only:
         description: Only tasks with this in their name
         default: ""
-concurrency:
-  group: models-${{ github.ref }}
-  cancel-in-progress: false
 permissions:
   contents: read
 env:
@@ -32,7 +29,7 @@ jobs:
       matrix:
         model: >-
           ${{ fromJSON(inputs.model != 'all' && format('["{0}"]', inputs.model)
-          || '["qwen3.5:0.8b", "qwen3:1.7b", "qwen3:4b", "qwen3.5:4b", "qwen3:8b"]') }}
+          || '["qwen3:4b", "qwen3.5:4b", "qwen3-vl:4b-instruct", "qwen3-vl:8b-instruct", "qwen3.5:9b", "gemma4:e4b"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
