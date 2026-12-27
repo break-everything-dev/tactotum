@@ -15,7 +15,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use jiff::Timestamp;
-use tactotum_core::task::{Task, TaskId};
+use tactotum_core::task::{Task, TaskId, title_from};
 
 use crate::{StoreError, files};
 use document::Document;
@@ -85,20 +85,28 @@ impl TaskFolder {
         Ok(Some(TaskFile { task, changed, problem }))
     }
 
-    /// Keeps a task and says what it is called now. An empty id gets one from the title.
+    /// Keeps a task and says what it is called now. An empty id gets one from the title, and an empty title one from the
+    /// first words of the instructions.
     ///
     /// Only what has changed is written; comments, order and anything we do not know stay as they are. A file with a
     /// mistake in it is not touched.
     pub fn save(&self, task: &Task) -> Result<TaskId, StoreError> {
         files::private_folder(&self.path)?;
-        let id = if task.id.0.is_empty() {
+        let mut task = task.clone();
+        if task.id.0.is_empty() {
+            // The name of a file is typed now and then, so it is shorter than a title.
             let first_words = task.instructions.split_whitespace().take(6).collect::<Vec<_>>().join(" ");
-            let title = if task.title.trim().is_empty() { &first_words } else { &task.title };
+            let name = if task.title.trim().is_empty() {
+                task.title = title_from(&task.instructions);
+                &first_words
+            } else {
+                &task.title
+            };
             let taken = files::names(&self.path, ENDING)?;
-            TaskId(files::name_from(title, |name| taken.iter().any(|other| other.eq_ignore_ascii_case(name))))
-        } else {
-            task.id.clone()
-        };
+            let is_taken = |name: &str| taken.iter().any(|other| other.eq_ignore_ascii_case(name));
+            task.id = TaskId(files::name_from(name, is_taken));
+        }
+        let id = task.id.clone();
         let file = self.file(&id)?;
         let old = files::read(&file)?;
         let mut document = Document::parse(old.as_deref().unwrap_or_default());
@@ -106,7 +114,7 @@ impl TaskFolder {
         if let (Some(_), Some(what)) = (&old, problem) {
             return Err(StoreError::Mistake { file: format!("{}{ENDING}", id.0), what });
         }
-        fields::write(&mut document, &before, &Task { id: id.clone(), ..task.clone() });
+        fields::write(&mut document, &before, &task);
         let text = document.to_string();
         if old.as_ref() != Some(&text) {
             files::write(&file, text.as_bytes())?;

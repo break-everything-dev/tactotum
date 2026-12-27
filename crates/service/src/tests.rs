@@ -81,6 +81,10 @@ impl House {
         self.news = self.desk.listen();
     }
 
+    pub fn home(&self) -> &std::path::Path {
+        self.home.path()
+    }
+
     pub async fn ask(&self, request: Request) -> Reply {
         self.try_ask(request).await.unwrap()
     }

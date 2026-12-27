@@ -10,7 +10,7 @@ use jiff::Timestamp;
 use tactotum_core::memory::{JournalEntry, Notebook};
 use tactotum_core::phone::{PhoneId, Presence};
 use tactotum_core::run::{Effort, Outcome, Run, RunId};
-use tactotum_core::task::{Task, WhenInUse};
+use tactotum_core::task::{Task, WhenInUse, title_from};
 use tactotum_pilot::{Job, Limits, Models, Report, RouteNews, Stop};
 use tactotum_protocol::{Due, Failure, News};
 use tokio::time::Instant;
@@ -87,7 +87,7 @@ impl Desk {
         let mut state = self.state();
         let id = self.store.database.new_run_id(began).map_err(told)?;
         let task = wish.task();
-        let first_words = tactotum_core::text::plain(&task.instructions, 50);
+        let first_words = title_from(&task.instructions);
         let run = Run {
             id: id.clone(),
             task: Some(task.id.clone()).filter(|id| !id.0.is_empty() && !matches!(wish, Wish::Once(_))),

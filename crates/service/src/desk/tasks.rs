@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use jiff::Timestamp;
+use jiff::{Timestamp, ToSpan as _};
 use tactotum_core::schedule::{self, Misunderstood, Understood};
 use tactotum_core::task::{Memory, Task, TaskId};
 use tactotum_protocol::{Failure, News, Reading, Skip, TaskCard, Wish};
@@ -144,10 +144,8 @@ impl Desk {
         if shown.is_some() {
             task.id = TaskId::default();
         }
-        if !task.when.trim().is_empty()
-            && let Err(wrong) = schedule::read(&task.when, self.world.clock.zone().to_datetime(self.now()))
-        {
-            return Err(Failure { what: wrong.what, hint: Some(wrong.hint) });
+        if !task.when.trim().is_empty() {
+            task.when = self.when_to_keep(&task)?;
         }
         let id = self.store.tasks.save(&task).map_err(told)?;
         if let Some(mut route) = shown {
@@ -157,6 +155,39 @@ impl Desk {
         }
         self.read_tasks()?;
         self.task_card(&self.task(&id)?)
+    }
+
+    /// The schedule of a task as it is written down. What counts from today, such as "in 3 minutes" or "every other
+    /// Tuesday", would mean something else tomorrow. So that is kept in a sentence of ours, which always means the same.
+    fn when_to_keep(&self, task: &Task) -> Result<String, Failure> {
+        let when = task.when.trim();
+        let now = self.world.clock.zone().to_datetime(self.now());
+        // It may have been written by hand some days ago, and then it counts from there.
+        let known = self.task(&task.id).ok().filter(|known| known.file.task.when.trim() == when);
+        let is_known = known.is_some();
+        let understood = match known.and_then(|known| known.reading) {
+            Some(Ok(understood)) => understood,
+            _ => schedule::read(when, now)
+                .map_err(|wrong| Failure { what: wrong.what, hint: Some(wrong.hint) })?,
+        };
+        let another_day = now.saturating_add(8.days().hours(1).minutes(7));
+        let means_the_same = |text: &str, now| {
+            schedule::read(text, now).is_ok_and(|other| other.schedule == understood.schedule)
+        };
+        let ours = understood.schedule.to_string();
+        if means_the_same(when, another_day) || !means_the_same(&ours, another_day) {
+            return Ok(when.to_owned());
+        }
+        if is_known {
+            // What was left out or put off stays so.
+            let mut state = self.state();
+            if let Some(marks) = state.agenda.marks(&task.id).cloned() {
+                let marks = Marks { said: ours.clone(), ..marks };
+                self.store.database.put_marks(&task.id, Some(&marks)).map_err(told)?;
+                state.agenda.put(task.id.clone(), task.title.clone(), understood.schedule.clone(), marks);
+            }
+        }
+        Ok(ours)
     }
 
     /// Deletes a task with everything that belongs to it alone. Its runs stay until their time has come.

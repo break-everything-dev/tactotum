@@ -24,6 +24,7 @@ mod days;
 mod finish;
 mod hours;
 mod moments;
+mod named;
 mod parts;
 mod reader;
 mod say;
@@ -33,6 +34,7 @@ mod vocabulary;
 mod wish;
 mod words;
 
+pub use named::{Named, read_named};
 pub use wish::{Wish, take_out};
 
 use jiff::civil::{Date, DateTime, Time};

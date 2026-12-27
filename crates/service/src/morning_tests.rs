@@ -1,8 +1,10 @@
 //! What the owner finds when they come back: what went wrong, what was left out, and when it goes on.
 
+use std::time::Duration;
+
 use jiff::ToSpan as _;
 use tactotum_core::run::{Outcome, Run};
-use tactotum_core::task::{Task, WhenInUse};
+use tactotum_core::task::{Task, TaskId, WhenInUse};
 use tactotum_protocol::{News, Reply, Request, Skip, Status};
 
 use crate::tests::{House, done, lights, task};
@@ -30,7 +32,7 @@ async fn what_went_wrong_at_five_to_midnight_is_still_there_in_the_morning() {
     assert!(done(&house.ended().await));
     let failed = house.ended().await;
     assert!(matches!(failed.outcome, Some(Outcome::Failed(_))), "{failed:?}");
-    tokio::time::sleep(std::time::Duration::from_hours(8)).await;
+    tokio::time::sleep(Duration::from_hours(8)).await;
     // Not even a restart makes it good.
     house.restart();
     assert_eq!(titles(&status(&house).await.attention), ["Plants"]);
@@ -49,7 +51,7 @@ async fn what_went_wrong_at_five_to_midnight_is_still_there_in_the_morning() {
 async fn what_its_owner_has_wanted_is_nothing_that_went_wrong() {
     let mut house = House::new();
     house.save(Task { in_use: WhenInUse::Skip, ..lights("every day at 19:30") }).await;
-    tokio::time::sleep(std::time::Duration::from_secs(29 * 60 + 50)).await;
+    tokio::time::sleep(Duration::from_secs(29 * 60 + 50)).await;
     house.phones.in_hand().finger();
     assert!(matches!(house.ended().await.outcome, Some(Outcome::Skipped(_))));
     let id = house.save(lights("")).await;
@@ -135,4 +137,46 @@ async fn a_time_in_the_middle_of_a_wish_is_found() {
     );
     let nothing = ("Set an alarm at 7:30".into(), String::new(), String::new(), 0);
     assert_eq!(read("Set an alarm at 7:30").await, nothing);
+}
+
+#[tokio::test(start_paused = true)]
+async fn what_counts_from_today_is_written_down_so_that_it_means_the_same_tomorrow() {
+    let mut house = House::new();
+    let kept = async |house: &House, when: &str| {
+        let id = house.save(lights(when)).await;
+        house.desk.task(&id).unwrap().file.task
+    };
+    assert_eq!(kept(&house, "every day at 7:30 pm").await.when, "every day at 7:30 pm", "nothing to do");
+    assert_eq!(
+        kept(&house, "every other tuesday at noon").await.when,
+        "Every other Tuesday at 12:00, from 29 December 2026"
+    );
+    let soon = kept(&house, "in 3 minutes").await;
+    assert_eq!(soon.when, "On 27 December 2026 at 19:03");
+    house.ended().await;
+    let Reply::Reading(reading) = house.ask(Request::ReadSchedule { when: soon.when }).await else {
+        panic!("no reading")
+    };
+    assert!(reading.next.is_empty(), "it is over: {reading:?}");
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_schedule_that_was_written_by_hand_still_counts_from_the_day_on_which_it_was_written() {
+    let house = House::new();
+    let file = house.home().join("tasks/by-hand.md");
+    std::fs::write(&file, "---\nwhen: in 3 days at 9:00\n---\nOpen Gems.\n").unwrap();
+    // 26 December 2026, 11:00 in Paris.
+    let yesterday = std::time::UNIX_EPOCH + Duration::from_secs(1_798_279_200);
+    std::fs::File::options().write(true).open(&file).unwrap().set_modified(yesterday).unwrap();
+    house.desk.read_tasks().unwrap();
+    let id = TaskId("by-hand".into());
+    let next = || house.desk.task_card(&house.desk.task(&id).unwrap()).unwrap().reading.next;
+    assert_eq!(next(), ["2026-12-29T08:00:00Z".parse().unwrap()]);
+    house.ask(Request::Later { task: id.clone(), minutes: Some(30) }).await;
+    let later = next();
+    assert_eq!(later, ["2026-12-29T08:30:00Z".parse().unwrap()]);
+    tokio::time::sleep(Duration::from_hours(24)).await;
+    let task = house.desk.task(&id).unwrap().file.task;
+    house.save(Task { title: "Gems".into(), ..task }).await;
+    assert_eq!(next(), later, "another title is no other schedule");
 }
