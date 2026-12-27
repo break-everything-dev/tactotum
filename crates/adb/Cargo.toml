@@ -10,7 +10,7 @@ authors.workspace = true
 
 [dependencies]
 thiserror.workspace = true
-tokio.workspace = true
+tokio = { workspace = true, features = ["io-util", "macros", "net", "process", "rt", "time"] }
 tracing.workspace = true
 
 [lints]
