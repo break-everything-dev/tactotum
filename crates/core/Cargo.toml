@@ -1,0 +1,19 @@
+[package]
+name = "tactotum-core"
+description = "What a screen, a gesture, a task and a route are, and the guard that keeps away from money."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+jiff.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

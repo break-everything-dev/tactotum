@@ -1,0 +1,68 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+# The window needs Qt. Everything else is built and tested without it.
+default-members = [
+    "crates/core", "crates/adb", "crates/device", "crates/models", "crates/pilot", "crates/store",
+    "crates/protocol", "crates/service", "crates/cli", "crates/testkit",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.92"
+license = "MIT"
+repository = "https://github.com/break-everything-dev/tactotum"
+authors = ["The Tactotum contributors"]
+
+[workspace.dependencies]
+tactotum-core = { path = "crates/core" }
+tactotum-adb = { path = "crates/adb" }
+tactotum-device = { path = "crates/device" }
+tactotum-models = { path = "crates/models" }
+tactotum-pilot = { path = "crates/pilot" }
+tactotum-store = { path = "crates/store" }
+tactotum-protocol = { path = "crates/protocol" }
+tactotum-service = { path = "crates/service" }
+tactotum-testkit = { path = "crates/testkit" }
+
+async-trait = "0.1"
+jiff = { version = "1.1", features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1.55", default-features = false }
+tracing = "0.1"
+proptest = { version = "1", default-features = false, features = ["std"] }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+unused_qualifications = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+cast_possible_truncation = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+module_name_repetitions = "allow"
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+unwrap_used = "warn"
+expect_used = "warn"
+print_stdout = "warn"
+struct_excessive_bools = "allow" # What Android tells about a button is a row of switches.
+return_self_not_must_use = "allow"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+opt-level = 1
+debug = false

@@ -1,0 +1,17 @@
+[package]
+name = "tactotum-adb"
+description = "Talks to the ADB server: shells, files, sockets on the phone, pairing, who is connected."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

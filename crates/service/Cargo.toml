@@ -1,0 +1,25 @@
+[package]
+name = "tactotum-service"
+description = "The clock, notices, the queue of each phone and the socket."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[dependencies]
+tactotum-core.workspace = true
+tactotum-device.workspace = true
+tactotum-models.workspace = true
+tactotum-pilot.workspace = true
+tactotum-protocol.workspace = true
+tactotum-store.workspace = true
+jiff.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true
