@@ -268,6 +268,10 @@ pub enum Request {
         gesture: Gesture,
         /// The screen that it is meant for. `None`: whatever is there now.
         seen: Option<Generation>,
+        /// The look that the numbers of its nodes come from: [`Screen::look`] of an answer to [`Request::Look`].
+        /// Needed for nodes, and no use for places.
+        #[serde(default)]
+        look: Option<u64>,
         /// What it may do. `None`: a person does it and has decided for themselves. Programs that act for a person
         /// have to say what they were allowed. Money is out of bounds for everybody.
         #[serde(default)]

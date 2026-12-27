@@ -53,6 +53,7 @@ pub struct Desk {
     /// One run at a time on each phone, in the order in which they came.
     queues: Mutex<HashMap<PhoneId, Arc<tokio::sync::Mutex<()>>>>,
     pub lessons: Lessons,
+    looks: phones::Looks,
 }
 
 /// How everything stands.
@@ -100,6 +101,7 @@ impl Desk {
             leaving: watch::Sender::new(false),
             queues: Mutex::default(),
             lessons: Lessons::default(),
+            looks: phones::Looks::default(),
         });
         desk.close_unfinished_runs()?;
         desk.read_tasks()?;

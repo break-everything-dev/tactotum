@@ -1,6 +1,7 @@
 //! Phones: which there are, what is on them, and unlocking them.
 
-use std::sync::Arc;
+use std::collections::{HashMap, VecDeque};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use base64::Engine as _;
@@ -8,7 +9,7 @@ use tactotum_core::gesture::Gesture;
 use tactotum_core::guard::Guard;
 use tactotum_core::phone::{Phone, PhoneId, Reach};
 use tactotum_core::ports::PhoneError;
-use tactotum_core::screen::Generation;
+use tactotum_core::screen::{Generation, Screen};
 use tactotum_core::task::Allowed;
 use tactotum_device::{Code, Locked};
 use tactotum_protocol::{AppCard, Failure, NearbyPhone, News, PhoneCard, Reply, Secret, UnlockCode};
@@ -20,6 +21,37 @@ use crate::world::Handset;
 /// After something was done by hand, wait until nothing has moved for this long, but no longer than that.
 const QUIET: Duration = Duration::from_millis(150);
 const LONG_ENOUGH: Duration = Duration::from_secs(2);
+
+/// So many looks at a phone are remembered.
+const LOOKS: usize = 4;
+
+/// Something to be done by hand or for a program: see [`Request::Touch`](tactotum_protocol::Request::Touch).
+pub struct Touch {
+    pub gesture: Gesture,
+    pub seen: Option<Generation>,
+    pub look: Option<u64>,
+    pub allowed: Option<Allowed>,
+}
+
+/// What clients were shown lately, so that they can speak of it by numbers.
+#[derive(Default)]
+pub struct Looks(Mutex<HashMap<PhoneId, VecDeque<Screen>>>);
+
+impl Looks {
+    fn keep(&self, phone: &PhoneId, screen: &Screen) {
+        let mut looks = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let looks = looks.entry(phone.clone()).or_default();
+        looks.push_back(screen.clone());
+        if looks.len() > LOOKS {
+            looks.pop_front();
+        }
+    }
+
+    fn find(&self, phone: &PhoneId, look: u64) -> Option<Screen> {
+        let looks = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        looks.get(phone)?.iter().rev().find(|screen| screen.look == look).cloned()
+    }
+}
 
 /// What the code of a phone is called in the keyring.
 fn code_name(phone: &PhoneId) -> String {
@@ -93,13 +125,8 @@ impl Desk {
     }
 
     /// Does something by hand, or for a program. It goes past the guard like everything else.
-    pub async fn touch(
-        &self,
-        phone: &PhoneId,
-        gesture: Gesture,
-        seen: Option<Generation>,
-        allowed: Option<Allowed>,
-    ) -> Result<(), Failure> {
+    pub async fn touch(&self, phone: &PhoneId, touch: Touch) -> Result<(), Failure> {
+        let Touch { gesture, seen, look, allowed } = touch;
         // A program does not get in the way of a task. A person may.
         let queue = self.queue(phone);
         let _turn =
@@ -107,9 +134,13 @@ impl Desk {
         // Whoever does it with their own hand has decided to send or delete something.
         let allowed = allowed.unwrap_or(Allowed { send: true, delete: true, apps: Vec::new() });
         let handset = self.handset(phone).await?;
-        let screen = handset.look().await.map_err(lost)?;
+        // Numbers of nodes belong to one look. The phone finds the thing that had the number then, wherever it is now.
+        let screen = match look {
+            Some(look) => self.looks.find(phone, look).ok_or_else(changed)?,
+            None => handset.look().await.map_err(lost)?,
+        };
         if seen.is_some_and(|seen| seen != screen.generation) {
-            return Err(failure("the screen has changed since it was looked at", "Look again."));
+            return Err(changed());
         }
         let guard = self.guard(&*handset).await?;
         let cleared =
@@ -136,8 +167,9 @@ impl Desk {
             }
         }
         if picture.as_ref().is_some_and(|picture| picture.generation != screen.generation) {
-            return Err(failure("the screen has changed while it was looked at", "Look again."));
+            return Err(changed());
         }
+        self.looks.keep(phone, &screen);
         let picture = picture.map(|picture| base64::engine::general_purpose::STANDARD.encode(picture.bytes));
         Ok(Reply::Seen { screen: Box::new(screen), picture })
     }
@@ -201,6 +233,10 @@ impl Desk {
         handset.lock().await.map_err(phone_trouble)?;
         handset.unlock(code.as_ref()).await.map_err(|locked| still_locked(&locked))
     }
+}
+
+fn changed() -> Failure {
+    failure("the screen has changed since it was looked at", "Look again.")
 }
 
 fn in_use_by_a_task() -> Failure {

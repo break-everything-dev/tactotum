@@ -85,8 +85,9 @@ impl Hands {
         let request = Request::Look { phone: phone.clone(), picture: None };
         let Reply::Seen { screen, .. } = self.ask(request).await? else { return Err(say(&strange())) };
         let gesture = again(gesture, old.as_ref(), &screen)?;
-        let (seen, allowed) = (Some(screen.generation), Some(self.allowed.clone()));
-        self.ask(Request::Touch { phone: phone.clone(), gesture, seen, allowed }).await?;
+        let (seen, look) = (Some(screen.generation), Some(screen.look));
+        let allowed = Some(self.allowed.clone());
+        self.ask(Request::Touch { phone: phone.clone(), gesture, seen, look, allowed }).await?;
         self.look(phone, false).await
     }
 

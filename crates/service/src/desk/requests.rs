@@ -6,6 +6,7 @@ use tactotum_core::schedule;
 use tactotum_protocol::{Failure, News, Reply, Request, VERSION};
 
 use super::Desk;
+use super::phones::Touch;
 use crate::runner::Wish;
 use crate::store::{failure, phone_trouble};
 
@@ -52,8 +53,8 @@ impl Desk {
             Request::StopShowing { phone } => self.stop_showing(&phone).await.map(Reply::Shown),
             Request::CancelShowing { phone } => self.cancel_showing(&phone).await.map(done),
             Request::Mirror { .. } => Err(failure("this connection cannot show the screen", None)),
-            Request::Touch { phone, gesture, seen, allowed } => {
-                self.touch(&phone, gesture, seen, allowed).await.map(done)
+            Request::Touch { phone, gesture, seen, look, allowed } => {
+                self.touch(&phone, Touch { gesture, seen, look, allowed }).await.map(done)
             }
             Request::Look { phone, picture } => self.look(&phone, picture).await,
             Request::Wake { phone } => self.wake(&phone).await.map(done),
