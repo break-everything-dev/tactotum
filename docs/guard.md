@@ -8,12 +8,12 @@ at, the gesture, and what the task may do. It answers with the cleared gesture o
 
 | Refusal | What it means | What the pilot does |
 |---|---|---|
-| `App` | the app in front, or the one to be opened, deals with money | ends the run |
+| `App` | the app in front, or the one to be opened, deals with money | ends the run, already when a model only names it |
 | `Money` | the screen is a till: a checkout, a payment sheet, a field for a card | ends the run |
 | `Pay` | this one button would pay; the rest of the screen is harmless | tells the model once, then ends the run |
 | `OnlyYou` | captchas, passwords, the lock, USB debugging, unknown sources, calls for help | ends the run and says so |
-| `Send`, `Delete` | the task was not allowed to do this | asks the owner |
-| `NotThisApp` | the task may only use other apps | tells the model |
+| `Send`, `Delete` | the task was not allowed to do this | asks the owner. A yes counts for this one gesture |
+| `NotThisApp` | the task may only use other apps | tells the model once, then ends the run |
 
 `Pay`, `Money`, `App` and `OnlyYou` cannot be allowed by anybody. `Allowed` only opens the gates `Send` and `Delete`.
 

@@ -18,5 +18,11 @@ What users notice. The format follows [Keep a Changelog](https://keepachangelog.
 - A service that keeps the time, does one thing at a time on each phone, makes up for what a sleeping laptop has missed, and
   gives the phone back as it was. Films and pictures are thrown away after three days.
 - Notebooks and journals for tasks that go on from where they stopped.
+- Tasks are worked out by a model once and then done from memory, without asking it again. If an app has changed, only the
+  part that does not fit any more is worked out anew.
+- Showing a task on the phone instead of describing it: it becomes plain English with the doubtful places marked.
+- Models of your choice, on your own computer with Ollama or from Anthropic, OpenAI, Google and others that speak like them.
+- Money is out of bounds: banks, tills and buttons that pay are refused by the program itself, whatever a model wants.
+  Messages are only sent and things only deleted if the task may, or if you say yes to that one message.
 - The command `tactotum` for everything that the window can do, with JSON for scripts.
 - `tactotum mcp`, with which Claude and other assistants can use the phone and the schedule, without ever touching money.
