@@ -60,8 +60,8 @@ pub fn view(known: &Known) -> View {
         0 => "None yet".into(),
         count => counted(count, "task", "tasks"),
     });
-    let mut pages = vec![entry("today", "Today", String::new())];
-    let _coming = [
+    let mut pages = vec![
+        entry("today", "Today", String::new()),
         entry("tasks", "Tasks", tasks.unwrap_or_default()),
         entry("show", "Show me", showing(known)),
         entry("phone", "Phone", phone(known)),

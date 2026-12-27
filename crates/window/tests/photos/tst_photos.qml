@@ -73,5 +73,39 @@ Item {
             dress(look);
             takeAll("today-" + look.tag);
         }
+
+        function test_tasks_data() {
+            return looks(["quiet", "many", "fresh"]).filter(look => wanted("tasks-" + look.tag));
+        }
+
+        function test_tasks(look) {
+            begin(look.scene);
+            dress(look);
+            main.window.go("tasks", "", "");
+            takeAll("tasks-" + look.tag);
+        }
+
+        function test_editor_data() {
+            return looks(["old", "new", "doubt"]).filter(look => wanted("editor-" + look.tag));
+        }
+
+        function test_editor(look) {
+            begin("quiet");
+            dress(look);
+            main.window.go("task", look.scene === "old" ? "language-lesson" : "", look.scene === "doubt" ? "Water the plants on the balcony" : "");
+            settle();
+            if (look.scene === "doubt") {
+                const when = find("When?");
+                when.text = "when the cat sneezes";
+                when.textEdited();
+            }
+            takeAll("editor-" + look.tag);
+            if (look.scene === "old") {
+                press("Everything else");
+                const page = all(main.window.contentItem).find(item => item instanceof Scroll);
+                page.contentY = page.contentHeight - page.height;
+                take("editor-" + look.tag + "-end", main.window.contentItem);
+            }
+        }
     }
 }

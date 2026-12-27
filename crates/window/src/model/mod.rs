@@ -7,7 +7,9 @@
 pub mod colours;
 pub mod day;
 pub mod diff;
+pub mod editor;
 pub mod known;
 pub mod schedule;
 pub mod shell;
+pub mod tasks;
 pub mod time;

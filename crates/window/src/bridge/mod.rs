@@ -6,10 +6,12 @@
 
 pub mod application;
 pub mod day;
+pub mod editor;
 pub mod glass;
 pub mod look;
 pub mod rows;
 pub mod shell;
+pub mod tasks;
 #[cfg(feature = "testing")]
 pub mod testing;
 mod value;

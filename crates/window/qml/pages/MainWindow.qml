@@ -9,13 +9,35 @@ Window {
     id: window
 
     required property Shell shell
+    // One of the pages on the left, or `task` and `run`, which lie behind them.
     property string page: "today"
+    // What the page is about: a task, a run, or words to begin with.
+    property string about: ""
+    property string words: ""
     // Whether the whole program ends. Qt closes every window for that, and stays if one of them objects.
     property bool leaving: false
 
     // Closed, while the service goes on.
     signal hidden
     signal quitWanted
+
+    // Goes to another page, unless there is something on this one that would be lost.
+    function go(page: string, about: string, words: string) {
+        const leaving = content.item as EditorPage;
+        if (leaving && !leaving.mayLeave()) {
+            leaving.closed.connect(() => window.go(page, about, words));
+            return;
+        }
+        turn(page, about, words);
+    }
+
+    function turn(page: string, about: string, words: string) {
+        content.sourceComponent = null;
+        window.about = about;
+        window.words = words;
+        window.page = page;
+        content.sourceComponent = Qt.binding(() => content.pages[window.page]);
+    }
 
     function say(words: string, trouble: bool) {
         notice.trouble = trouble;
@@ -70,8 +92,11 @@ Window {
         width: Math.min(implicitWidth, window.width * 0.3)
         height: parent.height
         view: window.shell.view
-        page: window.page
-        onAsked: page => window.page = page
+        page: ({
+                "task": "tasks",
+                "run": "today"
+            })[window.page] ?? window.page
+        onAsked: page => window.go(page, "", "")
         onPausePressed: window.shell.togglePause()
     }
 
@@ -103,7 +128,9 @@ Window {
         id: content
 
         readonly property var pages: ({
-                "today": today
+                "today": today,
+                "tasks": tasks,
+                "task": task
             })
 
         anchors.left: rail.right
@@ -117,7 +144,29 @@ Window {
     Component {
         id: today
 
-        TodayPage {}
+        TodayPage {
+            onTaskWanted: task => window.go("task", task, "")
+            onNewTaskWanted: words => window.go("task", "", words)
+        }
+    }
+
+    Component {
+        id: tasks
+
+        TasksPage {
+            onTaskWanted: task => window.go("task", task, "")
+            onNewTaskWanted: words => window.go("task", "", words)
+        }
+    }
+
+    Component {
+        id: task
+
+        EditorPage {
+            task: window.about
+            words: window.words
+            onClosed: window.turn("tasks", "", "")
+        }
     }
 
     // A slip of paper at the lower edge. What went well goes away by itself.
@@ -155,7 +204,7 @@ Window {
 
             Shortcut {
                 sequence: "Ctrl+" + (way.index + 1)
-                onActivated: window.page = way.modelData.key
+                onActivated: window.go(way.modelData.key, "", "")
             }
         }
     }

@@ -10,7 +10,7 @@ use tactotum_protocol::Failure;
 /// Why the service cannot be started, and what to do.
 pub type CannotStart = Failure;
 
-const PROGRAM: &str = "tactotum";
+const SERVICE: &str = "tactotum";
 
 /// Starts `tactotum service` and leaves it to itself: it goes on when the window ends.
 pub fn start_service() -> Result<(), CannotStart> {
@@ -35,6 +35,6 @@ fn find() -> Option<PathBuf> {
     beside
         .into_iter()
         .chain(env::split_paths(&path))
-        .map(|folder| folder.join(PROGRAM))
+        .map(|folder| folder.join(SERVICE))
         .find(|program| program.is_file())
 }
