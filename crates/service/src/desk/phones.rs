@@ -22,6 +22,9 @@ use crate::world::Handset;
 const QUIET: Duration = Duration::from_millis(150);
 const LONG_ENOUGH: Duration = Duration::from_secs(2);
 
+/// An app that was opened a moment ago is in front before it has drawn anything. It is given so long.
+const DRAWN: Duration = Duration::from_secs(5);
+
 /// So many looks at a phone are remembered.
 const LOOKS: usize = 4;
 
@@ -176,12 +179,13 @@ impl Desk {
     pub async fn look(&self, phone: &PhoneId, picture: Option<u32>) -> Result<Reply, Failure> {
         let handset = self.handset(phone).await?;
         let guard = self.guard(&*handset).await?;
+        let screen = look_at_something(&*handset).await?;
         let picture = match picture {
             Some(longest) => Some(handset.picture(longest.clamp(200, 2000)).await.map_err(lost)?),
             None => None,
         };
         // The list comes last, so that the picture shows nothing that the guard has not seen.
-        let screen = handset.look().await.map_err(lost)?;
+        let screen = if picture.is_some() { handset.look().await.map_err(lost)? } else { screen };
         for package in screen.windows.iter().chain([&screen.package]) {
             if let Some(app) = guard.app(package) {
                 return Err(failure(format!("{} is out of bounds: {}", app.label, app.why), None));
@@ -253,6 +257,18 @@ impl Desk {
         let code = self.code(phone).await?;
         handset.lock().await.map_err(phone_trouble)?;
         handset.unlock(code.as_ref()).await.map_err(|locked| still_locked(&locked))
+    }
+}
+
+/// Looks until there is something to see, or until it is clear that there will not be: a game, say.
+async fn look_at_something(handset: &dyn Handset) -> Result<Screen, Failure> {
+    let begun = tokio::time::Instant::now();
+    loop {
+        let screen = handset.look().await.map_err(lost)?;
+        if !screen.nodes.is_empty() || begun.elapsed() >= DRAWN {
+            return Ok(screen);
+        }
+        handset.settle(QUIET, LONG_ENOUGH).await.map_err(lost)?;
     }
 }
 

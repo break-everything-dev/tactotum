@@ -7,6 +7,7 @@ use async_trait::async_trait;
 use jiff::tz::TimeZone;
 use jiff::{SignedDuration, Timestamp};
 use serde_json::json;
+use tactotum_core::gesture::Gesture;
 use tactotum_core::memory::Notebook;
 use tactotum_core::phone::PhoneId;
 use tactotum_core::run::{Outcome, Run, RunId};
@@ -266,6 +267,30 @@ async fn it_asks_before_it_sends_something_and_takes_silence_for_a_no() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_bank_that_was_left_open_does_not_stop_a_task_that_has_nothing_to_do_with_it() {
+    let mut house = House::new();
+    let (phone, bank) = (PhoneId("made-up".into()), "com.example.examplebank");
+    let gesture = Gesture::Open { package: bank.into() };
+    let open = || Request::Touch {
+        phone: phone.clone(),
+        gesture: gesture.clone(),
+        seen: None,
+        look: None,
+        allowed: None,
+    };
+    assert!(house.desk.ask(open()).await.is_err(), "not even by hand");
+    // Its owner has opened it.
+    let harmless = Settings { harmless: vec![bank.into()], ..Settings::default() };
+    house.ask(Request::SaveSettings(Box::new(harmless))).await;
+    house.ask(open()).await;
+    house.ask(Request::SaveSettings(Box::default())).await;
+    let id = house.save(lights("")).await;
+    house.run_now(&id).await;
+    let run = house.ended().await;
+    assert!(done(&run), "{run:?}");
+}
+
+#[tokio::test(start_paused = true)]
 async fn two_tasks_at_the_same_time_are_done_one_after_the_other() {
     let mut house = House::new();
     house.save(lights("every day at 19:30")).await;
@@ -398,7 +423,7 @@ async fn what_was_shown_becomes_a_task_with_its_route() {
     let mut house = House::new();
     let phone = PhoneId("made-up".into());
     house.ask(Request::StartShowing { phone: phone.clone() }).await;
-    let gesture = tactotum_core::gesture::Gesture::Open { package: "com.example.lumen".into() };
+    let gesture = Gesture::Open { package: "com.example.lumen".into() };
     house.ask(Request::Touch { phone: phone.clone(), gesture, seen: None, look: None, allowed: None }).await;
     house.hear(|news| if let News::Saw { .. } = news { Some(()) } else { None }).await;
     let Reply::Shown(shown) = house.ask(Request::StopShowing { phone }).await else {

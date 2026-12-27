@@ -21,7 +21,10 @@ use crate::world::{Film, Handset, Hold};
 /// How long to give a phone that does not say when it was touched last before asking it again.
 const ASK_AGAIN: Duration = Duration::from_secs(15);
 /// Putting the phone back must not take for ever if it is gone.
-const PUTTING_BACK: Duration = Duration::from_secs(10);
+const PUTTING_BACK: Duration = Duration::from_secs(15);
+/// Going to the home screen is over when nothing has moved for this long, but at the latest after that.
+const QUIET: Duration = Duration::from_millis(150);
+const GONE_HOME: Duration = Duration::from_secs(3);
 
 type Checked<T> = std::result::Result<T, Outcome>;
 
@@ -167,6 +170,24 @@ impl Runner {
         self.in_time(unlocked, needs_you).await
     }
 
+    /// Goes to the home screen if the owner has left something open that is out of bounds. It has nothing to do with
+    /// the task, so it neither ends the run nor gets into the film.
+    pub async fn leave_what_is_out_of_bounds(&self, handset: &dyn Handset, guard: &Guard) -> Checked<()> {
+        let leave = async {
+            let screen = handset.look().await.map_err(|error| error.to_string())?;
+            if guard.about_money(&screen).is_some() {
+                self.go_home(handset).await?;
+                handset.settle(QUIET, GONE_HOME).await.map_err(|error| error.to_string())?;
+            }
+            Ok::<_, String>(())
+        };
+        if let Err(why) = self.unless_stopped(leave).await? {
+            // The pilot looks again, and ends the run if it has to.
+            tracing::debug!(why, "the phone stays where it is");
+        }
+        Ok(())
+    }
+
     /// Begins to use the phone.
     pub async fn hold(&self, handset: &dyn Handset, guard: &Guard) -> Checked<Box<dyn Hold>> {
         let work = Work {
@@ -227,6 +248,10 @@ impl Runner {
         };
         if tokio::time::timeout(PUTTING_BACK, back).await.is_err() {
             tracing::warn!("the phone did not answer while it was put back");
+            if lock {
+                let what = "The phone did not answer when it should have been locked.".to_owned();
+                self.desk.tell(News::Problem(Failure { what, hint: Some("See whether it is.".to_owned()) }));
+            }
         }
     }
 

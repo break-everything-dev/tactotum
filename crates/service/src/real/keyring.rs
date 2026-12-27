@@ -85,7 +85,7 @@ fn wrong(error: &Error) -> Failure {
         }
         // What the bus says may be anything, but never the secret: that is encrypted.
         other => {
-            tracing::warn!(error = %tactotum_core::text::plain(&other.to_string(), 200), "the keyring refuses");
+            tracing::debug!(error = %tactotum_core::text::plain(&other.to_string(), 200), "the keyring refuses");
             failure("the keyring cannot be used", "Install and open KWallet or GNOME Keyring.")
         }
     }

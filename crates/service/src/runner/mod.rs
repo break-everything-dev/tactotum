@@ -13,6 +13,7 @@ use tactotum_core::run::{Effort, Outcome, Run, RunId};
 use tactotum_core::task::Task;
 use tactotum_pilot::{Job, Limits, Models, Report, RouteNews, Stop};
 use tactotum_protocol::{Due, Failure, News};
+use tokio::time::Instant;
 
 use crate::desk::{Desk, Running, notebook_of};
 use crate::notices;
@@ -171,14 +172,20 @@ impl Runner {
             let models = models.clone();
             async move { notices::get_ready(&models).await }
         });
+        let begun = Instant::now();
+        let took = |what: &str| tracing::debug!(millis = begun.elapsed().as_millis() as u64, "{what}");
         let opened = self.open(phone, &**handset).await;
         if opened.is_err() {
             warming.abort();
         }
         opened?;
+        took("the phone is open");
         let guard = self.desk.guard(&**handset).await.map_err(|failure| failed(&failure))?;
+        self.leave_what_is_out_of_bounds(&**handset, &guard).await?;
         let hold = self.hold(&**handset, &guard).await?;
+        took("the phone is ours");
         let film = self.film(&**handset).await;
+        took("the pilot begins");
         let companion = Companion::new(self, handset.clone(), film.as_ref().map(|film| film.position()));
         companion.look_ahead();
 
@@ -201,6 +208,7 @@ impl Runner {
         };
         let done = tokio::time::timeout(limit, done).await;
         abort.abort();
+        took("the pilot has ended");
         if let Some(film) = film {
             match film.finish().await {
                 Ok(_) => self.note(|running| running.run.film = true),
@@ -208,6 +216,7 @@ impl Runner {
             }
         }
         hold.end().await;
+        took("the phone is let go");
         match done {
             Ok(Ok(report)) => Ok(Result { outcome: report.outcome.clone(), report: Some(report) }),
             Ok(Err(stumbled)) => {

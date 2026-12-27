@@ -53,12 +53,16 @@ fn line(tree: &Tree<'_>, id: NodeId, node: &Node) -> Option<String> {
         // What stands on a button is said with the button.
         let on_a_button = tree.touched(id).is_some();
         let says = node.says();
-        return (!on_a_button && !says.trim().is_empty()).then(|| format!("- “{}”", plain(says, LONGEST)));
+        // A tab is often called the same as the text in it.
+        let around = node.parent.and_then(|around| tree.screen().node(around));
+        let said_already = around.is_some_and(|around| is_same(around.says(), says));
+        return (!on_a_button && !said_already && !says.trim().is_empty())
+            .then(|| format!("- “{}”", plain(says, LONGEST)));
     }
     if node.editable {
         return Some(field(id, node));
     }
-    let label = plain(&tree.label(id), LONGEST);
+    let label = label(tree, id);
     let kind = if node.checkable {
         "switch"
     } else if node.scrollable && !node.touchable() {
@@ -87,6 +91,22 @@ fn line(tree: &Tree<'_>, id: NodeId, node: &Node) -> Option<String> {
         add("can be held");
     }
     Some(line)
+}
+
+/// What a thing is called. Many say the same twice, for eyes and for ears.
+fn label(tree: &Tree<'_>, id: NodeId) -> String {
+    let own = tree.texts(id);
+    let mut said: Vec<&str> = Vec::new();
+    for text in if own.is_empty() { tree.beside(id) } else { own } {
+        if !said.iter().any(|before| is_same(before, text)) {
+            said.push(text);
+        }
+    }
+    plain(&said.join(", "), LONGEST)
+}
+
+fn is_same(one: &str, other: &str) -> bool {
+    one.trim().to_lowercase() == other.trim().to_lowercase()
 }
 
 /// A field is called after its hint and not after what stands near it: that may be somebody's message.
@@ -167,6 +187,25 @@ mod tests {
         let switch = Node { parent, checkable: true, class: "Switch".into(), ..button("", 0) };
         let list = list(&screen(vec![row, label, switch]));
         assert_eq!(list.lines().skip(1).collect::<Vec<_>>(), ["[2] switch “Ceiling lamp”, off"]);
+    }
+
+    /// As the clock of Android has them.
+    #[test]
+    fn a_tab_that_says_its_name_twice_says_it_once() {
+        let tab = |name: &str, clickable| Node {
+            description: name.into(),
+            clickable,
+            class: "LinearLayout".into(),
+            ..button("", 0)
+        };
+        let text = |name: &str, parent| Node {
+            text: name.to_uppercase(),
+            parent: Some(NodeId(parent)),
+            ..Node::default()
+        };
+        let tabs = vec![tab("Alarm", true), text("Alarm", 0), tab("Clock", false), text("Clock", 2)];
+        let list = list(&screen(tabs));
+        assert_eq!(list.lines().skip(1).collect::<Vec<_>>(), ["[0] button “Alarm”", "- “Clock”"]);
     }
 
     #[test]

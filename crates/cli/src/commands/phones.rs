@@ -25,7 +25,7 @@ impl Desk {
                 Link::Usb => "cable",
                 Link::WifiPaired => "Wi-Fi",
                 Link::WifiPlain => "Wi-Fi, not encrypted",
-                Link::Emulator => "made up",
+                Link::Emulator => "emulator",
             };
             let reach = match phone.reach {
                 Reach::Ready => "ready",
