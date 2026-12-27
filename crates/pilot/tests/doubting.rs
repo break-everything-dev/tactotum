@@ -230,3 +230,30 @@ async fn nobody_says_that_something_was_bought() {
     assert_eq!(report.outcome, Outcome::Money(says.into()));
     assert_eq!(phone.facts("com.example.bazaar")["ordered"], false);
 }
+
+#[tokio::test(start_paused = true)]
+async fn a_plan_ends_where_another_page_begins() {
+    let phone = FakePhone::default();
+    let mut job = job("Open Chatter. Tell Robin “I am late”. Then tell Mum “Good night”.");
+    job.allowed.send = true;
+    let button = || json!({ "act": "tap", "on": "\"Send\"" });
+    let write = |text: &str| json!({ "act": "write", "on": "Write a message", "text": text });
+    let model = script([
+        json!([{ "act": "open", "app": "Chatter" }]),
+        json!([{ "act": "tap", "on": "\"Robin\"" }]),
+        json!([write("I am late")]),
+        json!([button()]),
+        // This is what two models wanted, all at once, on the page of Robin: back, the second line, and write to Mum.
+        json!([{ "act": "tap", "on": "Navigate up" }, { "act": "tap", "on": 2 }, write("Good night"), button()]),
+        // It only closed the keyboard, so once more.
+        json!([{ "act": "tap", "on": "Navigate up" }]),
+        json!([{ "act": "tap", "on": "\"Mum\"" }]),
+        json!([write("Good night")]),
+        json!([button()]),
+        json!([{ "act": "done", "say": "Both know." }]),
+    ]);
+    is_done(&fly(&phone, job, &models(&model)).await);
+    let sent = phone.facts("com.example.chatter");
+    assert_eq!(sent["Robin"], json!(["I am late"]), "what was meant for Mum went to Robin");
+    assert_eq!(sent["Mum"], json!(["Not yet!", "Good night"]));
+}

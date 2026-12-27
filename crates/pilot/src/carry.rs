@@ -16,8 +16,8 @@ use tokio::time::Instant;
 use crate::{
     flight::{Flight, Going, lost},
     hands::{Act, Did},
-    trace::told,
-    view::View,
+    trace::{Deed, told},
+    view::{View, title},
     wishes::{Decision, Wish},
     work::{Asked, sentence},
 };
@@ -73,7 +73,13 @@ impl Flight<'_> {
                 break;
             }
             if index > 0 {
-                self.settle_shortly().await?;
+                // The rest of a plan is only good for the page that it was made for. Small models count the lines of pages
+                // that they have not seen yet, and would write to whoever happens to be there.
+                let stays = self.trace.last().is_some_and(stays_on_its_page);
+                let now = self.arrive().await?;
+                if !stays || now.package != screen.package || title(&now) != title(&screen) {
+                    break;
+                }
                 match &looks {
                     Some(looks) => match self.wait_for(looks).await? {
                         Some((now, found)) => (screen, node) = (now, Some(found)),
@@ -260,6 +266,17 @@ impl Flight<'_> {
     pub async fn settle_shortly(&mut self) -> Going<()> {
         let quiet = Duration::from_millis(60);
         self.phone.settle(quiet, Duration::from_millis(200)).await.map(|_| ()).map_err(|error| lost(&error))
+    }
+}
+
+/// Nothing that was done like this leads to another page. A button may, and if it does not for once, such as "back" while
+/// the keyboard is open, a plan that counts on it goes wrong all the more.
+fn stays_on_its_page(deed: &Deed) -> bool {
+    match &deed.what {
+        RouteDeed::Write { .. } | RouteDeed::Scroll { .. } | RouteDeed::Press(Key::Enter) => true,
+        // A switch, or one of the keys of a calculator.
+        RouteDeed::Tap(looks) => looks.checked.is_some() || (1..=2).contains(&looks.text.chars().count()),
+        _ => false,
     }
 }
 
