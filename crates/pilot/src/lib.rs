@@ -4,10 +4,26 @@
 //! what is going on. A known [`Route`](tactotum_core::route::Route) is walked without asking a model; where it
 //! does not fit any more, the model takes over and the route is mended. See `docs/pilot.md`.
 
+mod carry;
+mod circles;
 mod company;
+mod flight;
+mod hands;
 mod job;
+mod learn_route;
 mod lesson;
+mod memory;
+mod obstacles;
+mod prompt;
+mod reach;
 mod stop;
+mod trace;
+mod view;
+mod walk;
+mod wishes;
+mod work;
+
+use std::pin::pin;
 
 use tactotum_core::{guard::Guard, ports::Phone, run::Outcome};
 
@@ -28,16 +44,15 @@ pub async fn run(
     company: &dyn Company,
     stop: &Stop,
 ) -> Report {
-    let _ = (job, models, guard, company, stop);
-    let presence = phone.presence().await;
-    tracing::debug!(?presence, "nothing is done yet");
-    Report {
-        outcome: Outcome::Failed("Tactotum cannot do this yet.".into()),
-        steps: Vec::new(),
-        effort: tactotum_core::run::Effort::default(),
-        route: RouteNews::Same,
-        notebook: None,
-        journal: None,
-        models: Vec::new(),
-    }
+    let mut flight = flight::Flight::new(job, phone, models, guard, company);
+    let outcome = {
+        // Whatever the flight is waiting for is dropped at once, even a model that is in the middle of a sentence.
+        let flying = pin!(flight.fly());
+        tokio::select! {
+            biased;
+            why = stop.wanted() => Outcome::Stopped(why),
+            outcome = flying => outcome,
+        }
+    };
+    flight.report(outcome)
 }

@@ -2021,10 +2021,9 @@ version = "0.1.0"
 dependencies = [
  "async-trait",
  "jiff",
- "serde",
  "serde_json",
  "tactotum-core",
- "thiserror",
+ "tactotum-testkit",
  "tokio",
  "tracing",
 ]
