@@ -16,6 +16,7 @@ tactotum-pilot.workspace = true
 tactotum-protocol.workspace = true
 tactotum-store.workspace = true
 jiff.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
