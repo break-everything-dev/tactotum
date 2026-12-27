@@ -125,29 +125,6 @@ fn field(id: NodeId, node: &Node) -> String {
     format!("{line}{inside}{cursor}")
 }
 
-/// Finds a thing from an earlier list in the present one. Numbers shift when a list moves, so it has to be the same
-/// thing, and there has to be only one like it.
-pub fn find_again(old: &Screen, wanted: NodeId, new: &Screen) -> Result<NodeId, String> {
-    let node = old
-        .node(wanted)
-        .ok_or_else(|| format!("There is nothing with the number {} in the list.", wanted.0))?;
-    let label = Tree::new(old).label(wanted);
-    let tree = Tree::new(new);
-    let same = |id: NodeId, other: &Node| {
-        other.class == node.class
-            && other.name == node.name
-            && tree.label(id) == label
-            && old.package == new.package
-    };
-    let alike: Vec<(NodeId, &Node)> = new.iter().filter(|(id, other)| same(*id, other)).collect();
-    let in_place = alike.iter().find(|(id, other)| *id == wanted && other.bounds == node.bounds);
-    match (in_place, alike.as_slice()) {
-        (Some((id, _)), _) | (None, [(id, _)]) => Ok(*id),
-        (None, []) => Err(format!("“{}” is not there any more. The screen has changed.", plain(&label, 80))),
-        _ => Err(format!("The screen has changed, and there are several “{}” now.", plain(&label, 80))),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use tactotum_core::screen::Rect;
@@ -227,19 +204,5 @@ mod tests {
                 "[3] field “Message”, for a secret: leave it to the owner"
             ]
         );
-    }
-
-    #[test]
-    fn a_number_never_means_something_else_than_when_it_was_said() {
-        let old = screen(vec![button("Kitchen", 0), button("Hall", 50)]);
-        let moved = screen(vec![button("Attic", 0), button("Kitchen", 50), button("Hall", 100)]);
-        assert_eq!(find_again(&old, NodeId(1), &old), Ok(NodeId(1)));
-        assert_eq!(find_again(&old, NodeId(1), &moved), Ok(NodeId(2)));
-        assert!(
-            find_again(&old, NodeId(1), &screen(vec![button("Attic", 0), button("Cellar", 50)])).is_err()
-        );
-        let twice = screen(vec![button("Hall", 0), button("Attic", 50), button("Hall", 100)]);
-        assert!(find_again(&old, NodeId(1), &twice).is_err());
-        assert!(find_again(&old, NodeId(7), &old).is_err());
     }
 }

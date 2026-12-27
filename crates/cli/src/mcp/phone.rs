@@ -10,7 +10,7 @@ use tactotum_core::task::Allowed;
 use tactotum_protocol::{Reply, Request};
 use tokio::sync::Mutex;
 
-use super::screen::{find_again, list};
+use super::screen::list;
 use crate::client::{Client, Trouble};
 use crate::commands::strange;
 
@@ -81,13 +81,13 @@ impl Hands {
 
     /// Does something and says what the screen shows then.
     pub async fn touch(&self, phone: &PhoneId, gesture: Gesture) -> Outcome {
-        let old = self.seen.lock().await.get(phone).cloned();
-        let request = Request::Look { phone: phone.clone(), picture: None };
-        let Reply::Seen { screen, .. } = self.ask(request).await? else { return Err(say(&strange())) };
-        let gesture = again(gesture, old.as_ref(), &screen)?;
-        let (seen, look) = (Some(screen.generation), Some(screen.look));
+        // The service looks again itself, and refuses what does not mean the same any more.
+        let look = self.seen.lock().await.get(phone).map(|screen| screen.look);
+        if look.is_none() && has_a_target(&gesture) {
+            return Err("Call phone_screen first: numbers and places come from what it shows.".to_owned());
+        }
         let allowed = Some(self.allowed.clone());
-        self.ask(Request::Touch { phone: phone.clone(), gesture, seen, look, allowed }).await?;
+        self.ask(Request::Touch { phone: phone.clone(), gesture, seen: None, look, allowed }).await?;
         self.look(phone, false).await
     }
 
@@ -115,29 +115,16 @@ impl Hands {
     }
 }
 
-/// Makes sure that numbers still mean what they meant when the list was read.
-fn again(gesture: Gesture, old: Option<&Screen>, new: &Screen) -> Result<Gesture, String> {
-    let find = |target: Target| match target {
-        Target::Point(_) => Ok(target),
-        Target::Node(node) => {
-            let old = old.ok_or("Call phone_screen first: the numbers come from its list.")?;
-            find_again(old, node, new)
-                .map(Target::Node)
-                .map_err(|why| format!("{why} Call phone_screen again."))
-        }
-    };
-    Ok(match gesture {
-        Gesture::Tap(target) => Gesture::Tap(find(target)?),
-        Gesture::DoubleTap(target) => Gesture::DoubleTap(find(target)?),
-        Gesture::Hold(target) => Gesture::Hold(find(target)?),
-        Gesture::Write { target, text, replace } => {
-            Gesture::Write { target: target.map(find).transpose()?, text, replace }
-        }
-        Gesture::Scroll { target, direction } => {
-            Gesture::Scroll { target: target.map(find).transpose()?, direction }
-        }
-        other => other,
-    })
+/// Whether a gesture is meant for something that was shown.
+const fn has_a_target(gesture: &Gesture) -> bool {
+    matches!(
+        gesture,
+        Gesture::Tap(_)
+            | Gesture::DoubleTap(_)
+            | Gesture::Hold(_)
+            | Gesture::Write { target: Some(_), .. }
+            | Gesture::Scroll { target: Some(_), .. }
+    )
 }
 
 /// The thing with this number in the list.

@@ -2,6 +2,7 @@
 //!
 //! What it knows is behind one lock that is only ever held for a moment, never while something is waited for.
 
+mod again;
 mod cards;
 mod examine;
 mod interpret;

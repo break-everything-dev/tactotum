@@ -369,6 +369,33 @@ async fn a_till_is_not_shown_to_anybody_not_even_as_a_picture() {
 }
 
 #[tokio::test(start_paused = true)]
+async fn a_look_from_before_is_no_way_past_the_guard() {
+    let house = House::new();
+    let phone = PhoneId("made-up".into());
+    house.ask(Request::Wake { phone: phone.clone() }).await;
+    let touch = |gesture, look: Option<u64>| {
+        let allowed = look.is_some().then(Allowed::default);
+        house.desk.ask(Request::Touch { phone: phone.clone(), gesture, seen: None, look, allowed })
+    };
+    touch(Gesture::Open { package: "com.example.lumen".into() }, None).await.unwrap();
+    let Reply::Seen { screen, .. } = house.ask(Request::Look { phone: phone.clone(), picture: None }).await
+    else {
+        panic!("nothing seen")
+    };
+    let (id, row) = screen.iter().find(|(_, node)| node.says() == "Living room").unwrap();
+    let place = Gesture::Tap(Target::Point(row.bounds.centre()));
+    // Its owner goes somewhere else in the same app.
+    touch(place.clone(), None).await.unwrap();
+    let before = house.phones.in_hand().fake().counts().gestures;
+    for gesture in [Gesture::Tap(Target::Node(id)), place] {
+        let refused = touch(gesture, Some(screen.look)).await.unwrap_err();
+        assert!(refused.what.contains("screen has changed"), "{refused}");
+    }
+    assert!(touch(Gesture::Tap(Target::Node(id)), None).await.is_err(), "a number without its list");
+    assert_eq!(house.phones.in_hand().fake().counts().gestures, before, "nothing was touched");
+}
+
+#[tokio::test(start_paused = true)]
 async fn two_tasks_at_the_same_time_are_done_one_after_the_other() {
     let mut house = House::new();
     house.save(lights("every day at 19:30")).await;

@@ -209,6 +209,26 @@ fn there_is_only_one_service() {
 }
 
 #[test]
+fn an_assistant_does_not_touch_what_it_has_not_seen() {
+    let house = House::new();
+    let (mut one, mut other) = (Assistant::new(&house, &[]), Assistant::new(&house, &[]));
+    assert!(
+        one.tool("phone_tap", &json!({ "x": 500, "y": 500 })).unwrap_err().contains("phone_screen first")
+    );
+    one.tool("phone_wake", &json!({})).unwrap();
+    let rooms = one.tool("phone_open", &json!({ "app": "Lumen" })).unwrap();
+    // Meanwhile somebody else goes on to another page of the same app.
+    other.tool("phone_screen", &json!({})).unwrap();
+    other.tool("phone_tap", &json!({ "on": number(&rooms, "Living room") })).unwrap();
+    for tap in [json!({ "x": 500, "y": 200 }), json!({ "on": number(&rooms, "Living room") })] {
+        let refused = one.tool("phone_tap", &tap).unwrap_err();
+        assert!(refused.contains("screen has changed") && refused.contains("Look again"), "{refused}");
+    }
+    one.tool("phone_screen", &json!({})).unwrap();
+    assert!(one.tool("phone_tap", &json!({ "x": 500, "y": 200 })).is_ok(), "now it knows what is there");
+}
+
+#[test]
 fn an_assistant_can_use_the_phone_but_not_send_anything_unless_it_may() {
     let house = House::new();
     for (options, may) in [(&[][..], false), (&["--may-send"][..], true)] {

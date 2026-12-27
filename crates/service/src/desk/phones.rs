@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use base64::Engine as _;
+use jiff::Timestamp;
 use tactotum_core::gesture::Gesture;
 use tactotum_core::guard::Guard;
 use tactotum_core::phone::{Phone, PhoneId};
@@ -15,6 +16,7 @@ use tactotum_device::Trouble;
 use tactotum_protocol::{AppCard, Failure, NearbyPhone, News, PhoneCard, Reply};
 
 use super::Desk;
+use super::again::{again, names_a_thing};
 use crate::store::{failure, phone_trouble};
 use crate::world::Handset;
 
@@ -38,12 +40,22 @@ pub struct Touch {
 
 /// What clients were shown lately, so that they can speak of it by numbers.
 #[derive(Default)]
-pub struct Looks(Mutex<HashMap<PhoneId, VecDeque<Screen>>>);
+pub struct Looks(Mutex<KnownLooks>);
+
+#[derive(Default)]
+struct KnownLooks {
+    of: HashMap<PhoneId, VecDeque<Screen>>,
+    last: u64,
+}
 
 impl Looks {
-    fn keep(&self, phone: &PhoneId, screen: &Screen) {
-        let mut looks = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let looks = looks.entry(phone.clone()).or_default();
+    /// Gives it a number of our own. Those of a phone begin anew now and then, and an old one would mean something new.
+    /// Ours go by the clock, so they do not come again after a restart either.
+    fn keep(&self, phone: &PhoneId, screen: &mut Screen, now: Timestamp) {
+        let mut known = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        known.last = (known.last + 1).max(now.as_millisecond().unsigned_abs());
+        screen.look = known.last;
+        let looks = known.of.entry(phone.clone()).or_default();
         looks.push_back(screen.clone());
         if looks.len() > LOOKS {
             looks.pop_front();
@@ -52,7 +64,7 @@ impl Looks {
 
     fn find(&self, phone: &PhoneId, look: u64) -> Option<Screen> {
         let looks = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        looks.get(phone)?.iter().rev().find(|screen| screen.look == look).cloned()
+        looks.of.get(phone)?.iter().find(|screen| screen.look == look).cloned()
     }
 }
 
@@ -157,15 +169,22 @@ impl Desk {
         // Whoever does it with their own hand has decided to send or delete something.
         let allowed = allowed.unwrap_or(Allowed { send: true, delete: true, apps: Vec::new() });
         let handset = self.handset(phone).await?;
-        // Numbers of nodes belong to one look. The phone finds the thing that had the number then, wherever it is now.
-        let screen = match look {
-            Some(look) => self.looks.find(phone, look).ok_or_else(changed)?,
-            None => handset.look().await.map_err(lost)?,
-        };
+        let guard = self.guard(&*handset).await?;
+        // The guard judges what is there now, whatever its author has seen. A look that they name only says what they
+        // meant.
+        let screen = handset.look().await.map_err(lost)?;
         if seen.is_some_and(|seen| seen != screen.generation) {
             return Err(changed());
         }
-        let guard = self.guard(&*handset).await?;
+        let gesture = match look {
+            Some(look) => {
+                let old = self.looks.find(phone, look).ok_or_else(changed)?;
+                again(&old, &screen, gesture).ok_or_else(changed)?
+            }
+            // A number without its list means nothing.
+            None if names_a_thing(&gesture) => return Err(changed()),
+            None => gesture,
+        };
         let cleared =
             guard.clear(&screen, gesture, &allowed).map_err(|refusal| failure(refusal.to_string(), None))?;
         handset.act(&cleared).await.map_err(lost)?;
@@ -189,12 +208,12 @@ impl Desk {
             None => None,
         };
         // The list comes last, so that the picture shows nothing that the guard has not seen.
-        let screen = if picture.is_some() { handset.look().await.map_err(lost)? } else { screen };
+        let mut screen = if picture.is_some() { handset.look().await.map_err(lost)? } else { screen };
         refuse(&screen)?;
         if picture.as_ref().is_some_and(|picture| picture.generation != screen.generation) {
             return Err(changed());
         }
-        self.looks.keep(phone, &screen);
+        self.looks.keep(phone, &mut screen, self.now());
         let picture = picture.map(|picture| base64::engine::general_purpose::STANDARD.encode(picture.bytes));
         Ok(Reply::Seen { screen: Box::new(screen), picture })
     }

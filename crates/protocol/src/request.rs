@@ -230,8 +230,8 @@ pub enum Request {
         gesture: Gesture,
         /// The screen that it is meant for. `None`: whatever is there now.
         seen: Option<Generation>,
-        /// The look that the numbers of its nodes come from: [`Screen::look`] of an answer to [`Request::Look`].
-        /// Needed for nodes, and no use for places.
+        /// What its author has seen: [`Screen::look`] of an answer to [`Request::Look`]. If what was meant is not there
+        /// any more, or something else lies at its place, it is refused. Needed for nodes, whose numbers belong to it.
         #[serde(default)]
         look: Option<u64>,
         /// What it may do. `None`: a person does it and has decided for themselves. Programs that act for a person
