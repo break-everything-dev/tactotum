@@ -6,7 +6,7 @@ mod playground;
 
 use std::time::{Duration, Instant};
 
-use playground::{APP, Playground, find, target};
+use playground::{APP, Playground, find};
 use tactotum_core::{
     demonstration::{Deed, Moment},
     gesture::{Gesture, Key},
@@ -123,7 +123,7 @@ async fn what_a_person_shows_is_told_with_the_screen_from_before() {
 async fn what_a_person_writes_is_told_once_and_passwords_never() {
     let phone = Playground::at("form").await;
     let screen = phone.look().await;
-    let (note, secret) = (find(&screen, "note").1.bounds.centre(), target(&screen, "secret"));
+    let note = find(&screen, "note").1.bounds.centre();
     let mut showing = phone.session.show().await.unwrap();
     phone.finger_tap(note).await;
     assert!(matches!(next(&mut showing).await.deed, Deed::Tapped { .. }));
@@ -131,10 +131,7 @@ async fn what_a_person_writes_is_told_once_and_passwords_never() {
     phone.shell("input text buy; input text %smilk").await;
     phone.until("the text", |screen| screen.nodes.iter().any(|node| node.text == "buy milk")).await;
 
-    let screen = phone.look().await;
-    phone.act(&screen, Gesture::Tap(secret)).await.unwrap();
-    phone.until("the cursor", |screen| find(screen, "secret").1.focused).await;
-    phone.shell("input text opensesame").await;
+    phone.type_by_hand(&phone.look().await, "secret", "opensesame").await;
     phone.session.settle(Duration::from_millis(500), LONG).await.unwrap();
     let all = showing.finish().await.unwrap();
     let wrote: Vec<_> = all

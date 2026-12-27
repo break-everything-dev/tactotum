@@ -117,7 +117,7 @@ async fn a_password_is_never_told_even_when_the_app_shows_it() {
     let phone = Playground::at("form").await;
     let screen = phone.look().await;
     assert!(find(&screen, "secret").1.password);
-    phone.act(&screen, write(Some(target(&screen, "secret")), "opensesame", true)).await.unwrap();
+    phone.type_by_hand(&screen, "secret", "opensesame").await;
     let screen = phone.look().await;
     phone.tap(&screen, "Show password").await.unwrap();
     phone.session.settle(QUIET, LONG).await.unwrap();
@@ -192,13 +192,13 @@ async fn an_app_is_opened_where_it_was_left() {
 #[tokio::test]
 #[ignore = "needs a phone"]
 async fn an_app_that_is_out_of_bounds_is_neither_opened_nor_touched() {
-    let phone = Playground::at("shop").await;
+    let phone = Playground::at("list").await;
     let screen = phone.look().await;
     let work = Work { out_of_bounds: vec![APP.into()], ..Work::default() };
     let work = phone.session.begin(work).await.unwrap();
     let refused = Err(PhoneError::OutOfBounds(APP.into()));
     // The guard of this test has let it through. The helper looks once more.
-    assert_eq!(phone.tap(&screen, "pay").await, refused);
+    assert_eq!(phone.tap(&screen, "Mark Row 1").await, refused);
     assert_eq!(phone.act(&screen, Gesture::Open { package: APP.into() }).await, refused);
     assert_eq!(phone.act(&screen, Gesture::Press(Key::Back)).await, refused);
     let screen = phone.look().await;

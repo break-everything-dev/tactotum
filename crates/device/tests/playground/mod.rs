@@ -16,7 +16,7 @@ use tactotum_device::{Phones, Session};
 pub const APP: &str = "dev.tactotum.testapp";
 
 /// An emulator without help from the processor is twenty times slower than a phone.
-const PATIENCE: Duration = Duration::from_secs(40);
+const PATIENCE: Duration = Duration::from_secs(60);
 
 pub struct Playground {
     /// Keeps the list up to date for as long as it is there.
@@ -50,8 +50,10 @@ impl Playground {
 
     pub async fn open(&self, screen: &str) {
         self.shell("input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard").await;
-        // 0x1000_8000: a new task, and nothing left of the one before.
-        self.shell(&format!("am start -W -f 0x10008000 -n {APP}/.MainActivity --es screen {screen}")).await;
+        // As its icon does it, and with nothing left of the time before.
+        let icon = "-a android.intent.action.MAIN -c android.intent.category.LAUNCHER";
+        let start = format!("am start -W {icon} -n {APP}/.MainActivity --es screen {screen}");
+        self.shell(&format!("am force-stop {APP}; {start}")).await;
         self.until(&format!("the screen {screen}"), |screen| {
             screen.package == APP && screen.nodes.iter().any(|node| node.text == "Nothing yet")
         })
@@ -91,6 +93,14 @@ impl Playground {
 
     pub async fn tap(&self, screen: &Screen, text: &str) -> Result<(), PhoneError> {
         self.act(screen, Gesture::Tap(target(screen, text))).await
+    }
+
+    /// Types into a field as a person would, by keyboard. The guard lets nobody but a person write a password.
+    pub async fn type_by_hand(&self, screen: &Screen, field: &str, text: &str) {
+        let place = find(screen, field).1.bounds.centre();
+        self.shell(&format!("input tap {} {}", place.x, place.y)).await;
+        self.until("the cursor", |screen| find(screen, field).1.focused).await;
+        self.shell(&format!("input text {text}")).await;
     }
 
     /// Puts a finger on the glass, or takes it away. Only an emulator can do this.

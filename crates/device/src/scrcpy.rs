@@ -19,7 +19,7 @@ const VERSION: &str = "5.2";
 static JAR: &[u8] = include_bytes!("../assets/scrcpy/scrcpy-server");
 
 /// How long it may take to listen. A phone needs half a second, an emulator without help many.
-const PATIENCE: Duration = Duration::from_secs(40);
+const PATIENCE: Duration = Duration::from_secs(60);
 
 /// No packet is larger.
 const LARGEST: u32 = 32 << 20;

@@ -271,19 +271,33 @@ async fn describe(server: &Server, known: &[Known], described: &mut HashMap<u64,
 
 /// Asks a phone what it is.
 async fn ask(device: &Device, known: &Known, phone: &mut Phone) {
-    // Makers keep the name that people know in places of their own. The first one that says something is taken.
-    let command = "getprop ro.build.version.release; getprop ro.build.version.sdk; getprop service.adb.tls.port; \
-                   for name in ro.product.marketname ro.config.marketing_name ro.vendor.oplus.market.name \
-                   ro.product.model; do getprop $name; done";
-    let output = match device.shell(command).await {
+    // All at once: a program for each would take a slow phone seconds.
+    let properties = match device.shell("getprop").await {
         Ok(output) => output.text(),
         Err(error) => return tracing::debug!(%error, "a phone does not say what it is"),
     };
-    let mut lines = output.split('\n').map(str::trim);
-    lines.next().unwrap_or_default().clone_into(&mut phone.android);
-    phone.api = lines.next().and_then(|api| api.parse().ok()).unwrap_or_default();
-    phone.link = link(known, lines.next());
-    if let Some(name) = lines.find(|name| !name.is_empty()) {
+    fill_in(&properties, known, phone);
+}
+
+/// Reads what a phone says about itself, in lines such as `[ro.build.version.sdk]: [36]`.
+fn fill_in(properties: &str, known: &Known, phone: &mut Phone) {
+    let property = |wanted: &str| {
+        properties.lines().find_map(|line| {
+            let (name, value) = line.trim().strip_prefix('[')?.split_once("]: [")?;
+            (name == wanted).then(|| value.trim_end_matches(']').trim()).filter(|value| !value.is_empty())
+        })
+    };
+    property("ro.build.version.release").unwrap_or_default().clone_into(&mut phone.android);
+    phone.api = property("ro.build.version.sdk").and_then(|api| api.parse().ok()).unwrap_or_default();
+    phone.link = link(known, property("service.adb.tls.port"));
+    // Makers keep the name that people know in places of their own.
+    let names = [
+        "ro.product.marketname",
+        "ro.config.marketing_name",
+        "ro.vendor.oplus.market.name",
+        "ro.product.model",
+    ];
+    if let Some(name) = names.into_iter().find_map(property) {
         phone.name = name.chars().filter(|letter| !letter.is_control()).take(60).collect();
     }
 }
@@ -322,6 +336,25 @@ mod tests {
         assert_eq!(reached("192.0.2.7:5555", false, Some("41235")), Link::WifiPlain);
         assert_eq!(reached("192.0.2.7:5555", false, None), Link::WifiPlain);
         assert_eq!(reached("192.0.2.7:5555", false, Some("")), Link::WifiPlain);
+    }
+
+    #[test]
+    fn a_phone_is_called_what_people_call_it() {
+        let known = Known { serial: "192.0.2.7:41235".into(), ..Known::default() };
+        let mut phone = Phone {
+            id: PhoneId(known.serial.clone()),
+            name: "2411".into(),
+            android: String::new(),
+            api: 0,
+            link: Link::WifiPlain,
+            reach: Reach::Ready,
+        };
+        let properties = "[ro.build.version.release]: [16]\n[ro.build.version.sdk]: [36]\n\
+                          [ro.config.marketing_name]: []\n[ro.product.marketname]: [Example Phone 5]\n\
+                          [ro.product.model]: [2411ABC]\n[service.adb.tls.port]: [41235]";
+        fill_in(properties, &known, &mut phone);
+        assert_eq!((phone.name.as_str(), phone.android.as_str(), phone.api), ("Example Phone 5", "16", 36));
+        assert_eq!(phone.link, Link::WifiPaired);
     }
 
     #[test]

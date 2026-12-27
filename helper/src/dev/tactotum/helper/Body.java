@@ -1,6 +1,7 @@
 package dev.tactotum.helper;
 
 import java.io.IOException;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -159,6 +160,7 @@ final class Body {
     private synchronized void end(Client client) {
         if (worker == client) {
             worker = null;
+            hands.keepOff(Collections.emptySet()); // The next one brings a list of its own.
             glass.watch(false);
             state.stayAwake(false);
         }

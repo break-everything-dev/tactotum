@@ -19,7 +19,7 @@ static JAR: &[u8] = include_bytes!("../../assets/tactotum-helper.jar");
 const FOLDER: &str = "/data/local/tmp";
 
 /// A phone needs less than a second. An emulator without help from the processor needs many.
-const PATIENCE: Duration = Duration::from_secs(40);
+const PATIENCE: Duration = Duration::from_secs(60);
 
 /// What names this very program, so that two versions of Tactotum do not talk past each other.
 fn version() -> String {
