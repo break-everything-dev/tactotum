@@ -24,6 +24,9 @@ pub struct Job {
     pub memory: Option<Remembered>,
     /// The time where the owner is, since instructions may say "tomorrow".
     pub now: DateTime,
+    /// Nobody was using the phone when this began: it was asleep. Apps are opened at their first page then, and not in
+    /// the middle of what somebody has begun a moment ago.
+    pub unattended: bool,
     /// When to give up.
     pub limits: Limits,
 }

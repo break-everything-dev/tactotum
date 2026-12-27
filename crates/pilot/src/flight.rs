@@ -206,6 +206,15 @@ impl<'a> Flight<'a> {
         Ok(label.filter(|label| !label.is_empty()).unwrap_or_else(otherwise))
     }
 
+    /// What people call the app in front. A page that it has borrowed, such as the list of default apps in the settings,
+    /// goes by the name of the one that shows it, unless its own app is known to everybody.
+    pub async fn in_front(&mut self, screen: &Screen) -> Going<String> {
+        let has_icon = |apps: &[App], package: &str| apps.iter().any(|app| app.package == package);
+        let apps = self.apps().await?;
+        let borrowed = !has_icon(&apps, &screen.package) && has_icon(&apps, &screen.task);
+        self.label(if borrowed { &screen.task } else { &screen.package }).await
+    }
+
     /// Asks a model and counts what it takes.
     pub async fn ask(
         &mut self,

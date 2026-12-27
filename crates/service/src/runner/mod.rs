@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use jiff::Timestamp;
 use tactotum_core::memory::{JournalEntry, Notebook};
-use tactotum_core::phone::PhoneId;
+use tactotum_core::phone::{PhoneId, Presence};
 use tactotum_core::run::{Effort, Outcome, Run, RunId};
 use tactotum_core::task::Task;
 use tactotum_pilot::{Job, Limits, Models, Report, RouteNews, Stop};
@@ -146,7 +146,7 @@ impl Runner {
         let handset = self.connect(&phone).await?;
         let before = self.wait_until_free(&*handset).await?;
         // From here on the phone is ours, and has to be put back however this ends.
-        let result = self.on_phone(&phone, &handset).await;
+        let result = self.on_phone(&phone, &handset, before).await;
         self.put_back(&*handset, before, &result).await;
         result
     }
@@ -156,8 +156,9 @@ impl Runner {
         &self,
         phone: &PhoneId,
         handset: &Arc<dyn crate::world::Handset>,
+        before: Presence,
     ) -> std::result::Result<Result, Outcome> {
-        let job = self.job(phone)?;
+        let job = Job { unattended: before.locked || !before.awake, ..self.job(phone)? };
         let models = match self.desk.models_for(self.wish.task().models.as_deref()).await {
             Ok(models) => models,
             // What is known already can be done without anybody to ask.
@@ -240,6 +241,7 @@ impl Runner {
             route: route.filter(|route| route.instructions.trim() == task.instructions.trim()),
             memory: self.desk.remembered(task).map_err(wrong)?,
             now: self.desk.world.clock.zone().to_datetime(self.desk.now()),
+            unattended: false,
             limits: Limits { time: Duration::from_mins(u64::from(task.minutes)), ..Limits::default() },
         })
     }

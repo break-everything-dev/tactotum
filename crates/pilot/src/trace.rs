@@ -22,6 +22,8 @@ pub struct Deed {
     pub instead_of: Option<usize>,
     /// It was only done to get out of the way of something, or to get back on track. Not worth learning.
     pub aside: bool,
+    /// An app was opened at its first page, wherever it had been left.
+    pub afresh: bool,
 }
 
 impl Deed {
@@ -43,13 +45,15 @@ impl Deed {
         self.after.is_none() && landmarks::fingerprint(now) == landmarks::fingerprint(&self.before)
     }
 
-    /// Nothing on the screen has changed.
-    pub fn was_in_vain(&self) -> bool {
-        if self.was_painted() {
-            return false;
-        }
+    /// The list says the same as before. If a picture was touched, that means nothing.
+    pub fn looks_the_same(&self) -> bool {
         let same = |after: &Screen| landmarks::fingerprint(after) == landmarks::fingerprint(&self.before);
         self.after.as_ref().is_some_and(same)
+    }
+
+    /// Nothing on the screen has changed.
+    pub fn was_in_vain(&self) -> bool {
+        !self.was_painted() && self.looks_the_same()
     }
 }
 

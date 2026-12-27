@@ -19,6 +19,8 @@ pub struct Trouble {
     pub blank_millis: u64,
     /// In a hundred breaks of the game, so many are filled with an advertisement.
     pub adverts: u32,
+    /// The key "back" does nothing, as in many games.
+    pub dead_back: bool,
     /// The lock screen is in front.
     pub locked: bool,
 }

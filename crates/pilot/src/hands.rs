@@ -67,6 +67,19 @@ impl Act {
             aside: false,
         }
     }
+
+    /// It has been done. What comes of it nobody knows yet.
+    fn into_deed(self, before: &Screen) -> Deed {
+        Deed {
+            what: self.deed,
+            before: before.clone(),
+            after: None,
+            known: self.known,
+            instead_of: self.instead_of,
+            aside: self.aside,
+            afresh: matches!(self.gesture, Gesture::Open { afresh: true, .. }),
+        }
+    }
 }
 
 /// What came of it.
@@ -161,7 +174,7 @@ impl Flight<'_> {
             number,
             at_millis: at.as_millis() as u64,
             what: done(&act.deed),
-            why: act.why.filter(|why| !why.is_empty()),
+            why: act.why.take().filter(|why| !why.is_empty()),
             source: act.source,
             package: screen.package.clone(),
             place: touched.map(|(place, _)| place),
@@ -177,14 +190,7 @@ impl Flight<'_> {
         }
         self.steps.push(step.clone());
         self.open_step = Some((step, Instant::now()));
-        self.trace.push(Deed {
-            what: act.deed,
-            before: screen.clone(),
-            after: None,
-            known: act.known,
-            instead_of: act.instead_of,
-            aside: act.aside,
-        });
+        self.trace.push(act.into_deed(screen));
         Ok(Did::Yes)
     }
 
@@ -245,8 +251,7 @@ impl Flight<'_> {
 
     /// The same with the app and the title of its page: `Send “Hello” in Chatter (Robin)`.
     async fn in_context(&mut self, screen: &Screen, what: &str) -> Going<String> {
-        let app = self.label(&screen.package).await?;
-        let app = plain(&app, 40);
+        let app = plain(&self.in_front(screen).await?, 40);
         let tree = Tree::new(screen);
         // The first thing that can be read and not touched is the title of a page, or the question of a dialogue.
         let mut texts =
@@ -320,36 +325,6 @@ impl Flight<'_> {
             deed.after = Some(screen.clone());
         }
         Ok(screen)
-    }
-
-    /// An app has been opened, and what was in front before still is. Starting one is quiet for a while before its window
-    /// comes. If something else comes instead, such as a question about permissions, there is nothing more to wait for.
-    pub fn is_opening(&self, screen: &Screen) -> bool {
-        self.trace.last().filter(|deed| deed.after.is_none()).is_some_and(|deed| {
-            let package = &screen.package;
-            matches!(&deed.what, RouteDeed::Open { package: wanted, .. } if wanted != package)
-                && deed.before.package == *package
-        })
-    }
-
-    /// An app is still coming up. Ends the run if nothing has come for [`STARTING`].
-    pub async fn is_starting(&mut self, screen: &Screen, waited: Duration) -> Going<bool> {
-        let is_opening = self.is_opening(screen);
-        if !screen.blank && !is_opening {
-            return Ok(false);
-        }
-        if waited < STARTING {
-            return Ok(true);
-        }
-        let opened = self.trace.last().filter(|_| is_opening).and_then(|deed| match &deed.what {
-            RouteDeed::Open { label, .. } => Some(plain(label, 40)),
-            _ => None,
-        });
-        if let Some(app) = opened {
-            return Err(Outcome::Failed(format!("{app} did not open within half a minute.")));
-        }
-        let app = self.label(&screen.package).await?;
-        Err(Outcome::Failed(format!("{app} has not shown anything for half a minute.")))
     }
 
     /// Ends the run if nobody but the owner can go on here, or if this is about money.

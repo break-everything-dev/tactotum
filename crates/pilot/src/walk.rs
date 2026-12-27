@@ -76,7 +76,7 @@ impl Flight<'_> {
             RouteDeed::Nothing => return Ok(Taken::Next),
             RouteDeed::Open { package, .. } => {
                 let screen = self.look().await?;
-                (Gesture::open(package), step.deed.clone(), screen)
+                (self.opening(package, &screen), step.deed.clone(), screen)
             }
             RouteDeed::Press(key) => {
                 let mut screen = self.after_the_last(route).await?;

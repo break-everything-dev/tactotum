@@ -74,6 +74,9 @@ successfully" when nothing had been ordered.
 What has led to the goal becomes a **route**: the steps without the detours, and for each what the thing looked like that
 was touched and what was on the screen afterwards. The next run walks it without asking anybody.
 
+A detour is what led back to a page that had been there before, by *back* or by opening the app once more. If something
+was written or switched on the way, it is none, and stays.
+
 A step is not a place on the screen. The thing is found by its name in the app's code, its text, its kind and its
 neighbours, together. So it may move, change its colour or its words, and is still found; if two things fit equally
 well, neither is taken. Nothing waits for a fixed time: a step is done as soon as its thing is there and stands still.
@@ -82,13 +85,25 @@ What may be different on another day:
 
 | What | What happens |
 |---|---|
-| The app opens where it was left | it goes back to the front door of the app, and no further |
+| The app opens where it was left | it goes back to the front door of the app, and no further. If that does not lead there, the app is opened afresh |
 | The switch is on already, the page is open already | the step is left out |
 | A question about rating, an advertisement, a notice | it is closed. Only what says no is touched, never what agrees to something |
 | A tap got lost | it is done once more if nothing at all has changed, unless nothing could be seen of it last time either |
 | The keyboard is open | it is closed first, where it is in the way or *back* would only close that |
 | The thing is not there | the model takes over until the route fits again, and the route is **mended** |
 | The step depends on what the screen says today, such as "the newest message" | the model decides this one step every time |
+
+**Opening an app** is less simple than it sounds. Android brings it back as it was left, perhaps in the middle of
+something, and some pages belong to another package than the app that shows them: the list of default apps lies among the
+settings. So an app counts as open if the page in front is its own or was opened from it. It is opened *afresh*, at its
+first page, if
+
+- the phone was asleep or locked when the run began, since nobody is in the middle of something then,
+- going back has not led to the front door,
+- or a model opens the app that it is in already, which is what it does when it is lost.
+
+Afresh can cost a draft that the app has not kept. So a phone that is in use gets its apps as they were left, and what was
+written in this run and still stands in its field is never given up.
 
 A route that has failed three times in a row is forgotten. A route is also forgotten when the instructions change.
 

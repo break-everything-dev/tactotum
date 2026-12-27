@@ -14,7 +14,8 @@ use crate::{
     flight::{Flight, Going, lost},
     hands::{Act, Did, STARTING},
     obstacles::{is_loading, way_past},
-    trace::told,
+    opening::has_opened,
+    trace::{Deed, told},
     walk::{route_act, target},
 };
 
@@ -29,6 +30,9 @@ pub const PATIENCE_WITH_STRANGERS: Duration = Duration::from_secs(8);
 pub const PATIENCE_WHILE_LOADING: Duration = Duration::from_secs(15);
 /// So many things in a row are put aside. More would be a circle.
 pub const MOST_ASIDE: u32 = 4;
+
+/// So many steps back may lead to the front door of an app. After that it is opened there.
+const MOST_BACKS: u32 = 3;
 
 /// What came of looking for the thing that a step needs.
 pub enum Reached {
@@ -47,6 +51,8 @@ struct Tries {
     repeated: bool,
     /// So many steps back towards the front door of the app.
     backs: u32,
+    /// The app was opened at its front door.
+    anew: bool,
 }
 
 impl Flight<'_> {
@@ -159,26 +165,35 @@ impl Flight<'_> {
             tries.repeated = true;
             return Ok(true);
         }
-        let opened = at > 0 && matches!(route.steps[at - 1].deed, RouteDeed::Open { .. });
-        // At the front door there is nothing to go back to.
-        let front_door = opened && landmarks::are_here(&route.steps[at - 1].then, &Tree::new(screen));
-        if opened
-            && !front_door
-            && tries.backs < 3
-            && let Some(at_the_front) = self.go_back(screen, &route.steps[at].package).await?
+        // The route begins at the front door of the app, which was opened where it was left.
+        let Some(RouteDeed::Open { package, .. }) = at.checked_sub(1).map(|last| &route.steps[last].deed)
+        else {
+            return Ok(false);
+        };
+        let at_the_front = tries.anew
+            || self.began_afresh(package)
+            || landmarks::are_here(&route.steps[at - 1].then, &Tree::new(screen));
+        if at_the_front {
+            return Ok(false);
+        }
+        if tries.backs < MOST_BACKS
+            && let Some(at_the_front) = self.go_back(screen, package).await?
         {
-            tries.backs = if at_the_front { 3 } else { tries.backs + 1 };
+            // Some apps do not care about that key.
+            let in_vain = self.trace.last().is_some_and(Deed::was_in_vain);
+            tries.backs = if in_vain { MOST_BACKS } else { tries.backs + 1 };
+            tries.anew = at_the_front;
             return Ok(true);
         }
-        Ok(false)
+        tries.anew = true;
+        self.begin_anew(screen, package).await
     }
 
     /// The screen shows what the last step was for, or at least something else than before.
     pub fn has_followed(&self, route: &Route, tree: &Tree<'_>, waited: Duration) -> bool {
         let Some(last) = self.trace.last().filter(|deed| deed.after.is_none()) else { return true };
         if let RouteDeed::Open { package, .. } = &last.what {
-            // It may have been in front already, and then nothing changes.
-            return tree.screen().package == *package;
+            return has_opened(last, package, tree.screen(), waited);
         }
         if let RouteDeed::Write { text, .. } = &last.what
             && tree.screen().nodes.iter().any(|node| node.editable && node.text.trim() == text.trim())
@@ -286,29 +301,6 @@ impl Flight<'_> {
         self.trace.pop();
         let done = self.act(screen, route_act(Gesture::Tap(Target::Node(found.node)), deed, known)).await?;
         Ok(done == Did::Yes)
-    }
-
-    /// Android opens an app where it was left. The route begins at its front door, which is some steps back. Says whether
-    /// the front door has been reached for certain, or nothing if there is no way back.
-    async fn go_back(&mut self, screen: &Screen, package: &str) -> Going<Option<bool>> {
-        if screen.package != package {
-            return Ok(None);
-        }
-        self.landed(screen);
-        let act =
-            Act { aside: true, ..route_act(Gesture::Press(Key::Back), RouteDeed::Press(Key::Back), None) };
-        if self.act(screen, act).await? != Did::Yes {
-            return Ok(None);
-        }
-        let now = self.arrive().await?;
-        if now.package == package {
-            return Ok(Some(false));
-        }
-        // One step too many. Now it begins at the front door.
-        let deed = RouteDeed::Open { package: package.to_owned(), label: self.label(package).await? };
-        let act = Act { aside: true, ..route_act(Gesture::open(package), deed, None) };
-        self.act(&now, act).await?;
-        Ok(Some(true))
     }
 }
 

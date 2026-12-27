@@ -170,7 +170,7 @@ impl Flight<'_> {
     }
 
     /// It can still be read in a field.
-    fn is_unsent(&self, screen: &Screen) -> bool {
+    pub fn is_unsent(&self, screen: &Screen) -> bool {
         let is_no_message = self.history.iter().any(|line| line.contains(NO_ANSWER));
         let still = |written: &str| {
             !written.is_empty()

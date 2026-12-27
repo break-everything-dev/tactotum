@@ -17,6 +17,7 @@ mod learn_route;
 mod lesson;
 mod memory;
 mod obstacles;
+mod opening;
 mod prompt;
 mod reach;
 mod stop;

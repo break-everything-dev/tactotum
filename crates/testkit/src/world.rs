@@ -284,6 +284,7 @@ impl World {
             Key::Back => match &self.popup {
                 Some((popup, _)) if popup.back_closes => self.close_popup(),
                 Some(_) => {}
+                None if self.trouble.dead_back => {}
                 None => {
                     if let Some(index) = self.front
                         && !self.apps[index].back()

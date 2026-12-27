@@ -1,0 +1,206 @@
+//! An app must open reliably, whatever page it was left on, and without costing its owner anything.
+
+#![allow(clippy::unwrap_used, reason = "a test that cannot go on should stop")]
+
+mod common;
+
+use std::time::Duration;
+
+use common::*;
+use serde_json::{Value, json};
+use tactotum_core::{
+    gesture::{Gesture, Key},
+    ports::Phone,
+    route::Route,
+};
+use tactotum_pilot::{Job, Models, Report};
+use tactotum_testkit::{FakePhone, Pace, Trouble};
+
+const SETTINGS: &str = "com.android.settings";
+const DARK: &str = "Open the settings and switch the dark theme on. It is under Display.";
+const CHATTER: &str = "com.example.chatter";
+
+fn open(app: &str) -> Value {
+    json!([{ "act": "open", "app": app }])
+}
+
+fn tap(on: &str) -> Value {
+    json!([{ "act": "tap", "on": on }])
+}
+
+fn done(say: &str) -> Value {
+    json!([{ "act": "done", "say": say }])
+}
+
+async fn dark_route() -> Route {
+    let phone = FakePhone::default();
+    let model =
+        script([open("Settings"), tap("Display"), tap("Dark theme"), done("The dark theme is on now.")]);
+    let report = fly(&phone, job(DARK), &models(&model)).await;
+    is_done(&report);
+    learned(&report)
+}
+
+/// A phone whose settings were left on a page that belongs to the home screen, two pages behind the first one.
+async fn left_far_from_home() -> FakePhone {
+    let phone = FakePhone::default();
+    let model = script([open("Settings"), tap("Default apps"), tap("\"Settings\""), done("Seen.")]);
+    is_done(&fly(&phone, job("Look at the settings of the home screen"), &models(&model)).await);
+    let screen = phone.look().await.unwrap();
+    assert!(screen.package != SETTINGS && screen.task == SETTINGS, "{} {}", screen.package, screen.task);
+    phone
+}
+
+async fn walk(phone: &FakePhone, instructions: &str, route: &Route, unattended: bool) -> Report {
+    let job = Job { route: Some(route.clone()), unattended, ..job(instructions) };
+    fly(phone, job, &Models::default()).await
+}
+
+/// How often an app was opened at its first page.
+fn afresh(phone: &FakePhone) -> usize {
+    phone.done().iter().filter(|gesture| matches!(gesture, Gesture::Open { afresh: true, .. })).count()
+}
+
+fn is_dark(phone: &FakePhone) -> bool {
+    phone.facts(SETTINGS)["dark"] == true
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_page_that_belongs_to_another_app_is_no_dead_end() {
+    let route = dark_route().await;
+    let phone = left_far_from_home().await;
+    let report = walk(&phone, DARK, &route, false).await;
+    is_done(&report);
+    assert!(is_dark(&phone));
+    assert_eq!(
+        what(&report),
+        ["Opened Settings", "Pressed back", "Pressed back", "Tapped “Display”", "Tapped “Dark theme”"]
+    );
+    assert_eq!(afresh(&phone), 0, "somebody may have begun something there");
+    assert_eq!(learned(&report).in_words(), route.in_words());
+}
+
+#[tokio::test(start_paused = true)]
+async fn if_nobody_was_using_the_phone_an_app_opens_at_its_first_page() {
+    let route = dark_route().await;
+    let phone = left_far_from_home().await;
+    let began = tokio::time::Instant::now();
+    let report = walk(&phone, DARK, &route, true).await;
+    is_done(&report);
+    assert_eq!(what(&report), ["Opened Settings", "Tapped “Display”", "Tapped “Dark theme”"]);
+    assert_eq!(afresh(&phone), 1);
+    assert!(is_dark(&phone));
+    assert!(began.elapsed() < Duration::from_secs(2), "it took {:?}", began.elapsed());
+}
+
+#[tokio::test(start_paused = true)]
+async fn an_app_that_does_not_go_back_is_opened_anew() {
+    let route = dark_route().await;
+    let phone = left_far_from_home().await;
+    phone.trouble(Trouble { dead_back: true, ..Trouble::default() });
+    let report = walk(&phone, DARK, &route, false).await;
+    is_done(&report);
+    assert!(is_dark(&phone));
+    assert_eq!(phone.done().iter().filter(|gesture| **gesture == Gesture::Press(Key::Back)).count(), 1);
+    assert_eq!(afresh(&phone), 1);
+    assert_eq!(learned(&report).in_words(), route.in_words(), "the detour is no part of the route");
+}
+
+#[tokio::test(start_paused = true)]
+async fn whoever_opens_an_app_that_is_in_front_gets_its_first_page() {
+    let phone = left_far_from_home().await;
+    let model = script([
+        open("Settings"),
+        // It is still on the page of the home screen, where there is no way to the dark theme.
+        open("Settings"),
+        tap("Display"),
+        tap("Dark theme"),
+        done("The dark theme is on now."),
+    ]);
+    let report = fly(&phone, job(DARK), &models(&model)).await;
+    is_done(&report);
+    assert!(is_dark(&phone));
+    assert_eq!(afresh(&phone), 1);
+    let fresh = FakePhone::default();
+    is_done(&walk(&fresh, DARK, &learned(&report), true).await);
+    assert!(is_dark(&fresh));
+}
+
+#[tokio::test(start_paused = true)]
+async fn getting_lost_and_opening_the_app_once_more_is_not_learned() {
+    let phone = FakePhone::default();
+    let model = script([
+        open("Settings"),
+        tap("Default apps"),
+        tap("\"Settings\""),
+        open("Settings"),
+        tap("Display"),
+        tap("Dark theme"),
+        done("The dark theme is on now."),
+    ]);
+    let report = fly(&phone, job(DARK), &models(&model)).await;
+    is_done(&report);
+    assert_eq!(learned(&report).in_words(), ["Open Settings", "Tap “Display”", "Tap “Dark theme”"]);
+}
+
+#[tokio::test(start_paused = true)]
+async fn what_somebody_has_begun_to_write_is_not_given_up() {
+    const LOOK: &str = "Write “See you” to Robin in Chatter, but do not send it.";
+    let phone = FakePhone::default();
+    let answers = || {
+        script([
+            open("Chatter"),
+            tap("Robin"),
+            json!([{ "act": "write", "on": "Write a message", "text": "See you" }]),
+            open("Chatter"),
+            done("It is written."),
+            done("It is written."),
+            done("It is written."),
+        ])
+    };
+    is_done(&fly(&phone, job(LOOK), &models(&answers())).await);
+    assert_eq!(afresh(&phone), 0);
+    let draft = |screen: tactotum_core::screen::Screen| {
+        screen.nodes.iter().any(|node| node.editable && node.text == "See you")
+    };
+    assert!(draft(phone.look().await.unwrap()));
+    // Another task opens the same app a little later, while its owner is using the phone.
+    let model = script([open("Chatter"), done("Chatter is open."), done("Chatter is open.")]);
+    is_done(&fly(&phone, job("Open Chatter"), &models(&model)).await);
+    assert_eq!(afresh(&phone), 0);
+    assert!(draft(phone.look().await.unwrap()));
+    assert_eq!(phone.facts(CHATTER)["Robin"], json!([]));
+}
+
+#[tokio::test(start_paused = true)]
+async fn what_was_done_before_going_back_is_not_forgotten() {
+    const BOTH: &str = "Switch the dark theme on and the Wi-Fi off.";
+    let back = json!([{ "act": "key", "name": "back" }]);
+    // Whoever goes back is asked once whether that is meant.
+    for way_back in [vec![back.clone(), back], vec![open("Settings")]] {
+        let phone = FakePhone::default();
+        let mut answers = vec![open("Settings"), tap("Display"), tap("Dark theme")];
+        answers.extend(way_back);
+        answers.extend([
+            tap("Network and internet"),
+            tap("Wi-Fi"),
+            done("The theme is dark, the Wi-Fi off."),
+        ]);
+        let model = script(answers);
+        let report = fly(&phone, job(BOTH), &models(&model)).await;
+        is_done(&report);
+        let fresh = FakePhone::default();
+        is_done(&walk(&fresh, BOTH, &learned(&report), true).await);
+        let facts = fresh.facts(SETTINGS);
+        assert_eq!((&facts["dark"], &facts["wifi"]), (&json!(true), &json!(false)), "{:?}", what(&report));
+    }
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_phone_that_thinks_for_a_while_at_the_end_is_waited_for() {
+    let route = dark_route().await;
+    let phone = FakePhone::default();
+    phone.pace(Pace { lag: Duration::from_millis(3_500), ..Pace::default() });
+    is_done(&walk(&phone, DARK, &route, true).await);
+    assert!(is_dark(&phone));
+}

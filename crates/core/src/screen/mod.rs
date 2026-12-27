@@ -135,6 +135,11 @@ pub struct Screen {
 }
 
 impl Screen {
+    /// This app is in front, with a page of its own or with one that it has borrowed.
+    pub fn is_of(&self, package: &str) -> bool {
+        !package.is_empty() && (self.package == package || self.task == package)
+    }
+
     /// The node with this number.
     pub fn node(&self, id: NodeId) -> Option<&Node> {
         self.nodes.get(id.0 as usize)

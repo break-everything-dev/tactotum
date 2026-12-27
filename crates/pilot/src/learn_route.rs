@@ -117,24 +117,49 @@ pub fn without_detours<'a>(trace: &'a [Deed], instructions: &str) -> Vec<&'a Dee
     };
     for deed in trace.iter().filter(|deed| !deed.aside) {
         let open = matches!(deed.what, RouteDeed::Open { .. });
-        // Most keys do things that cannot be seen on the screen. "Enter" does not.
-        let unseen = matches!(deed.what, RouteDeed::Press(key) if key != Key::Enter);
+        // Most keys do things that cannot be seen on the screen. "Enter" and "back" do not.
+        let unseen = matches!(deed.what, RouteDeed::Press(key) if !matches!(key, Key::Enter | Key::Back));
         if deed.was_in_vain() && !open && !unseen && !speaks_of_it(deed, &kept) {
             continue;
         }
-        kept.push(deed);
-        // "Back" that leads to a screen on which something else was tried before: that something was a mistake. If it had
-        // left a trace, such as a message or a reward, the screen would not be the same.
-        if let (RouteDeed::Press(Key::Back), Some(after)) = (&deed.what, &deed.after) {
+        // "Back" that leads to a screen on which something else was tried before: that something was a mistake. So it was
+        // if the app had to be opened once more to get there.
+        if let Some(after) = deed.after.as_ref().filter(|_| open || deed.what == RouteDeed::Press(Key::Back))
+        {
             let print = landmarks::fingerprint(after);
-            let harmless = |deed: &&Deed| !matches!(deed.what, RouteDeed::Write { .. });
             let begin = kept.iter().rposition(|earlier| landmarks::fingerprint(&earlier.before) == print);
-            if let Some(begin) = begin.filter(|begin| kept[*begin..].iter().all(harmless)) {
+            if let Some(begin) =
+                begin.filter(|begin| !kept[*begin..].iter().any(|deed| has_left_a_trace(deed)))
+            {
                 kept.truncate(begin);
+                if !open || kept.iter().any(|earlier| earlier.what == deed.what) {
+                    continue;
+                }
             }
         }
+        // An app that was opened twice in a row had not been left on its first page.
+        kept.pop_if(|last| open && last.what == deed.what);
+        kept.push(deed);
     }
     kept
+}
+
+/// It was more than a step on the way: something was written, switched, or touched that is still there and has changed
+/// something around it. Whether that can be seen on the page that it has led back to does not matter.
+fn has_left_a_trace(deed: &Deed) -> bool {
+    match &deed.what {
+        RouteDeed::Write { .. } => true,
+        // It is only kept because the task speaks of it, or because the list cannot tell what came of it.
+        _ if deed.looks_the_same() => target(&deed.what).is_some(),
+        RouteDeed::Tap(looks) | RouteDeed::DoubleTap(looks) | RouteDeed::Hold(looks) => {
+            let Some(after) = &deed.after else { return true };
+            let tree = Tree::new(after);
+            let there = tactotum_core::route::find(&tree, looks).and_then(|found| tree.node(found.node));
+            // An open tab only shows another part of the app.
+            deed.new_state().is_some() || there.is_some_and(|node| !node.selected)
+        }
+        _ => false,
+    }
 }
 
 fn step(deed: &Deed, old: &[RouteStep], anew: &BTreeSet<String>) -> RouteStep {
@@ -253,7 +278,10 @@ pub fn has_alternatives(screen: &Screen, deed: &RouteDeed) -> bool {
     let Some(found) = tactotum_core::route::find(&tree, looks) else { return true };
     let Some(node) = tree.node(found.node) else { return true };
     // Android's own settings and rows of tabs are ways, not contents. The same goes for what closes something.
-    if screen.package.contains("settings") || way_past(&tree) == Some(found.node) {
+    if screen.package.contains("settings")
+        || screen.task.contains("settings")
+        || way_past(&tree) == Some(found.node)
+    {
         return false;
     }
     // The entries of a list share their name in the app's code. A button with a name of its own, such as "Play" between

@@ -126,6 +126,12 @@ impl House {
     fn is_locked(&self) -> bool {
         self.phones.in_hand().is_locked()
     }
+
+    /// Whether an app was opened at its first page, whatever somebody had begun in it.
+    fn opened_afresh(&self) -> bool {
+        let done = self.phones.in_hand().fake().done();
+        done.iter().any(|gesture| matches!(gesture, Gesture::Open { afresh: true, .. }))
+    }
 }
 
 fn task(title: &str, when: &str, instructions: &str) -> Task {
@@ -165,6 +171,7 @@ async fn a_task_is_announced_done_on_time_and_the_phone_is_locked_again() {
     let lumen = house.phones.in_hand().fake().facts("com.example.lumen");
     assert_eq!(lumen["Living room"]["Ceiling lamp"], json!(true));
     assert!(house.is_locked(), "it was locked before");
+    assert!(house.opened_afresh(), "nobody was in the middle of something");
     let Reply::Run(card) = house.ask(Request::Run { run: run.id }).await else { panic!("no card") };
     assert_eq!(card.steps.len(), 3);
     let began = house.ended().await.started;
@@ -211,6 +218,7 @@ async fn it_waits_until_nobody_is_using_the_phone() {
     let waited = run.ended.unwrap().duration_since(run.started);
     assert!((60..180).contains(&waited.as_secs()), "{waited:?}");
     assert!(!house.is_locked(), "it was open before, so it stays open");
+    assert!(!house.opened_afresh(), "somebody was using the phone a moment ago");
 }
 
 #[tokio::test(start_paused = true)]

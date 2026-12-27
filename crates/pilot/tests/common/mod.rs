@@ -31,6 +31,7 @@ pub fn job(instructions: &str) -> Job {
         route: None,
         memory: None,
         now: date(2026, 3, 9).at(7, 30, 0, 0),
+        unattended: false,
         limits: Limits::default(),
     }
 }

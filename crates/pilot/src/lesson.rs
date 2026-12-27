@@ -133,7 +133,7 @@ fn trace(shown: &Demonstration, apps: &[App], doubts: &mut Vec<String>) -> Vec<D
             _ => {}
         }
         let before = moment.before.clone();
-        trace.push(Deed { what, before, after, known: None, instead_of: None, aside: false });
+        trace.push(Deed { what, before, after, known: None, instead_of: None, aside: false, afresh: false });
     }
     doubts.dedup();
     trace

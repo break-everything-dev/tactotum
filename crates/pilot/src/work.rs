@@ -75,7 +75,7 @@ impl Flight<'_> {
             }
             let progress = self.circles.deciding(print);
             if progress == Progress::Hopeless {
-                let app = self.label(&screen.package).await?;
+                let app = self.in_front(&screen).await?;
                 return Err(Outcome::Failed(format!(
                     "I went round in circles in {app} and did not get any further."
                 )));
@@ -143,7 +143,7 @@ impl Flight<'_> {
         seeing: bool,
     ) -> Going<(Question, Option<Picture>)> {
         let apps = self.apps().await?;
-        let app = self.label(&screen.package).await?;
+        let app = self.in_front(screen).await?;
         let mut parts = vec![Part::Text(prompt::task(&self.job, &apps))];
         let mut now = prompt::history(&self.history);
         let mut picture = None;
