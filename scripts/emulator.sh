@@ -11,6 +11,9 @@ export PATH=$sdk/cmdline-tools/latest/bin:$sdk/platform-tools:$sdk/emulator:$PAT
 image="system-images;android-$api;default;x86_64"
 name="tactotum$api"
 log=${TMPDIR:-/tmp}/$name.log
+# Left to themselves, avdmanager and the emulator look in different places.
+export ANDROID_AVD_HOME=${ANDROID_AVD_HOME:-$HOME/.android/avd}
+mkdir -p "$ANDROID_AVD_HOME"
 
 # It asks before it accepts a licence that you have not accepted yet.
 sdkmanager --install emulator platform-tools "$image"

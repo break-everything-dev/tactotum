@@ -14,7 +14,7 @@ on:
       - .github/workflows/phone.yml
   workflow_dispatch:
 concurrency:
-  group: phone
+  group: phone-${{ github.ref }}
   cancel-in-progress: false
 permissions:
   contents: read
@@ -29,7 +29,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "platforms;android-36" "build-tools;36.0.0"
       # Another version of the compiler may give another file.
-      - run: JAVA_HOME=$JAVA_HOME_21_X64 PATH=$JAVA_HOME_21_X64/bin:$PATH scripts/check.sh helper
+      - run: |
+          export JAVA_HOME=$JAVA_HOME_21_X64 PATH=$JAVA_HOME_21_X64/bin:$PATH
+          javac -version
+          scripts/check.sh helper
       - run: scripts/fetch-scrcpy.sh --check
 
   phone:
@@ -55,5 +58,12 @@ jobs:
       - run: scripts/emulator.sh ${{ matrix.api }}
       - run: PATH=$ANDROID_HOME/platform-tools:$PATH scripts/check-phone.sh
         timeout-minutes: 15
+      - name: Measure
+        run: |
+          {
+            echo "### Android API ${{ matrix.api }}, emulated with KVM on a runner of GitHub"
+            PATH=$ANDROID_HOME/platform-tools:$PATH cargo run -q -p tactotum-device --example measure --locked
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+        timeout-minutes: 5
       - if: failure()
-        run: $ANDROID_HOME/platform-tools/adb logcat -d | grep -E "tactotum|AndroidRuntime|ANR|FATAL" | tail -200
+        run: timeout 60 $ANDROID_HOME/platform-tools/adb logcat -d | grep -E "tactotum|AndroidRuntime|ANR|FATAL" | tail -200
