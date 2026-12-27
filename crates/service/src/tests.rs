@@ -20,10 +20,11 @@ use tokio::time::Instant;
 
 use crate::clockwork;
 use crate::desk::Desk;
+use crate::pictures::Pictures;
 use crate::pretend::{PretendPhones, world_with};
 use crate::real::RealMinds;
 use crate::store::Store;
-use crate::world::{Clock, World};
+use crate::world::{Clock, View as _, World};
 
 /// Goes with the time of tokio, which stands still while something is done and jumps when nothing is.
 struct TestClock(Timestamp, Instant);
@@ -456,6 +457,21 @@ async fn a_model_may_only_answer_with_a_schedule_that_can_be_read_back() {
     let Ok(Reply::Reading(reading)) = ask("at noon").await else { panic!("not understood") };
     assert_eq!(reading.plain, "Every day at 12:00", "that needs no model");
     assert!(ask("whenever it suits you best").await.is_err());
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_client_that_cannot_decode_video_gets_whole_pictures_when_something_has_changed() {
+    let house = House::new();
+    let phone = PhoneId("made-up".into());
+    house.ask(Request::Wake { phone: phone.clone() }).await;
+    let mut pictures = Pictures::new(house.desk.handset(&phone).await.unwrap(), 400);
+    let mut next = async || tokio::time::timeout(Duration::from_secs(5), pictures.next()).await;
+    let first = next().await.unwrap().expect("a picture");
+    assert!(first.key && first.size.height == 400 && !first.bytes.is_empty(), "{first:?}");
+    assert!(next().await.is_err(), "nothing has moved");
+    let gesture = Gesture::Open { package: "com.example.lumen".into() };
+    house.ask(Request::Touch { phone, gesture, seen: None, look: None, allowed: None }).await;
+    assert!(next().await.unwrap().expect("another picture").micros > first.micros);
 }
 
 #[tokio::test(start_paused = true)]

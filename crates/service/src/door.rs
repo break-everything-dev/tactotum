@@ -19,7 +19,9 @@ use tokio::sync::{broadcast, mpsc, oneshot};
 use zeroize::Zeroize as _;
 
 use crate::desk::Desk;
+use crate::pictures::Pictures;
 use crate::store::{failure, phone_trouble};
+use crate::world::View;
 
 /// The longest line, in bytes. No task and no notebook comes near it.
 const LONGEST: u64 = 4 * 1024 * 1024;
@@ -139,6 +141,8 @@ impl From<Line> for Letter {
 struct Mirror {
     phone: PhoneId,
     longest: u32,
+    /// The client can decode it.
+    h264: bool,
 }
 
 /// Reads calls and has them answered, until the client leaves or wants to watch a phone.
@@ -192,10 +196,10 @@ async fn listen(
                 desk.leave();
                 return None;
             }
-            Request::Mirror { phone, longest, .. } => match desk.handset(&phone).await {
+            Request::Mirror { phone, longest, h264 } => match desk.handset(&phone).await {
                 Ok(_) => {
                     let _ = out.send(answer(Ok(Reply::Done)).into()).await;
-                    return Some(Mirror { phone, longest });
+                    return Some(Mirror { phone, longest, h264 });
                 }
                 Err(failure) => {
                     let _ = out.send(answer(Err(failure)).into()).await;
@@ -260,7 +264,11 @@ async fn watch(
 ) {
     let shown = async {
         let handset = desk.handset(&mirror.phone).await?;
-        let mut view = handset.view(mirror.longest).await.map_err(phone_trouble)?;
+        let mut view: Box<dyn View> = if mirror.h264 {
+            handset.view(mirror.longest).await.map_err(phone_trouble)?
+        } else {
+            Box::new(Pictures::new(handset, mirror.longest))
+        };
         let mut began = None;
         while let Some(frame) = view.next().await {
             let began = *began.get_or_insert(frame.micros);

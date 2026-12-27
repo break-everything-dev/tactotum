@@ -14,6 +14,7 @@ mod kernel;
 mod leftovers;
 mod log;
 mod notices;
+mod pictures;
 #[cfg(any(test, feature = "pretend"))]
 mod pretend;
 mod real;
