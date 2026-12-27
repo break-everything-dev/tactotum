@@ -135,11 +135,23 @@ mod tests {
     }
 
     #[test]
+    #[ignore = "needs somebody who ends it: the test below"]
+    fn waits_until_it_is_ended() {
+        io::stdin().read_line(&mut String::new()).unwrap();
+    }
+
+    #[test]
     fn a_program_that_runs_is_found_even_if_a_newer_one_has_taken_its_place() {
         let place = tempfile::tempdir().unwrap();
-        let program = place.path().join("sleep");
-        fs::copy("/bin/sleep", &program).unwrap();
-        let mut process = std::process::Command::new(&program).arg("60").spawn().unwrap();
+        let program = place.path().join("program");
+        // This one itself: some programs of the system look at the name of their file, and end if it has changed.
+        fs::copy(std::env::current_exe().unwrap(), &program).unwrap();
+        let mut process = std::process::Command::new(&program)
+            .args(["--ignored", "--exact", "program::tests::waits_until_it_is_ended"])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
         let is_found = || {
             let found = running(&program);
             found.iter().any(|one| one.as_raw_nonzero().get().unsigned_abs() == process.id())
