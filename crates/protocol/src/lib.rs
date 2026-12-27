@@ -75,6 +75,12 @@ pub enum Request {
     Status,
     /// End the service, after stopping what is running.
     Quit,
+    /// Start nothing by itself from now on, or do so again. What is running goes on, and whatever is wanted by
+    /// hand is still done.
+    Pause {
+        /// Start nothing.
+        paused: bool,
+    },
 
     /// The phones that ADB knows. Answered with [`Reply::Phones`].
     Phones,
@@ -184,7 +190,7 @@ pub enum Request {
         /// Which one.
         run: RunId,
     },
-    /// The answer to [`News::Asks`].
+    /// The answer to [`News::Asks`]. Everybody else hears [`News::Answered`].
     Answer {
         /// Which run has asked.
         run: RunId,
@@ -412,8 +418,25 @@ pub struct Status {
     pub running: Vec<RunCard>,
     /// What is due next, the earliest first, a handful.
     pub next: Vec<Due>,
+    /// Questions that nobody has answered yet.
+    #[serde(default)]
+    pub questions: Vec<Question>,
+    /// Nothing starts by itself, see [`Request::Pause`].
+    #[serde(default)]
+    pub paused: bool,
     /// What keeps things from working, such as a missing `adb`, in words for people.
     pub problems: Vec<Failure>,
+}
+
+/// A run wants to do something that it may not do alone.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Question {
+    /// Which run.
+    pub run: RunId,
+    /// What it wants to do: `Tap “Send” in Messages`.
+    pub what: String,
+    /// Without an answer it gives up at this time.
+    pub until: Timestamp,
 }
 
 /// A phone and what the service has for it.
@@ -608,13 +631,20 @@ pub enum News {
         step: Box<Step>,
     },
     /// A run wants to do something that it may not do alone. Answer with [`Request::Answer`].
-    Asks {
-        /// Which run.
+    Asks(Question),
+    /// A question needs no answer any more: somebody has given one, or the run is over.
+    Answered {
+        /// Which run had asked.
         run: RunId,
-        /// What it wants to do: `Tap “Send” in Messages`.
+    },
+    /// Nothing starts by itself any more, or things do again.
+    Paused(bool),
+    /// A person who shows how something is done, see [`Request::StartShowing`], has done a step.
+    Saw {
+        /// On which phone.
+        phone: PhoneId,
+        /// What they did, in words for people: `Tapped “Play”`.
         what: String,
-        /// Without an answer it gives up at this time.
-        until: Timestamp,
     },
     /// A run is over.
     Ended(Box<Run>),
