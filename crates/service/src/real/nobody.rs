@@ -10,6 +10,10 @@ pub struct NoDesktop;
 
 #[async_trait]
 impl Desktop for NoDesktop {
+    async fn has_notices(&self) -> bool {
+        false
+    }
+
     async fn notice(&self, _notice: DesktopNotice) -> Option<Box<dyn OnDesktop>> {
         None
     }

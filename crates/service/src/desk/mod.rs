@@ -3,6 +3,7 @@
 //! What it knows is behind one lock that is only ever held for a moment, never while something is waited for.
 
 mod cards;
+mod examine;
 mod memory;
 mod phones;
 mod requests;

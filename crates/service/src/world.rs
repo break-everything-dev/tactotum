@@ -193,6 +193,8 @@ pub struct DesktopNotice {
 /// The desktop.
 #[async_trait]
 pub trait Desktop: Send + Sync {
+    /// Whether notices can be seen.
+    async fn has_notices(&self) -> bool;
     /// Shows a notice until it is dropped.
     async fn notice(&self, notice: DesktopNotice) -> Option<Box<dyn OnDesktop>>;
     /// Keeps the laptop from going to sleep until the answer is dropped.

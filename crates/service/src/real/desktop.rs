@@ -123,6 +123,11 @@ async fn next<S: Stream + Unpin>(stream: &mut S) -> Option<S::Item> {
 
 #[async_trait]
 impl Desktop for RealDesktop {
+    async fn has_notices(&self) -> bool {
+        let asked = async { NotificationsProxy::new(&self.session().await?).await?.get_capabilities().await };
+        asked.await.is_ok()
+    }
+
     async fn notice(&self, notice: DesktopNotice) -> Option<Box<dyn OnDesktop>> {
         match self.show(&notice).await {
             Ok(shown) => Some(Box::new(shown)),

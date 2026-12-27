@@ -52,7 +52,13 @@ impl Desk {
             Request::StopShowing { phone } => self.stop_showing(&phone).await.map(Reply::Shown),
             Request::CancelShowing { phone } => self.cancel_showing(&phone).await.map(done),
             Request::Mirror { .. } => Err(failure("this connection cannot show the screen", None)),
-            Request::Touch { phone, gesture, seen } => self.touch(&phone, gesture, seen).await.map(done),
+            Request::Touch { phone, gesture, seen, allowed } => {
+                self.touch(&phone, gesture, seen, allowed).await.map(done)
+            }
+            Request::Look { phone, picture } => self.look(&phone, picture).await,
+            Request::Wake { phone } => self.wake(&phone).await.map(done),
+            Request::Lock { phone } => self.lock(&phone).await.map(done),
+            Request::Examine => Ok(Reply::Findings(self.examine().await)),
 
             Request::Notebooks => self.notebooks().map(Reply::Notebooks),
             Request::WriteNotebook(notebook) => self.write_notebook(&notebook, None).map(done),

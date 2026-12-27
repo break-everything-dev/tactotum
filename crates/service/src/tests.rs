@@ -338,7 +338,7 @@ async fn what_was_shown_becomes_a_task_with_its_route() {
     let phone = PhoneId("made-up".into());
     house.ask(Request::StartShowing { phone: phone.clone() }).await;
     let gesture = tactotum_core::gesture::Gesture::Open { package: "com.example.lumen".into() };
-    house.ask(Request::Touch { phone: phone.clone(), gesture, seen: None }).await;
+    house.ask(Request::Touch { phone: phone.clone(), gesture, seen: None, allowed: None }).await;
     house.hear(|news| if let News::Saw { .. } = news { Some(()) } else { None }).await;
     let Reply::Shown(shown) = house.ask(Request::StopShowing { phone }).await else {
         panic!("nothing shown")

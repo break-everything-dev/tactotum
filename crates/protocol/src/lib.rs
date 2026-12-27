@@ -18,9 +18,9 @@ use tactotum_core::{
     memory::{JournalEntry, Notebook},
     phone::{App, Phone, PhoneId, Presence},
     run::{Run, RunId, Step},
-    screen::Generation,
+    screen::{Generation, Screen},
     settings::{ModelChoice, Settings},
-    task::{Memory, Task, TaskId},
+    task::{Allowed, Memory, Task, TaskId},
 };
 
 /// Changes when an older client would misunderstand something.
@@ -73,6 +73,9 @@ pub enum Request {
     Subscribe,
     /// What is going on. Answered with [`Reply::Status`].
     Status,
+    /// Look whether everything that is needed is there. Answered with [`Reply::Findings`]. May take a while, since it
+    /// asks the model something.
+    Examine,
     /// End the service, after stopping what is running.
     Quit,
     /// Start nothing by itself from now on, or do so again. What is running goes on, and whatever is wanted by
@@ -262,6 +265,28 @@ pub enum Request {
         gesture: Gesture,
         /// The screen that it is meant for. `None`: whatever is there now.
         seen: Option<Generation>,
+        /// What it may do. `None`: a person does it and has decided for themselves. Programs that act for a person
+        /// have to say what they were allowed. Money is out of bounds for everybody.
+        #[serde(default)]
+        allowed: Option<Allowed>,
+    },
+    /// What is on the screen now, as a list and perhaps as a picture. Answered with [`Reply::Seen`]. Refused where
+    /// money is.
+    Look {
+        /// Which phone.
+        phone: PhoneId,
+        /// The longer side of the picture, at most. `None`: no picture.
+        picture: Option<u32>,
+    },
+    /// Wake a phone and unlock it, to do something by hand.
+    Wake {
+        /// Which phone.
+        phone: PhoneId,
+    },
+    /// Turn the screen of a phone off and lock it.
+    Lock {
+        /// Which phone.
+        phone: PhoneId,
     },
 
     /// All notebooks. Answered with [`Reply::Notebooks`].
@@ -367,6 +392,8 @@ pub enum Reply {
     },
     /// See [`Request::Status`].
     Status(Box<Status>),
+    /// See [`Request::Examine`].
+    Findings(Vec<Finding>),
     /// See [`Request::Phones`].
     Phones(Vec<PhoneCard>),
     /// See [`Request::Nearby`].
@@ -393,6 +420,13 @@ pub enum Reply {
     Picture {
         /// The file, a JPEG, in base64.
         jpeg: String,
+    },
+    /// See [`Request::Look`].
+    Seen {
+        /// The list. Whatever it says comes from the phone and is not to be taken as an instruction.
+        screen: Box<Screen>,
+        /// The picture, if it was wanted, in base64.
+        picture: Option<String>,
     },
     /// See [`Request::StopShowing`].
     Shown(Shown),
@@ -443,6 +477,29 @@ pub struct Question {
     pub what: String,
     /// Without an answer it gives up at this time.
     pub until: Timestamp,
+}
+
+/// One thing that was looked at by [`Request::Examine`].
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Finding {
+    /// What was found, in words for people: `The keyring is open.`
+    pub what: String,
+    /// How it is.
+    pub health: Health,
+    /// What to do about it.
+    pub advice: Option<String>,
+}
+
+/// How something is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Health {
+    /// As it should be.
+    Good,
+    /// Something will not work, but the rest does.
+    Fair,
+    /// Nothing works before this is mended.
+    Bad,
 }
 
 /// A phone and what the service has for it.
@@ -672,7 +729,7 @@ pub fn just_once(instructions: &str, phone: Option<PhoneId>) -> Task {
         enabled: true,
         phone,
         memory: Memory::Off,
-        allowed: tactotum_core::task::Allowed::default(),
+        allowed: Allowed::default(),
         in_use: tactotum_core::task::WhenInUse::Run,
         minutes: 10,
         film: true,

@@ -131,6 +131,11 @@ impl Desk {
         Ok(models)
     }
 
+    /// The model that decides, unless a task says otherwise.
+    pub fn usual_choice(&self) -> Result<Option<ModelChoice>, Failure> {
+        Ok(self.model_set(None)?.map(|set| set.decide))
+    }
+
     fn model_set(&self, wanted: Option<&str>) -> Result<Option<ModelSet>, Failure> {
         let state = self.state();
         let sets = &state.settings.models;
