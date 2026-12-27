@@ -16,7 +16,7 @@ use tokio::{
 
 const VERSION: &str = "5.2";
 
-static PROGRAM: &[u8] = include_bytes!("../assets/scrcpy/scrcpy-server");
+static JAR: &[u8] = include_bytes!("../assets/scrcpy/scrcpy-server");
 
 /// How long it may take to listen. A phone needs half a second, an emulator without help many.
 const PATIENCE: Duration = Duration::from_secs(40);
@@ -81,7 +81,7 @@ impl Scrcpy {
         File::open("/dev/urandom").and_then(|mut source| source.read_exact(&mut random))?;
         let id = u32::from_be_bytes(random) & 0x7fff_ffff;
         let path = format!("/data/local/tmp/tactotum-scrcpy-{id:08x}.jar");
-        device.push(PROGRAM, &path, 0o644).await?;
+        device.push(JAR, &path, 0o644).await?;
         let (video, audio, control) = match want {
             Want::Pictures { .. } => (true, false, true),
             Want::Sound => (false, true, false),

@@ -14,7 +14,7 @@ use tokio::time::timeout;
 use super::{lost, wire};
 
 /// The program. `helper/build.sh` makes it.
-static PROGRAM: &[u8] = include_bytes!("../../assets/tactotum-helper.jar");
+static JAR: &[u8] = include_bytes!("../../assets/tactotum-helper.jar");
 
 const FOLDER: &str = "/data/local/tmp";
 
@@ -24,7 +24,7 @@ const PATIENCE: Duration = Duration::from_secs(40);
 /// What names this very program, so that two versions of Tactotum do not talk past each other.
 fn version() -> String {
     let mut hasher = DefaultHasher::new();
-    PROGRAM.hash(&mut hasher);
+    JAR.hash(&mut hasher);
     format!("{:016x}", hasher.finish())
 }
 
@@ -50,7 +50,7 @@ pub(super) async fn reach(device: &Device) -> Result<Stream, PhoneError> {
     }
     let name = new_name(&version)?;
     let path = format!("{FOLDER}/{name}.jar");
-    device.push(PROGRAM, &path, 0o644).await.map_err(understand)?;
+    device.push(JAR, &path, 0o644).await.map_err(understand)?;
     // Without the trap it would be ended together with this shell when the cable wobbles.
     let command =
         format!("trap '' HUP; CLASSPATH={path} exec app_process / dev.tactotum.helper.Main {name} {version}");
