@@ -120,11 +120,20 @@ DayRow {
             look: due.row.next ? "outline" : "quiet"
             symbol: "skip-forward"
             text: due.row.next ? "Skip" : ""
-            tip: "Leaves it out this time"
+            tip: "Leaves it out, once or more often"
             horizontalPadding: due.row.next ? Theme.sized(16) : 0
             Accessible.name: "Skip, " + due.row.title
             Accessible.description: tip
-            onClicked: due.day.skip(due.row.task, 1)
+            onClicked: skipping.open()
+
+            SkipMenu {
+                id: skipping
+
+                title: due.row.title
+                onOnce: due.day.skip(due.row.task, 1)
+                onToday: due.day.skipToday(due.row.task)
+                onTimes: count => due.day.skip(due.row.task, count)
+            }
         }
     }
 }

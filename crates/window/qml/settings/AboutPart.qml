@@ -1,0 +1,54 @@
+import QtQuick
+import Tactotum
+
+// Which version this is, where things are, and whose work is in it.
+Part {
+    id: part
+
+    required property Preferences preferences
+    readonly property var view: preferences.view
+
+    signal firstStepsWanted
+
+    title: "About Tactotum"
+
+    Words {
+        width: parent.width
+        text: "Version " + part.view.version + (part.view.service !== "" && part.view.service !== part.view.version ? ", with a service of version " + part.view.service : "") + ". Free software under the MIT licence."
+    }
+
+    Words {
+        width: parent.width
+        text: "Nothing is reported to anybody. The only connections are those to your phone and to the models that you have chosen."
+    }
+
+    Words {
+        width: parent.width
+        text: "Every task is a file that you can read and change: " + part.view.folder
+        color: Theme.soft
+    }
+
+    Words {
+        width: parent.width
+        visible: !part.view.decoder
+        text: "Moving pictures are shown one by one, because this computer has no decoder for them. With the package openh264 (Fedora, Arch), libopenh264-7 (Ubuntu) or libopenh264-8 (Debian, openSUSE) they become films. Start Tactotum again afterwards."
+        color: Theme.soft
+    }
+
+    Fold {
+        width: parent.width
+        title: "What it is made of"
+        note: "Qt, Proza Libre, Lucide and others, with their licences"
+
+        Words {
+            width: parent.width
+            text: "Qt, by The Qt Company and contributors: LGPL 3. It is linked dynamically, so you can replace it.\nProza Libre, by Jasper de Waard: SIL Open Font License 1.1.\nLucide, by its contributors: ISC.\nCXX-Qt, by KDAB: MIT or Apache 2.0.\nscrcpy, by Genymobile and Romain Vimont: Apache 2.0.\nOpenH264, by Cisco, if it is installed: BSD.\n\nThe texts of the licences lie with the program. The names of apps, phones and services belong to their owners, who have nothing to do with Tactotum."
+            color: Theme.soft
+        }
+    }
+
+    Button {
+        text: "Take the first steps again"
+        onClicked: part.firstStepsWanted()
+    }
+}

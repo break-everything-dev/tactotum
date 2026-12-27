@@ -145,8 +145,8 @@ impl State {
             Request::Phones => Reply::Phones(self.phones.clone()),
             Request::Nearby => Reply::Nearby(self.nearby.clone()),
             Request::Presence { .. } => Reply::Presence(Presence {
-                awake: false,
-                locked: true,
+                awake: true,
+                locked: false,
                 idle_seconds: Some(2400),
                 in_call: false,
                 battery: 81,

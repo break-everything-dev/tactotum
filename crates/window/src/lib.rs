@@ -3,6 +3,7 @@
 //! It does no work itself. Everything comes from the service, over the socket that `tactotum-protocol`
 //! describes. `docs/window.md` says how the parts belong together.
 
+mod autostart;
 // CXX-Qt writes the unsafe code between Rust and Qt for us; the bridges themselves have next to none. And what
 // QML calls is a method of an object, whether it needs the object or not.
 #[allow(

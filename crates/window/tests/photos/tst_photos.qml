@@ -72,6 +72,10 @@ Item {
             begin(look.scene);
             dress(look);
             takeAll("today-" + look.tag);
+            if (look.scene === "quiet") {
+                press("Skip, Fetch the parcel notice");
+                take("today-" + look.tag + "-skip", main.window.contentItem);
+            }
         }
 
         function test_tasks_data() {
@@ -125,6 +129,81 @@ Item {
                 click(all(main.window.contentItem).find(item => item instanceof StepCard && item.row.number === 2));
             }
             takeAll("run-" + look.tag);
+        }
+
+        // Every other page: where to go, and what to do before the picture is taken.
+        readonly property var others: ({
+                "phone": ["quiet", "phone", () => tryVerify(() => all(main.window.contentItem).some(item => item instanceof PhoneGlass && item.glass.seen))],
+                "phone-code": ["quiet", "phone", () => {
+                        press("Remove the code");
+                        press("Pattern");
+                        all(main.window.contentItem).find(item => item instanceof PatternPad).pattern = "14789";
+                    }],
+                "connect": ["fresh", "phone", () => {}],
+                "connect-wifi": ["fresh", "phone", () => press("By Wi-Fi")],
+                "show": ["quiet", "show", () => {}],
+                "show-watching": ["quiet", "show", () => {
+                        press("Begin");
+                        see("Tapped the first song");
+                    }],
+                "show-draft": ["quiet", "show", () => {
+                        press("Begin");
+                        press("That was it");
+                        see("Is it always the first song");
+                    }],
+                "notebooks": ["quiet", "notebooks", () => press("learning")],
+                "notebooks-versions": ["quiet", "notebooks", () => {
+                        press("learning");
+                        press("Earlier versions");
+                    }],
+                "notebooks-journal": ["quiet", "notebooks", () => press("What happened")],
+                "notebooks-none": ["fresh", "notebooks", () => {}],
+                "settings": ["quiet", "settings", () => see("First Harbour Bank")],
+                "settings-models": ["quiet", "settings", () => {
+                        press("Where models come from");
+                        press("Add a service");
+                        press("A model for every job");
+                    }]
+            })
+
+        function test_others_data() {
+            return looks(Object.keys(others)).filter(look => wanted(look.tag));
+        }
+
+        function test_others(look) {
+            const [scene, page, prepare] = others[look.scene];
+            begin(scene);
+            dress(look);
+            main.window.go(page, "", "");
+            settle();
+            prepare();
+            settle();
+            takeAll(look.tag);
+        }
+
+        function test_welcome_data() {
+            return looks(["welcome", "welcome-model", "welcome-task"]).filter(look => wanted(look.tag));
+        }
+
+        function test_welcome(look) {
+            begin(look.scene === "welcome" ? "fresh" : "quiet", true);
+            if (look.scene === "welcome-model")
+                service.forgetModels();
+            dress(look);
+            takeAll(look.tag);
+        }
+
+        function test_farewell_data() {
+            return looks(["farewell"]).filter(look => wanted(look.tag));
+        }
+
+        function test_farewell(look) {
+            begin("quiet", true);
+            main.shell.settleIn(true);
+            dress(look);
+            main.window.close();
+            wait(200);
+            take(look.tag, main.window.contentItem);
         }
     }
 }

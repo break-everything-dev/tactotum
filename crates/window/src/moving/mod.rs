@@ -8,6 +8,7 @@ mod live;
 
 use std::sync::{Arc, Mutex, PoisonError};
 
+pub use decode::available;
 pub use live::{Live, Seen};
 
 /// One picture.

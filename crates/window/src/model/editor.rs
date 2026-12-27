@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 use tactotum_core::task::{Memory, Task, TaskId, WhenInUse};
-use tactotum_protocol::{AppCard, just_once};
+use tactotum_protocol::{AppCard, Shown, just_once};
 
 use super::day::went;
 use super::known::Known;
@@ -26,6 +26,8 @@ pub struct Draft {
     pub new: bool,
     /// What somebody who shows it should look at again.
     pub doubts: Vec<String>,
+    /// How it was shown, if it was.
+    pub shown: Vec<String>,
     /// What went wrong when it was last saved.
     pub trouble: String,
     /// It is on its way.
@@ -46,8 +48,26 @@ impl Draft {
         Self::from(task, false)
     }
 
+    /// One that somebody has shown. Its id keeps the way with it.
+    pub fn shown(shown: Shown) -> Self {
+        let mut draft = Self::new(&shown.instructions);
+        draft.task.title = shown.title;
+        draft.task.id = shown.draft;
+        draft.doubts = shown.doubts;
+        draft.shown = shown.steps;
+        draft
+    }
+
     fn from(task: Task, new: bool) -> Self {
-        Self { before: task.clone(), task, new, doubts: Vec::new(), trouble: String::new(), saving: false }
+        Self {
+            before: task.clone(),
+            task,
+            new,
+            doubts: Vec::new(),
+            shown: Vec::new(),
+            trouble: String::new(),
+            saving: false,
+        }
     }
 
     /// Somebody would lose something if it were closed now.
@@ -231,7 +251,13 @@ pub fn view(draft: &Draft, known: &Known, apps: &[AppCard]) -> View {
     };
     View {
         id: task.id.0.clone(),
-        heading: if draft.new { "A new task".into() } else { draft.before.title.clone() },
+        heading: if !draft.shown.is_empty() {
+            "This is how I understood it".into()
+        } else if draft.new {
+            "A new task".into()
+        } else {
+            draft.before.title.clone()
+        },
         new: draft.new,
         changed: draft.changed(),
         ready: !task.instructions.trim().is_empty() && reading.problem.is_none() && !draft.saving,
@@ -281,7 +307,7 @@ pub fn view(draft: &Draft, known: &Known, apps: &[AppCard]) -> View {
             1 => "Only this app".into(),
             count => format!("Only these {count} apps"),
         },
-        way: card.map(|card| card.route.clone()).unwrap_or_default(),
+        way: card.map_or_else(|| draft.shown.clone(), |card| card.route.clone()),
         way_words: way_words(draft, card.is_some_and(|card| !card.route.is_empty())),
         runs: runs(known, &task.id, draft.new),
         unusual: unusual(task),
@@ -289,7 +315,9 @@ pub fn view(draft: &Draft, known: &Known, apps: &[AppCard]) -> View {
 }
 
 fn way_words(draft: &Draft, learned: bool) -> String {
-    if draft.new {
+    if !draft.shown.is_empty() {
+        "This is what it does, just as you have shown it. If you change what there is to do, it finds its own way."
+    } else if draft.new {
         "The first time, Tactotum has to find out how this is done, which takes a while. After that it knows the way."
     } else if !learned {
         "It does not know the way yet. The next run finds out."

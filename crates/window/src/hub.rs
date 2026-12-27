@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 use jiff::Timestamp;
 use jiff::tz::TimeZone;
 use tactotum_core::{run::RunId, settings::Settings};
-use tactotum_protocol::{Call, Failure, Line, News, Reply, Request, VERSION};
+use tactotum_protocol::{Call, Failure, Line, News, Reply, Request, Shown, VERSION};
 
 use crate::client::{Client, Event};
 use crate::model::known::{Connection, DAYS, Known, RUNS};
@@ -35,6 +35,8 @@ type Listener = Box<dyn Fn(&Happening) -> bool>;
 pub enum Happening {
     /// Something is known that was not known before, or time has passed.
     Changed,
+    /// The service is there, for the first time or again. Whoever has asked it something before has to ask again.
+    Connected,
     /// Something is worth saying that belongs to no page in particular.
     Notice {
         /// What.
@@ -59,6 +61,8 @@ pub struct Hub {
     /// Whether changed settings are on their way, and newer ones that wait until they have arrived.
     saving: Cell<bool>,
     waiting_settings: RefCell<Option<Settings>>,
+    /// What somebody has shown, until the editor takes it.
+    shown: RefCell<Option<Shown>>,
     /// The time stands still, for pictures and tests.
     frozen: Cell<Option<Timestamp>>,
 }
@@ -92,6 +96,7 @@ pub fn open(client: Client, remembered: Remembered) -> Rc<Hub> {
                 connected: Cell::new(None),
                 saving: Cell::new(false),
                 waiting_settings: RefCell::default(),
+                shown: RefCell::default(),
                 frozen: Cell::new(None),
             })
         };
@@ -202,6 +207,16 @@ impl Hub {
         self.tell(&Happening::Changed);
     }
 
+    /// Lays down what somebody has shown, for the editor.
+    pub fn lay_down(&self, shown: Shown) {
+        self.shown.replace(Some(shown));
+    }
+
+    /// Takes it up. It is only there once.
+    pub fn take_up(&self) -> Option<Shown> {
+        self.shown.take()
+    }
+
     /// A run has been thrown away.
     pub fn forget_run(&self, id: &RunId) {
         if let Some(runs) = &mut self.known.borrow_mut().runs {
@@ -302,6 +317,7 @@ impl Hub {
                 ] {
                     hub.send(request);
                 }
+                hub.tell(&Happening::Connected);
             }
             Err(why) => {
                 hub.known.borrow_mut().connection = Connection::Unreachable(why);

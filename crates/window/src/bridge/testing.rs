@@ -47,6 +47,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "stopTheClock"]
         fn stop_the_clock(self: &PretendService);
+        /// Nobody has chosen a model yet.
+        #[qinvokable]
+        #[cxx_name = "forgetModels"]
+        fn forget_models(self: &PretendService);
         /// Light or dark, and how large the letters are in percent.
         #[qinvokable]
         fn dress(self: &PretendService, dark: bool, letters: i32);
@@ -103,6 +107,13 @@ impl qobject::PretendService {
 
     fn stop_the_clock(&self) {
         hub().freeze(Some(moment()));
+    }
+
+    fn forget_models(&self) {
+        hub().change_settings(|settings| {
+            settings.models.clear();
+            settings.usual_models.clear();
+        });
     }
 
     fn dress(&self, dark: bool, letters: i32) {

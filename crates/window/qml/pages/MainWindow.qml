@@ -23,9 +23,13 @@ Window {
 
     // Goes to another page, unless there is something on this one that would be lost.
     function go(page: string, about: string, words: string) {
-        const leaving = content.item as EditorPage;
-        if (leaving && !leaving.mayLeave()) {
-            leaving.closed.connect(() => window.go(page, about, words));
+        const task = content.item as EditorPage;
+        if (task && !task.mayLeave()) {
+            task.closed.connect(() => window.go(page, about, words));
+            return;
+        }
+        if ((content.item as NotebooksPage)?.mayLeave() === false) {
+            say("You are still writing in the notebook. Save it or cancel first.", true);
             return;
         }
         turn(page, about, words);
@@ -36,7 +40,7 @@ Window {
         window.about = about;
         window.words = words;
         window.page = page;
-        content.sourceComponent = Qt.binding(() => content.pages[window.page]);
+        content.sourceComponent = Qt.binding(() => window.shell.settled ? content.pages[window.page] : welcome);
     }
 
     function say(words: string, trouble: bool) {
@@ -89,12 +93,15 @@ Window {
     Rail {
         id: rail
 
-        width: Math.min(implicitWidth, window.width * 0.3)
+        // The first steps have the window to themselves.
+        visible: window.shell.settled
+        width: visible ? Math.min(implicitWidth, window.width * 0.3) : 0
         height: parent.height
         view: window.shell.view
         page: ({
                 "task": "tasks",
-                "run": "today"
+                "run": "today",
+                "shown": "tasks"
             })[window.page] ?? window.page
         onAsked: page => window.go(page, "", "")
         onPausePressed: window.shell.togglePause()
@@ -131,7 +138,12 @@ Window {
                 "today": today,
                 "tasks": tasks,
                 "task": task,
-                "run": run
+                "run": run,
+                "shown": task,
+                "show": show,
+                "phone": phone,
+                "notebooks": notebooks,
+                "settings": settings
             })
 
         anchors.left: rail.right
@@ -139,7 +151,7 @@ Window {
         anchors.top: troubles.bottom
         anchors.bottom: parent.bottom
         focus: true
-        sourceComponent: pages[window.page]
+        sourceComponent: window.shell.settled ? pages[window.page] : welcome
     }
 
     Component {
@@ -168,6 +180,49 @@ Window {
         TasksPage {
             onTaskWanted: task => window.go("task", task, "")
             onNewTaskWanted: words => window.go("task", "", words)
+            onShowingWanted: window.go("show", "", "")
+        }
+    }
+
+    Component {
+        id: welcome
+
+        WelcomePage {
+            onFinished: {
+                window.page = "today";
+                window.shell.settleIn(true);
+            }
+        }
+    }
+
+    Component {
+        id: show
+
+        ShowPage {
+            onDrafted: window.go("shown", "", "")
+            onPhoneWanted: window.go("phone", "", "")
+        }
+    }
+
+    Component {
+        id: phone
+
+        PhonePage {}
+    }
+
+    Component {
+        id: notebooks
+
+        NotebooksPage {
+            onRunWanted: run => window.go("run", run, "")
+        }
+    }
+
+    Component {
+        id: settings
+
+        SettingsPage {
+            onFirstStepsWanted: window.shell.settleIn(false)
         }
     }
 
@@ -177,6 +232,7 @@ Window {
         EditorPage {
             task: window.about
             words: window.words
+            shown: window.page === "shown"
             onClosed: window.turn("tasks", "", "")
             onRunWanted: run => window.go("run", run, "")
         }

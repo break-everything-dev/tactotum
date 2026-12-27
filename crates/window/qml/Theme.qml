@@ -98,6 +98,12 @@ QtObject {
     readonly property font smallStrong: strongly(14)
     readonly property font body: written(16)
     readonly property font strong: strongly(16)
+    // Under the mouse, where a press leads somewhere.
+    readonly property font bodyLink: Qt.font({
+        family: regularFile.font.family,
+        pixelSize: sized(16),
+        underline: true
+    })
     // What Tactotum says itself: how something went, why it did what it did, what it remembers.
     readonly property font report: said(16)
     readonly property font reportLarge: said(19)
@@ -116,7 +122,7 @@ QtObject {
     readonly property int icon: sized(18)
     // The corners of paper, and those of a touchable thing that is higher than one line.
     readonly property int corner: 4
-    readonly property int round: 20
+    readonly property int round: sized(20)
     readonly property int line: 2
     // How wide a finger draws, and how large it touches.
     readonly property int stroke: sized(14)

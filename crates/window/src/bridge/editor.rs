@@ -37,6 +37,10 @@ pub mod qobject {
         /// Begins to change a task, or a new one with these words in it if there is no `task`.
         #[qinvokable]
         fn open(self: Pin<&mut Editor>, task: &QString, words: &QString);
+        /// Begins with what somebody has just shown.
+        #[qinvokable]
+        #[cxx_name = "openShown"]
+        fn open_shown(self: Pin<&mut Editor>);
         /// Takes over what stands in a field: `title`, `when`, `memory` and so on.
         #[qinvokable]
         fn write(self: Pin<&mut Editor>, field: &QString, words: &QString);
@@ -97,6 +101,12 @@ impl qobject::Editor {
         let known = hub().known().task(&task.to_string()).map(|card| card.task.clone());
         let draft = known.map_or_else(|| Draft::new(&words.to_string()), Draft::of);
         self.change(|old| *old = draft);
+    }
+
+    fn open_shown(self: Pin<&mut Self>) {
+        if let Some(shown) = hub().take_up() {
+            self.change(|draft| *draft = Draft::shown(shown));
+        }
     }
 
     fn write(self: Pin<&mut Self>, field: &QString, words: &QString) {

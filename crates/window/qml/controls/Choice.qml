@@ -11,6 +11,8 @@ T.ComboBox {
     required property var options
     property string chosen: ""
     required property string label
+    // What stands there as long as nothing has been chosen.
+    property string placeholder: ""
 
     signal asked(string key)
 
@@ -38,7 +40,8 @@ T.ComboBox {
     Accessible.description: shown
 
     contentItem: Words {
-        text: control.shown
+        text: control.shown !== "" ? control.shown : control.placeholder
+        color: control.shown !== "" ? Theme.ink : Theme.soft
         verticalAlignment: Text.AlignVCenter
         wrapMode: Text.NoWrap
         elide: Text.ElideRight

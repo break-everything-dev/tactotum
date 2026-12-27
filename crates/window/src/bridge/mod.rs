@@ -8,10 +8,14 @@ pub mod application;
 pub mod day;
 pub mod editor;
 pub mod glass;
+pub mod handset;
 pub mod look;
+pub mod notebooks;
+pub mod preferences;
 pub mod rows;
 pub mod run;
 pub mod shell;
+pub mod showing;
 pub mod tasks;
 #[cfg(feature = "testing")]
 pub mod testing;

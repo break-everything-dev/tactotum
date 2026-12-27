@@ -66,6 +66,7 @@ impl cxx_qt::Initialize for qobject::RunLog {
         let thread = self.qt_thread();
         hub().listen(move |happening| match happening {
             Happening::Changed => thread.queue(Self::renew).is_ok(),
+            Happening::Connected => thread.queue(Self::ask).is_ok(),
             // Only now there is a film, and a day on which it will be thrown away.
             Happening::News(News::Ended(run)) => {
                 let id = run.id.clone();
@@ -96,6 +97,9 @@ impl qobject::RunLog {
     }
 
     fn ask(self: Pin<&mut Self>) {
+        if self.id == RunId::default() {
+            return;
+        }
         let (thread, id) = (self.qt_thread(), self.id.clone());
         hub().ask(Request::Run { run: id.clone() }, move |_, answer| {
             let _ = thread.queue(move |mut log| {

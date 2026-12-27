@@ -9,6 +9,8 @@ Item {
     // The task, or nothing for a new one, which may begin with these words.
     property string task: ""
     property string words: ""
+    // It begins with what has just been shown.
+    property bool shown: false
 
     signal closed
     signal runWanted(string run)
@@ -27,7 +29,10 @@ Item {
     }
 
     Component.onCompleted: {
-        editor.open(task, words);
+        if (shown)
+            editor.openShown();
+        else
+            editor.open(task, words);
         (task === "" ? instructions : back).forceActiveFocus();
         instructions.cursorPosition = instructions.length;
     }

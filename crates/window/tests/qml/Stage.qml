@@ -18,12 +18,12 @@ TestCase {
         Main {}
     }
 
-    // Opens the program while the service stands at a scene. `settled` is somebody who has done the first steps.
-    function begin(scene: string, settled: bool) {
+    // Opens the program while the service stands at a scene. `greeted` is somebody who has yet to take the first steps.
+    function begin(scene: string, greeted: bool) {
         // Whatever Qt complains about is a mistake of ours, except that there is no desktop here for the icon,
         // and no fonts but our own.
         failOnWarning(/^(?![\s\S]*(No native|Cannot find font directory))[\s\S]+/);
-        service.start(scene, settled ?? true);
+        service.start(scene, !greeted);
         launch();
         service.stopTheClock();
         settle();

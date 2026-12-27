@@ -72,6 +72,18 @@ Item {
             tryVerify(() => !words().includes("Put off from"));
         }
 
+        function test_leaving_out_once_today_or_the_next_few_times() {
+            begin("quiet");
+            press("Skip, Evening lights");
+            press("Leave out the next 3 times");
+            compare(lastAsked("skip").how.next, 3);
+            see("Will be left out");
+            press("Do it after all, Evening lights");
+            press("Skip, Language lesson");
+            press("For today");
+            compare(lastAsked("skip").how, "today");
+        }
+
         function test_a_service_that_crashes_is_missed_and_found_again() {
             begin("quiet");
             service.stop();

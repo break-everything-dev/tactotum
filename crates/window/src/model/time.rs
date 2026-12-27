@@ -103,6 +103,8 @@ pub fn lasts(seconds: u64) -> String {
             if minutes == 1 { "1 minute".into() } else { format!("{minutes} minutes") }
         }
         60..=3599 => format!("{} min {} s", seconds / 60, seconds % 60),
+        3600..3660 => "1 hour".into(),
+        _ if seconds % 3600 < 60 => format!("{} hours", seconds / 3600),
         _ => format!("{} h {} min", seconds / 3600, seconds % 3600 / 60),
     }
 }
@@ -169,6 +171,8 @@ mod tests {
         assert_eq!(lasts(120), "2 minutes");
         assert_eq!(lasts(125), "2 min 5 s");
         assert_eq!(lasts(3860), "1 h 4 min");
+        assert_eq!(lasts(3600), "1 hour");
+        assert_eq!(lasts(7200), "2 hours");
         assert_eq!(moment(430), "0.4 s");
         assert_eq!(moment(12_300), "12 s");
     }

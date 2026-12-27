@@ -2,7 +2,7 @@
 
 use core::pin::Pin;
 
-use cxx_qt::Threading as _;
+use cxx_qt::{CxxQtType as _, Threading as _};
 use cxx_qt_lib::{QString, QVariant};
 use tactotum_protocol::Request;
 
@@ -27,6 +27,7 @@ pub mod qobject {
         #[qobject]
         #[qml_element]
         #[qproperty(QVariant, view, READ, NOTIFY)]
+        #[qproperty(bool, settled, READ, NOTIFY)]
         type Shell = super::ShellRust;
 
         /// Somebody has started the program a second time and wants to see the window.
@@ -60,15 +61,10 @@ pub mod qobject {
         #[qinvokable]
         fn quit(self: Pin<&mut Shell>);
 
-        /// Whether the first steps have been taken, or left out.
-        #[qinvokable]
-        #[cxx_name = "isSettledIn"]
-        fn is_settled_in(self: &Shell) -> bool;
-
-        /// They have been, or somebody wants to take them again.
+        /// The first steps have been taken or left out, or somebody wants to take them again.
         #[qinvokable]
         #[cxx_name = "settleIn"]
-        fn settle_in(self: &Shell, done: bool);
+        fn settle_in(self: Pin<&mut Shell>, done: bool);
 
         /// Whether the owner knows that closing the window does not end the service.
         #[qinvokable]
@@ -89,11 +85,13 @@ pub mod qobject {
 #[derive(Default)]
 pub struct ShellRust {
     view: QVariant,
+    /// Whether the first steps have been taken, or left out.
+    settled: bool,
     shown: Option<View>,
 }
 
 impl cxx_qt::Initialize for qobject::Shell {
-    fn initialize(self: Pin<&mut Self>) {
+    fn initialize(mut self: Pin<&mut Self>) {
         let thread = self.qt_thread();
         let tell = move |event| {
             // If the window is gone, nobody needs to know any more.
@@ -109,12 +107,13 @@ impl cxx_qt::Initialize for qobject::Shell {
                 let (words, trouble) = (words.clone(), *trouble);
                 thread.queue(move |shell| shell.notice(QString::from(&words), trouble)).is_ok()
             }
-            Happening::News(_) => !thread.is_destroyed(),
+            Happening::News(_) | Happening::Connected => !thread.is_destroyed(),
         });
         let thread = self.qt_thread();
         // Without this a second window opens, which is a nuisance and no more.
         let _ = wait_for_others(move || drop(thread.queue(Self::come_forward)));
 
+        self.as_mut().rust_mut().settled = hub.remembered().settled_in;
         self.renew();
         hub.connect();
     }
@@ -145,12 +144,10 @@ impl qobject::Shell {
         hub().quit(move |_| drop(thread.queue(Self::finished)));
     }
 
-    fn is_settled_in(&self) -> bool {
-        hub().remembered().settled_in
-    }
-
-    fn settle_in(&self, done: bool) {
+    fn settle_in(mut self: Pin<&mut Self>, done: bool) {
         hub().remember(|window| window.settled_in = done);
+        self.as_mut().rust_mut().settled = done;
+        self.settled_changed();
     }
 
     fn knows_about_closing(&self) -> bool {
