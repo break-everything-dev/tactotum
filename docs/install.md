@@ -35,7 +35,8 @@ Open *Tactotum* from the menu, which leads you through connecting the phone and 
 ```console
 $ tactotum doctor                                   # what is missing, and what to do about it
 $ tactotum phones                                   # is the phone there?
-$ tactotum models choose ollama qwen3-vl:8b
+$ ollama pull gemma4:e4b                            # 6.6 GB; smaller ones are in the README
+$ tactotum models choose ollama gemma4:e4b
 $ tactotum unlock-code set                          # if the phone is locked
 $ tactotum do "Open the settings and tell me how full the battery is"
 ```

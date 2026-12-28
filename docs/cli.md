@@ -7,7 +7,7 @@ Everything that the window can do, `tactotum` can do as well. `tactotum --help` 
 
 ```console
 $ tactotum doctor                                        # what is missing, and what to do about it
-$ tactotum models choose ollama qwen3-vl:8b              # who decides about the steps
+$ tactotum models choose ollama gemma4:e4b               # who decides about the steps
 $ tactotum do "Open Lumen and turn off all lights"       # try something, and watch it
 $ tactotum add "Open Lumen and turn off all lights every day at 23:00" --title "Good night"
 $ tactotum service install                               # be there tomorrow as well

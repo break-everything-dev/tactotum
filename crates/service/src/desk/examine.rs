@@ -98,8 +98,12 @@ impl Desk {
         let choice = match self.usual_choice() {
             Ok(Some(choice)) => choice,
             Ok(None) => {
-                let advice = "Choose one: “tactotum models choose ollama qwen3-vl:8b”.";
-                return Some(wrong(Health::Bad, "no model has been chosen", advice));
+                let best = tactotum_core::tried::BEST.model;
+                let advice = format!(
+                    "With Ollama on this computer, for example: “ollama pull {best}”, then “tactotum models choose \
+                     ollama {best}”. The settings of the window have advice about others."
+                );
+                return Some(wrong(Health::Bad, "no model has been chosen", &advice));
             }
             Err(failure) => return Some(failed(Health::Bad, failure)),
         };
